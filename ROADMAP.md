@@ -58,10 +58,10 @@ The game should not get too hard. For anything we add:
 - [x] **The storm cuts one part of the house at a time — rarely.** Not every
       storm, and not often: the lights flicker first, then one floor or
       wing goes dark, and you reset that breaker at the pantry fuse board.
-- [ ] **A doll's house of the manor** in the nursery. Its tiny lights copy
+- [x] **A doll's house of the manor** in the nursery. Its tiny lights copy
       the real ones you have switched on — and once, one lights up in a room
       you have not been to.
-- [ ] **The hall phone rings at 3 a.m.** Nobody should be calling, and the
+- [x] **The hall phone rings at 3 a.m.** Nobody should be calling, and the
       line is supposed to be dead.
 - [x] **Keys hidden around the house.** Some doors start locked; their keys
       are in drawers, coat pockets and on hooks, each with a tag saying
@@ -99,11 +99,11 @@ The game should not get too hard. For anything we add:
 - [ ] **The Halcyon treatment for the manor**: research-led period detail —
       wallpaper, panelling, worn rugs, dust sheets, gasoliers and chandeliers.
 - [ ] **Candles and oil lamps** to carry and light round the house.
-- [ ] **The piano plays by itself** — rarely, and stops when you come in.
-- [ ] **A secret passage** behind a library bookcase.
-- [ ] **Portraits that change**, subtly and rarely.
+- [x] **The piano plays by itself** — rarely, and stops when you come in.
+- [x] **A secret passage** behind a library bookcase.
+- [x] **Portraits that change**, subtly and rarely.
 - [ ] **A conservatory** on the side of the house.
-- [ ] **Will-o'-the-wisps** over the lake and marsh on foggy nights.
+- [x] **Will-o'-the-wisps** over the lake and marsh on foggy nights.
 - [ ] **More weather**: blizzard, hail, gale, sleet, freezing fog, dry thunder.
 - [ ] **Sky events**: northern lights, shooting stars, a lightning-struck tree,
       a rainbow after the storm, a weathervane and wind chimes.

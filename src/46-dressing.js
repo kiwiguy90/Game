@@ -31,6 +31,7 @@ BM.buildDressing = function (B, game) {
     ['cellar w', 'cellar', -17.8, -6.1, -11.8, 1.8, -3.2, -0.2], ['cellar', 'cellar', -5.9, 5.9, -11.8, 1.8, -3.2, -0.2],
     ['cellar e', 'cellar', 6.1, 17.8, -11.8, 1.8, -3.2, -0.2],
   ];
+  BM.MANOR_ROOMS = R;
 
   /* ---- cobwebs in the ceiling corners of every room ---- */
   const web = (x, y, z, tx, ty, tz, s) => {

@@ -106,7 +106,7 @@ BM.buildMansion = function (B, game) {
     'Dear Sir or Madam, we write regarding the estate of the late Miss A. Blackthorn, who has named you as sole beneficiary of Blackthorn Manor.',
     'We should advise that the house has stood unoccupied since October 1974 and that the supply has never been formally disconnected. The family appear to have simply locked the gates. Keys enclosed.',
     'We are instructed to pass on one sentence from Miss Blackthorn without comment: "Tell them to put the lights on, and to look."',
-  ].join('\n\n'), [-3.9, 0.86, 10.75], [0, -1]);
+  ].join('\n\n'), [-3.05, 0.88, 10.72], [0, -1]);
 
   /* ---- DINING ROOM (west circuit) ---- */
   B.room = 'dining';

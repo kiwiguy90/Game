@@ -20,6 +20,7 @@ function openEverything(game) {
   for (const d of game.B.doors) if (!d.open) game.toggleDoor(d);
   for (const gd of game.garageDoors || []) { gd.open = true; gd.t = 1; gd.moving = false; gd.wall.enabled = false; }
   if (game.drainCellar) game.drainCellar();
+  if (game.openSecret) game.openSecret();
   game.story.journalRead = true;
   if (game.lift) for (let i = 0; i < 4; i++) { game.lift.gate[i] = game.lift.gateTarget[i] = 1; game.lift.floors[i].gateWall.enabled = false; }
   for (let i = 0; i < 400; i++) game.updateDoors(1 / 30);
@@ -1257,6 +1258,48 @@ suite('water and power', () => {
   assert(!F.draining && F.depth <= -3.1 && !BM.cellarFlooded(game), 'the water goes down and the cellar is dry again');
   assert(game.frameErrors === 0, 'frame errors');
   return 'dimmers to 62% and 30%; the storm trips a circuit and it is reset; the storm-night flood rises to the roof and drains';
+});
+
+suite('secrets', () => {
+  // the doll's house, the telephone, the piano, the secret passage, the portraits, the wisps
+  const env = H.load({ quiet: true, gameOpts: { events: true } });
+  const { game, BM } = env, g = game.grid, S = game.secrets;
+  game.ui.mode = null; if (game.intro) game.intro.skip();
+  const run = s => { for (let i = 0; i < s * 10; i++) game.update(1 / 10); };
+  g.setLodge(true); g.stormHasTripped = true; g.throwMain(); game.water.cutPlan = -1; run(2);
+  // the doll's house: its windows follow the real rooms, and once one lights in a room you have not been into
+  game.teleport(9.2, 4.2, -6.3, -Math.PI / 2); run(1);
+  const dw = S.doll.windows.find(w => w.room === 'drawing'); assert(dw.lit, 'the drawing room is lit, and so is its little window');
+  g.lights.filter(l => l.room === 'drawing').forEach(l => { l.on = false; }); S.visited.delete('drawing'); S.doll.done = false; run(1.5);
+  assert(!dw.lit || S.doll.ghost, 'switch it off and the little window goes dark');
+  assert(S.doll.done && S.doll.ghost && !S.visited.has(S.doll.ghost.w.room) && /doll/.test(game.ui.lastSay), 'and once, a window lights in a room you have not been into');
+  run(7); assert(!S.doll.ghost, 'then it goes out');
+  // the telephone
+  BM.ringPhone(game); assert(S.phone.ringing && /three o/.test(game.ui.lastSay) && game.longcase.stopped, 'the hall telephone rings, and the clocks have stopped at three');
+  const ph = game.byId['hall-phone']; game.standAt(ph); assert(game.pick() === ph, 'the telephone can be picked up'); game.interact();
+  assert(!S.phone.ringing && S.phone.done && /gatekeeper/.test(game.ui.lastSay), 'a voice down the dead line');
+  // the piano plays by itself, and stops when you come in
+  game.teleport(0, 0, 6, 0); run(0.2); BM.pianoPlays(game); assert(S.piano.playing, 'the piano plays');
+  game.teleport(9, 0, 8, 0); run(0.5); assert(S.piano.playing.stopped && /notes stop/.test(game.ui.lastSay), 'and stops when you come in');
+  // the secret passage
+  const bk = game.byId['secret-book']; game.standAt(bk); assert(game.pick() === bk, 'the red book can be reached'); game.interact(); run(3.5);
+  assert(S.book.open && !S.book.wall.enabled && S.book.openWall.enabled, 'the bookcase swings out');
+  const ld = game.byId['secret-ladder-down']; game.standAt(ld); assert(game.pick() === ld, 'the ladder behind it'); game.interact(); run(4);
+  assert(Math.abs(game.player.y + 3.2) < 0.1 && game.player.x > 15.6 && game.player.x < 17.7, 'down into the hidden room');
+  const hr = game.byId['hidden-room']; game.standAt(hr); game.interact(); assert(game.ui.mode === 'read' && /lodge key/.test(game.ui.el.readerText.textContent), 'what she left'); game.ui.close();
+  const lu = game.byId['secret-ladder-up']; game.standAt(lu); game.interact(); run(4); assert(Math.abs(game.player.y) < 0.1 && game.player.x > 15 && game.player.x < 17.5, 'and back up into the library');
+  // the portraits change when you are not looking, and change back
+  assert(S.portraits.length >= 3, 'the gallery portraits');
+  const P0 = S.portraits[0]; game.teleport(10, 4.2, 0, 0); run(0.2);
+  assert(BM.portraitChange(game, 0, 'closed') && P0.mesh.material !== P0.mat, 'a portrait changes');
+  const dx = P0.mesh.position.x - game.player.x, dz = P0.mesh.position.z - game.player.z; game.player.yaw = Math.atan2(-dx, -dz); run(3);
+  game.player.yaw += Math.PI; run(0.5); assert(P0.mesh.material === P0.mat && !P0.changed, 'and once you have seen it and looked away, it is as it was');
+  // the wisps, on a foggy night
+  game.night = 'fog'; game.teleport(0, 0, 40, 0); let n = 0; while (!S.wisps.some(w => w.g.visible) && n++ < 3000) game.update(1 / 10);
+  assert(S.wisps.some(w => w.g.visible), 'on a foggy night, lights drift over the lake');
+  game.night = 'clear'; run(10); assert(S.wisps.every(w => !w.g.visible || w.v < 0.05), 'not on a clear one');
+  assert(game.frameErrors === 0, 'frame errors');
+  return "the doll's house, the 3 a.m. telephone, the piano, the passage behind the bookcase, the portraits, the wisps";
 });
 
 suite('eleanor', () => {

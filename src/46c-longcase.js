@@ -92,7 +92,7 @@ BM.buildLongcase = function (B, game) {
 BM.updateLongcase = function (game, dt) {
   const c = game.longcase, A = game.audio, p = game.player;
   if (c) {
-    const was = c.running; c.running = game.grid.live('hall');
+    const was = c.running; c.running = game.grid.live('hall') && !c.stopped;
     if (c.running && !was) A.clunk && A.clunk(0.25);
     const d = Math.hypot(c.pos.x - p.x, c.pos.y - p.y - 1.6, c.pos.z - p.z), inHouse = p.y > -1 && p.y < 9 && Math.abs(p.x) < 18.5 && Math.abs(p.z) < 12.5;
     const hear = inHouse ? Math.max(0.05, 1 - d / 30) : Math.max(0, 0.2 - d / 120);

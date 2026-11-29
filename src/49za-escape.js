@@ -111,6 +111,7 @@ BM.buildEscape = function (B, game) {
     'In the stair hall, ringed twice: "the GATE switch is in the CELLAR, by the boiler. On the house supply. He thinks I don\'t know."',
     'Down the margin: "If the car won\'t go — the jack is in the coach house by the bench. The wheel brace hangs in the tack room at the stables. The Rover\'s spare is by the garage doors."',
     'By the front door: "Chapel key — Mother\'s green coat, on the stand. She never took it off the ring."',
+    'In the library, against the east wall, very small: "the red book. My place. Nobody knows but Grandfather and he is dead."',
     'At the bottom, smaller: "The doors shut by themselves now. They open again when the gates do. — E."',
   ].join('\n\n'), [6.16, 1.62, 0.1], [1, 0], { visual: false });
 

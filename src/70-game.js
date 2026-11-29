@@ -309,6 +309,7 @@ class Game {
     BM.buildFireworks(this.B, this);
     BM.buildEscape(this.B, this);
     BM.buildWater(this.B, this);
+    BM.buildSecrets(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -819,6 +820,7 @@ class Game {
     this.updateDoors(dt);
     BM.updateEscape(this, dt);
     BM.updateWater(this, dt);
+    BM.updateSecrets(this, dt);
     this.updateStorm(dt);
     if (this.clock_) { this.clock_.update(dt); this.clock_.tickHammers(); }
     if (this.car && this.car.parked && this.time < 90) this.carSmoulder(dt);

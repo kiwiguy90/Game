@@ -104,6 +104,14 @@ across the whole estate to the roof — and the same lever drains it. The storm
 can also, rarely, trip one circuit (reset it at the pantry fuse board). The
 main rooms have brass dimmer knobs beside their switches.
 
+Secrets, for explorers: a doll's house of the manor in the nursery whose
+little windows light as the real rooms do; the hall telephone that rings,
+once, long into the night; the drawing-room piano that plays a few notes by
+itself and stops when you come in; a red book on the library bookcase that
+swings the whole case out onto a hidden ladder and a room on no plan of the
+house; gallery portraits that are not quite as they were when you look back;
+and will-o'-the-wisps over the lake on foggy nights.
+
 Doors open and close (the front doors inwards, the lodge door, the kitchen,
 back and side doors, every room door). Sash windows slide up and let the rain
 in; curtains draw and open, and some rooms are found with them drawn. Every

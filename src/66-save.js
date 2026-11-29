@@ -57,6 +57,7 @@ const Save = BM.Save = {
       clocks: { tower: g.towerClock ? g.towerClock.time : 0, longcase: g.longcase ? g.longcase.time : 0 },
       escape: BM.escapeSave ? BM.escapeSave(g) : null,
       water: BM.waterSave ? BM.waterSave(g) : null,
+      secrets: BM.secretsSave ? BM.secretsSave(g) : null,
     };
   },
 
@@ -116,6 +117,7 @@ const Save = BM.Save = {
     if (g.longcase && s.clocks.longcase) { g.longcase.time = s.clocks.longcase; g.longcase.quarter = Math.floor(s.clocks.longcase / 900); }
     if (s.escape && BM.escapeLoad) BM.escapeLoad(g, s.escape);
     if (s.water && BM.waterLoad) BM.waterLoad(g, s.water);
+    if (s.secrets && BM.secretsLoad) BM.secretsLoad(g, s.secrets);
     // and you, where you stood
     g.teleport(s.player.x, s.player.y, s.player.z, s.player.yaw);
     g.player.pitch = s.player.pitch || 0; g.player.torch = !!s.player.torch;

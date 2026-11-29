@@ -124,7 +124,7 @@ class UI {
     this.el.panelBody.innerHTML =
       row('Mouse', 'look round (click the view to capture the mouse)') + row('W A S D', 'move · Shift to run · Space to jump') +
       row('← → R F', 'turn, look up and down without a mouse') + row('E', 'use, open, read, climb, row') +
-      row('T', 'torch on and off') + row('P', 'your phone: notes, photos of documents, Eleanor\'s trail') + row('M', 'the estate plan: where you are, where you have been, what is lit') +
+      row('T', 'torch on and off (once you have the oil lamp: lamp, torch, nothing)') + row('P', 'your phone: notes, photos of documents, Eleanor\'s trail') + row('M', 'the estate plan: where you are, where you have been, what is lit') +
       row('L', 'show or hide the lighting panel') + row('Tab', 'free the mouse to click the lighting panel (↑ ↓ Enter work too)') +
       row('O / I', 'outside and inside master switches') + row('G', 'open or close the main gates, from anywhere') + row('K', 'lock or unlock the side gate, from anywhere') + row('V / X / Z', 'every door, every window, every pair of curtains in the house: open or closed, from anywhere') + row('F9', 'the flood (a test run): F9 again runs the pumps · Space / C swim up and down') + (g.esc ? row('Q', 'a clue: what to do next, and where') + row('J', 'the journal: everything you have read, to read again, and what is in your pockets') : '') + `<div class="hint" style="margin:6px 0 4px">Estate lights, from anywhere once the lodge supply is on:<br>${estate}</div>` +
       row('Esc', 'pause and settings: weather, time of day, brightness') + row('H', 'this card') +
@@ -310,6 +310,9 @@ class Game {
     BM.buildEscape(this.B, this);
     BM.buildWater(this.B, this);
     BM.buildSecrets(this.B, this);
+    BM.buildLamps(this.B, this);
+    BM.buildPeriod(this.B, this);
+    BM.buildSky(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -764,7 +767,7 @@ class Game {
     { const i = BM.ESTATE_KEYS.indexOf(code);
       if (i >= 0 && !ui.mode && this.estateGroups[i]) { this.toggleEstate(this.estateGroups[i][0]); ui.lightsT = 0; return; } }
     if (ui.mode === 'phone' && (code === 'Escape' || code === 'KeyE')) { ui.close(); return; }
-    if (code === 'KeyT') { this.player.torch = !this.player.torch; this.audio.click(); }
+    if (code === 'KeyT') { if (BM.cycleLight && this.lamps) BM.cycleLight(this); else { this.player.torch = !this.player.torch; this.audio.click(); } }
     if (code === 'KeyE') this.interact();
     if (code === 'Space' && this.player.grounded && !this.climbing) { this.player.vy = 4.3; this.player.grounded = false; }
   }
@@ -821,6 +824,9 @@ class Game {
     BM.updateEscape(this, dt);
     BM.updateWater(this, dt);
     BM.updateSecrets(this, dt);
+    BM.updateLamps(this, dt);
+    BM.updatePeriod(this, dt);
+    BM.updateSky(this, dt);
     this.updateStorm(dt);
     if (this.clock_) { this.clock_.update(dt); this.clock_.tickHammers(); }
     if (this.car && this.car.parked && this.time < 90) this.carSmoulder(dt);

@@ -96,18 +96,18 @@ The game should not get too hard. For anything we add:
 - [x] **A "stuck?" clue (Q)** that says the next step and exactly where.
 - [x] **A journal (J)** of every document read, to read again, and what is in
       your pockets.
-- [ ] **The Halcyon treatment for the manor**: research-led period detail —
+- [x] **The Halcyon treatment for the manor**: research-led period detail —
       wallpaper, panelling, worn rugs, dust sheets, gasoliers and chandeliers.
-- [ ] **Candles and oil lamps** to carry and light round the house.
+- [x] **Candles and oil lamps** to carry and light round the house.
 - [x] **The piano plays by itself** — rarely, and stops when you come in.
 - [x] **A secret passage** behind a library bookcase.
 - [x] **Portraits that change**, subtly and rarely.
-- [ ] **A conservatory** on the side of the house.
+- [x] **A conservatory** on the side of the house.
 - [x] **Will-o'-the-wisps** over the lake and marsh on foggy nights.
-- [ ] **More weather**: blizzard, hail, gale, sleet, freezing fog, dry thunder.
-- [ ] **Sky events**: northern lights, shooting stars, a lightning-struck tree,
+- [x] **More weather**: blizzard, hail, gale, sleet, freezing fog, dry thunder.
+- [x] **Sky events**: northern lights, shooting stars, a lightning-struck tree,
       a rainbow after the storm, a weathervane and wind chimes.
-- [ ] **Coloured floodlights** on the panel (from "maybe later").
+- [x] **Coloured floodlights** on the panel (from "maybe later").
 
 ## Maybe later
 

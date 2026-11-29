@@ -175,12 +175,14 @@ BM.snowStep = function (game, surface) {
 BM.updateSnow = function (game, dt) {
   const S = game.snow; if (!S) return;
   if (game.fx && game.fx.rain && S.flakes.geometry !== game.fx.rain.geometry) { S.flakes.geometry.dispose(); S.flakes.geometry = game.fx.rain.geometry; }
-  const W = game.weather, snowing = game.night === 'snow' && !(W && W.clear >= 1);
-  // fall and settle; stop and go
-  S.falling += ((snowing ? 1 : 0) - S.falling) * Math.min(1, dt / 4);
-  if (snowing) S.cover = Math.min(1, S.cover + dt / SETTLE * (S.cover < 0.2 ? 1.6 : 1));
+  const W = game.weather, fall = BM.snowFall ? BM.snowFall(game) : (game.night === 'snow' ? 1 : 0), settle = BM.snowSettle ? BM.snowSettle(game) : fall, live = !(W && W.clear >= 1);
+  const snowing = fall > 0 && live, frosting = settle > 0 && live;
+  // fall and settle; stop and go (sleet falls and barely lies; a blizzard lies fast; freezing fog frosts without falling)
+  S.falling += ((snowing ? fall : 0) - S.falling) * Math.min(1, dt / 4);
+  if (frosting && S.cover < settle) S.cover = Math.min(settle, S.cover + dt / SETTLE * (S.cover < 0.2 ? 1.6 : 1) * (game.night === 'blizzard' ? 2.5 : 1));
+  else if (frosting) { /* it holds */ }
   else S.cover = Math.max(0, S.cover - dt / MELT * (game.timeOfDay === 'day' ? 2 : 1));
-  if ((snowing || S.cover > 0) && !S.ready) {
+  if ((snowing || frosting || S.cover > 0) && !S.ready) {
     S.ready = true; patchAll(game);
     if (!game.headless) buildSkyMap(game);
   }

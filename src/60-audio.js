@@ -494,7 +494,7 @@ class Synth {
     const wet = game.weather ? game.weather.rain * (1 - game.weather.clear) : 1;
     this.set('rain', storm ? wet * 0.2 * out + (zone === 'house' && p.y > 7.5 ? 0.15 : 0) + winIn * 0.22 : 0);
     this.set('rainLow', storm ? wet * 0.25 * out : 0);
-    this.set('wind', storm ? 0.12 * out + 0.04 + winIn * 0.1 : 0.02);
+    { const wk = BM.windK ? BM.windK(game) : 1; this.set('wind', (storm || wk > 1.3 ? 0.12 * out + 0.04 : 0.02) * Math.max(1, Math.min(2.4, wk * 0.8)) + (storm ? winIn * 0.1 : 0)); }
     this.ambience(dt, p, zone, storm);
     // every lit fitting hums: the nearest ones get the voices
     this.humTargets = this.pickHums(p);

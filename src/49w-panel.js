@@ -63,6 +63,7 @@ BM.panelRows = function (game) {
     wr('fountain', 'Garden fountain', 'fountain'); wr('cascade', 'Pond waterfall', 'cascade'); wr('poolpumps', 'Pool pumps & jets', 'pool');
   }
   // the show
+  if (game.lamps) rows.push({ section: 'SHOW', supply: '', k: 'more:floodColour', name: 'Floodlight colour', value: BM.FLOOD_COLOURS[game.lamps.floodK][0], on: true, lit: game.lamps.floodK > 0, live: g.lodge });
   if (game.fireworks) { const fw = game.fireworks; rows.push({ section: 'SHOW', supply: '', k: 'more:fireworks', name: 'Fireworks over the lake', on: fw.on, onText: 'ON', offText: 'READY', lit: fw.on, warming: false, live: true }); }
   // the clocks
   const ck = game.clock_;
@@ -73,6 +74,7 @@ BM.panelRows = function (game) {
   const W = BM.WEATHERS || {}, TI = BM.TIMES || {}, F9 = game.flood;
   rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:weather', name: 'Weather', value: (W[game.night] || cap(game.night || 'storm')).toUpperCase(), on: true, lit: false, live: true });
   rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:time', name: 'Time of day', value: (TI[game.timeOfDay] ? TI[game.timeOfDay].name : cap(game.timeOfDay || 'night')).toUpperCase(), on: true, lit: false, live: true });
+  if (game.sky) rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:sky', name: 'The sky', value: (BM.SKY_MODES.find(m => m[0] === game.sky.mode) || [0, 'NONE'])[1], on: true, lit: !!game.sky.mode, live: true });
   rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:flow', name: 'Time passes', on: !!game.timeFlow, onText: 'ON', offText: 'OFF', lit: !!game.timeFlow, warming: false, live: true });
   if (F9) {
     const up = F9.water && F9.water.visible, h = Math.max(0, F9.depth).toFixed(1) + ' M';
@@ -136,13 +138,17 @@ BM.panelToggle = function (game, k) {
   } else if (id === 'weather') {
     const n = next(Object.keys(BM.WEATHERS), game.night || 'storm');
     BM.applyNight(game, n); remember(game, 'night', n);
-    ui.say({ storm: 'The storm comes in: wind, rain, and lightning over the house.', rain: 'Steady rain now, and no thunder.', fog: 'The rain stops, and the fog comes up off the lake.', clear: 'The sky clears. The moon is up.', snow: 'It goes still, and very quiet. The first flakes of snow come down out of the dark.' }[n] || n, 4);
+    ui.say({ storm: 'The storm comes in: wind, rain, and lightning over the house.', rain: 'Steady rain now, and no thunder.', fog: 'The rain stops, and the fog comes up off the lake.', clear: 'The sky clears. The moon is up.', snow: 'It goes still, and very quiet. The first flakes of snow come down out of the dark.' }[n] || (BM.WEATHER_SAYS || {})[n] || n, 4);
   } else if (id === 'time') {
     const n = next(Object.keys(BM.TIMES), game.timeOfDay || 'night');
     BM.setTimeOfDay(game, n); remember(game, 'time', n);
     ui.say({ night: 'Night.', dusk: 'Dusk: the last of the light going.', dawn: 'Dawn: grey light in the east.', day: 'Day.' }[n] || n, 3);
   } else if (id === 'fountain' || id === 'cascade' || id === 'poolpumps') {
     BM.toggleWater(game, id === 'poolpumps' ? 'pool' : id);
+  } else if (id === 'sky') {
+    BM.skyCycle(game);
+  } else if (id === 'floodColour') {
+    BM.floodColour(game);
   } else if (id === 'fireworks') {
     BM.fireworksToggle(game);
   } else if (id === 'flow') {

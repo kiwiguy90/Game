@@ -58,6 +58,8 @@ const Save = BM.Save = {
       escape: BM.escapeSave ? BM.escapeSave(g) : null,
       water: BM.waterSave ? BM.waterSave(g) : null,
       secrets: BM.secretsSave ? BM.secretsSave(g) : null,
+      lamps: BM.lampsSave ? BM.lampsSave(g) : null,
+      sky: BM.skySave ? BM.skySave(g) : null,
     };
   },
 
@@ -118,6 +120,8 @@ const Save = BM.Save = {
     if (s.escape && BM.escapeLoad) BM.escapeLoad(g, s.escape);
     if (s.water && BM.waterLoad) BM.waterLoad(g, s.water);
     if (s.secrets && BM.secretsLoad) BM.secretsLoad(g, s.secrets);
+    if (s.lamps && BM.lampsLoad) BM.lampsLoad(g, s.lamps);
+    if (s.sky && BM.skyLoad) BM.skyLoad(g, s.sky);
     // and you, where you stood
     g.teleport(s.player.x, s.player.y, s.player.z, s.player.yaw);
     g.player.pitch = s.player.pitch || 0; g.player.torch = !!s.player.torch;

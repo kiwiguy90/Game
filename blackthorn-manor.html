@@ -10524,6 +10524,7 @@ BM.panelRows = function (game) {
     wr('fountain', 'Garden fountain', 'fountain'); wr('cascade', 'Pond waterfall', 'cascade'); wr('poolpumps', 'Pool pumps & jets', 'pool');
   }
   // the show
+  if (game.lamps) rows.push({ section: 'SHOW', supply: '', k: 'more:floodColour', name: 'Floodlight colour', value: BM.FLOOD_COLOURS[game.lamps.floodK][0], on: true, lit: game.lamps.floodK > 0, live: g.lodge });
   if (game.fireworks) { const fw = game.fireworks; rows.push({ section: 'SHOW', supply: '', k: 'more:fireworks', name: 'Fireworks over the lake', on: fw.on, onText: 'ON', offText: 'READY', lit: fw.on, warming: false, live: true }); }
   // the clocks
   const ck = game.clock_;
@@ -10534,6 +10535,7 @@ BM.panelRows = function (game) {
   const W = BM.WEATHERS || {}, TI = BM.TIMES || {}, F9 = game.flood;
   rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:weather', name: 'Weather', value: (W[game.night] || cap(game.night || 'storm')).toUpperCase(), on: true, lit: false, live: true });
   rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:time', name: 'Time of day', value: (TI[game.timeOfDay] ? TI[game.timeOfDay].name : cap(game.timeOfDay || 'night')).toUpperCase(), on: true, lit: false, live: true });
+  if (game.sky) rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:sky', name: 'The sky', value: (BM.SKY_MODES.find(m => m[0] === game.sky.mode) || [0, 'NONE'])[1], on: true, lit: !!game.sky.mode, live: true });
   rows.push({ section: 'WEATHER & TIME', supply: '', k: 'more:flow', name: 'Time passes', on: !!game.timeFlow, onText: 'ON', offText: 'OFF', lit: !!game.timeFlow, warming: false, live: true });
   if (F9) {
     const up = F9.water && F9.water.visible, h = Math.max(0, F9.depth).toFixed(1) + ' M';
@@ -10597,13 +10599,17 @@ BM.panelToggle = function (game, k) {
   } else if (id === 'weather') {
     const n = next(Object.keys(BM.WEATHERS), game.night || 'storm');
     BM.applyNight(game, n); remember(game, 'night', n);
-    ui.say({ storm: 'The storm comes in: wind, rain, and lightning over the house.', rain: 'Steady rain now, and no thunder.', fog: 'The rain stops, and the fog comes up off the lake.', clear: 'The sky clears. The moon is up.', snow: 'It goes still, and very quiet. The first flakes of snow come down out of the dark.' }[n] || n, 4);
+    ui.say({ storm: 'The storm comes in: wind, rain, and lightning over the house.', rain: 'Steady rain now, and no thunder.', fog: 'The rain stops, and the fog comes up off the lake.', clear: 'The sky clears. The moon is up.', snow: 'It goes still, and very quiet. The first flakes of snow come down out of the dark.' }[n] || (BM.WEATHER_SAYS || {})[n] || n, 4);
   } else if (id === 'time') {
     const n = next(Object.keys(BM.TIMES), game.timeOfDay || 'night');
     BM.setTimeOfDay(game, n); remember(game, 'time', n);
     ui.say({ night: 'Night.', dusk: 'Dusk: the last of the light going.', dawn: 'Dawn: grey light in the east.', day: 'Day.' }[n] || n, 3);
   } else if (id === 'fountain' || id === 'cascade' || id === 'poolpumps') {
     BM.toggleWater(game, id === 'poolpumps' ? 'pool' : id);
+  } else if (id === 'sky') {
+    BM.skyCycle(game);
+  } else if (id === 'floodColour') {
+    BM.floodColour(game);
   } else if (id === 'fireworks') {
     BM.fireworksToggle(game);
   } else if (id === 'flow') {
@@ -10800,12 +10806,14 @@ BM.snowStep = function (game, surface) {
 BM.updateSnow = function (game, dt) {
   const S = game.snow; if (!S) return;
   if (game.fx && game.fx.rain && S.flakes.geometry !== game.fx.rain.geometry) { S.flakes.geometry.dispose(); S.flakes.geometry = game.fx.rain.geometry; }
-  const W = game.weather, snowing = game.night === 'snow' && !(W && W.clear >= 1);
-  // fall and settle; stop and go
-  S.falling += ((snowing ? 1 : 0) - S.falling) * Math.min(1, dt / 4);
-  if (snowing) S.cover = Math.min(1, S.cover + dt / SETTLE * (S.cover < 0.2 ? 1.6 : 1));
+  const W = game.weather, fall = BM.snowFall ? BM.snowFall(game) : (game.night === 'snow' ? 1 : 0), settle = BM.snowSettle ? BM.snowSettle(game) : fall, live = !(W && W.clear >= 1);
+  const snowing = fall > 0 && live, frosting = settle > 0 && live;
+  // fall and settle; stop and go (sleet falls and barely lies; a blizzard lies fast; freezing fog frosts without falling)
+  S.falling += ((snowing ? fall : 0) - S.falling) * Math.min(1, dt / 4);
+  if (frosting && S.cover < settle) S.cover = Math.min(settle, S.cover + dt / SETTLE * (S.cover < 0.2 ? 1.6 : 1) * (game.night === 'blizzard' ? 2.5 : 1));
+  else if (frosting) { /* it holds */ }
   else S.cover = Math.max(0, S.cover - dt / MELT * (game.timeOfDay === 'day' ? 2 : 1));
-  if ((snowing || S.cover > 0) && !S.ready) {
+  if ((snowing || frosting || S.cover > 0) && !S.ready) {
     S.ready = true; patchAll(game);
     if (!game.headless) buildSkyMap(game);
   }
@@ -11839,6 +11847,553 @@ BM.secretsSave = g => g.secrets ? { open: g.secrets.book.open || g.secrets.book.
 BM.secretsLoad = function (g, s) { const S = g.secrets; if (!S || !s) return; if (s.open) BM.openSecret(g); S.phone.done = s.phone; S.doll.done = s.doll; for (const r of s.visited || []) S.visited.add(r); S.piano.n = s.piano || 0; };
 })();
 </script>
+<script id="bm-49zd-lamps">
+/* ==========================================================================
+   BLACKTHORN MANOR — LAMPS, CANDLES AND COLOURED FLOODLIGHTS
+   - An oil lamp to carry: a brass Duplex lamp with a glass chimney, on the
+     pantry shelf. Take it, and T turns between the torch, the lamp and
+     nothing. The lamp throws a warm, low, moving light all round you
+     (about 2000K), not a beam.
+   - More candles to light: a five-branch candelabrum on the dining-room sideboard
+     and a three-branch one on the drawing-room mantel.
+     With the lamp in your hand you light them from its flame.
+   - Coloured floodlights: a panel row (and the C key on the panel) turns
+     the house floodlights, the tower and the clock tower floods and the
+     folly's: warm white, red, blue, green, purple.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const G = BM.G;
+
+const FLOOD_COLOURS = [['WARM WHITE', null], ['RED', 0xff3a2a], ['BLUE', 0x3a6aff], ['GREEN', 0x3aff6a], ['PURPLE', 0xb04aff]];
+BM.FLOOD_COLOURS = FLOOD_COLOURS;
+
+BM.buildLamps = function (B, game) {
+  const L = game.lamps = { has: false, mode: 'off', light: null, floodK: 0, candelabra: [] };
+  B.zone = 'mansion'; B.levelName = 'ground';
+  /* the oil lamp on the pantry shelf */
+  B.room = 'pantry';
+  const lampAt = { x: -17.45, y: 0.85, z: -10.2 };   // on top of the meat safe
+  const lg = new THREE.Group(); lg.position.set(lampAt.x, lampAt.y, lampAt.z); B.root.add(lg);
+  BM.oilLampModel(B, lg);
+  lg.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
+  L.mesh = lg;
+  B.interactable({ id: 'oil-lamp', label: 'Take the oil lamp', pos: [lampAt.x, lampAt.y + 0.25, lampAt.z], n: [1, 0], approachDist: 0.85, enabled: () => !L.has,
+    act: g => { L.has = true; lg.visible = false; if (g.esc) g.esc.tools.add('oil lamp'); BM.lampMode(g, 'lamp'); g.audio.click(); g.ui.say('A brass oil lamp, still half full of paraffin. You light the wick, lower the chimney over it, and it gives a soft gold light all round you. T turns between the lamp, the torch and nothing.', 7); } });
+  /* the lamp light itself: carried, low, warm, all round */
+  const pl = L.light = new THREE.PointLight(0xffa64a, 0, 9, 2);
+  pl.position.set(0.25, -0.35, -0.3); game.camera.add(pl);
+  /* candelabra */
+  const candelabrum = (id, room, x, y, z, arms, ry, level, n) => {
+    B.room = room; B.levelName = level || 'ground';
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry || 0; B.root.add(g);
+    B.mesh(G.cyl, 'brass', 0, 0.01, 0, 0.16, 0.02, 0.16, 0, g); B.mesh(G.cyl, 'brass', 0, 0.16, 0, 0.03, 0.3, 0.03, 0, g);
+    const flames = [], tips = [];
+    for (let i = 0; i < arms; i++) {
+      const a = arms === 1 ? 0 : (i / (arms - 1) - 0.5) * 0.5, ox = arms === 1 ? 0 : Math.sin(a * Math.PI) * 0.2, oy = arms === 1 ? 0.3 : (i === (arms - 1) / 2 ? 0.38 : 0.3);
+      if (ox) B.box('brass', ox / 2, 0.3, 0, Math.abs(ox), 0.015, 0.015, 0, g);
+      B.mesh(G.cyl, 'brass', ox, oy, 0, 0.05, 0.03, 0.05, 0, g);
+      B.mesh(G.cyl, 'wax', ox, oy + 0.11, 0, 0.022, 0.2, 0.022, 0, g);
+      const fl = B.mesh(G.cone, new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), ox, oy + 0.24, 0, 0.04, 0.1, 0.04, 0, g);
+      fl.visible = false; flames.push(fl); tips.push([ox, oy + 0.24]);
+    }
+    g.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
+    const f = { id, name: 'Candelabrum', kind: 'candle', lit: false, flames, pos: { x, y: y + 0.5, z } };
+    f.light = B.fixture({ id: id + '-flame', name: 'Candelabrum', circuit: 'fire', kind: 'fire', style: 'none', pos: [x, y + 0.6, z], colour: 0xffa850, target: 0.25 + 0.12 * arms, range: 7, on: false, lightType: 'flicker', noFail: true });
+    B.interactable({ id, label: () => f.lit ? 'Snuff the candles' : (L.has && L.mode === 'lamp' ? 'Light the candles from the lamp' : 'Light the candles'), pos: [x, y + 0.35, z], n: n || [0, 1], reach: 2.0, approachDist: 0.9, act: gm => gm.lightCandle(f) });
+    game.fires.push(f); L.candelabra.push(f);
+    return f;
+  };
+  candelabrum('candelabrum-dining', 'dining', -17.5, 0.9, 8.4, 5, Math.PI / 2, 'ground', [1, 0]);   // on the sideboard
+  candelabrum('candelabrum-drawing', 'drawing', 14.75, 1.3, 4.35, 3);
+  B.levelName = 'ground'; B.room = null;
+};
+
+/* the lamp, as a model: a brass font and foot, a burner, a tall glass chimney, an etched glass shade */
+BM.oilLampModel = function (B, g) {
+  B.mesh(G.cyl, 'brass', 0, 0.01, 0, 0.16, 0.02, 0.16, 0, g); B.mesh(G.cyl, 'brass', 0, 0.07, 0, 0.05, 0.12, 0.05, 0, g);
+  B.mesh(G.sphere, 'brass', 0, 0.17, 0, 0.14, 0.11, 0.14, 0, g);
+  B.mesh(G.cyl, 'brass', 0, 0.24, 0, 0.07, 0.04, 0.07, 0, g);
+  B.mesh(G.cyl, new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, shininess: 140 }), 0, 0.36, 0, 0.05, 0.2, 0.05, 0, g);
+  B.mesh(G.sphere, new THREE.MeshPhongMaterial({ color: 0xf4ecdc, transparent: true, opacity: 0.6, shininess: 40, emissive: 0x2a1a08 }), 0, 0.33, 0, 0.17, 0.14, 0.17, 0, g);
+};
+
+/* T: torch, lamp, nothing */
+BM.lampMode = function (game, mode) {
+  const L = game.lamps; if (!L) return;
+  L.mode = mode; game.player.torch = mode === 'torch';
+};
+BM.cycleLight = function (game) {
+  const L = game.lamps;
+  if (!L || !L.has) { game.player.torch = !game.player.torch; game.audio.click(); return; }
+  const next = L.mode === 'lamp' ? 'torch' : L.mode === 'torch' ? 'off' : 'lamp';
+  BM.lampMode(game, next); game.audio.click();
+  game.ui.say(next === 'lamp' ? 'The oil lamp, turned up.' : next === 'torch' ? 'The torch. (The lamp turned down low.)' : 'Lamp and torch both out. Your eyes take a while.', 2);
+};
+
+/* the floodlights' colour */
+BM.floodLights = game => game.grid.lights.filter(l => /^flood|^yard-flood|^tower-flood|^clock-flood|^folly-flood/.test(l.id));
+BM.floodColour = function (game, k) {
+  const L = game.lamps; L.floodK = k === undefined ? (L.floodK + 1) % FLOOD_COLOURS.length : k;
+  const [name, hex] = FLOOD_COLOURS[L.floodK];
+  for (const l of BM.floodLights(game)) { if (l.floodBase === undefined) l.floodBase = l.colour; l.colour = hex === null ? l.floodBase : hex; }
+  game.ui.say(L.floodK ? 'The floodlights on the house and the towers turn ' + name.toLowerCase() + '.' : 'The floodlights go back to their own warm white.', 3);
+  return name;
+};
+
+BM.updateLamps = function (game, dt) {
+  const L = game.lamps; if (!L) return;
+  const on = L.has && L.mode === 'lamp' && !game.outro;
+  const t = game.time, fl = 0.88 + 0.06 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 13.3 + 1) + 0.02 * Math.sin(t * 29);
+  const want = on ? 1.25 * fl : 0;
+  L.light.intensity += (want - L.light.intensity) * Math.min(1, dt * 8);
+  L.light.visible = L.light.intensity > 0.01;
+  // the candelabra's flames
+  for (const f of L.candelabra) for (let i = 0; i < f.flames.length; i++) { const m = f.flames[i]; m.visible = f.lit; if (f.lit) { const k = 0.9 + 0.15 * Math.sin(t * (9 + i) + i * 2); m.scale.set(0.04, 0.1 * k, 0.04); } }
+};
+
+BM.lampsSave = g => g.lamps ? { has: g.lamps.has, mode: g.lamps.mode, floodK: g.lamps.floodK } : null;
+BM.lampsLoad = function (g, s) { const L = g.lamps; if (!L || !s) return; L.has = s.has; if (L.has) L.mesh.visible = false; BM.lampMode(g, s.mode || 'off'); if (s.floodK) { const say = g.ui.say; g.ui.say = () => {}; BM.floodColour(g, s.floodK); g.ui.say = say; } };
+})();
+</script>
+<script id="bm-49ze-period">
+/* ==========================================================================
+   BLACKTHORN MANOR — PERIOD DETAIL AND THE CONSERVATORY
+   From research into Victorian and Gothic Revival country houses (sources
+   in the README):
+   - The conservatory, a lean-to of cast iron and glass on the east side of
+     the house, outside the drawing-room window: a brick plinth, slender
+     iron columns, glazing bars at about half a metre, a geometric tiled
+     floor with iron heating gratings round the edge, slatted staging with
+     terracotta pots, a Kentia palm grown to the glass, a tree fern, citrus
+     in Versailles tubs, a vine trained under the roof. Fifty years on:
+     broken panes, green algae on the glass, a collapsed run of staging,
+     smashed pots, dead fronds. Rain is loud on the glass.
+   - In the house: disused gas brackets in pairs either side of the
+     chimney breasts, their etched tulip shades turned up; pale rectangles
+     where pictures hung, hooks still on the rail; marble-topped washstands
+     with jug and bowl; a dinner gong in the hall; a 1970s two-bar electric
+     fire; black mould in damp corners; a child's footprints in the dust of
+     the upstairs corridor, going to Eleanor's door.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const G = BM.G;
+
+const CV = { x0: 18.25, x1: 24.0, z0: 4.6, z1: 11.6, eave: 3.2, top: 4.5, door: [7.4, 8.8] };
+BM.CONSERVATORY = CV;
+
+// geometric tiles: red, buff and black squares on the diagonal, inside a key border
+BM.TEX_EXTRA = BM.TEX_EXTRA || {};
+BM.TEX_EXTRA.geoTile = { size: 128, draw(g, s, r) {
+  const c = ['#9e3b26', '#c9a46a', '#2a2522', '#e3d8bf'];
+  g.fillStyle = '#3a302a'; g.fillRect(0, 0, s, s);
+  const n = 8, w = s / n;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    g.fillStyle = c[((i + j) % 2) * 2 + ((Math.floor(i / 2) + Math.floor(j / 2)) % 2)];
+    g.fillRect(i * w + 0.6, j * w + 0.6, w - 1.2, w - 1.2);
+    if ((i + j) % 4 === 0) { g.fillStyle = c[3]; g.beginPath(); g.moveTo(i * w + w / 2, j * w + 2); g.lineTo(i * w + w - 2, j * w + w / 2); g.lineTo(i * w + w / 2, j * w + w - 2); g.lineTo(i * w + 2, j * w + w / 2); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,' + r() * 0.15 + ')'; g.fillRect(i * w, j * w, w, w);
+  }
+} };
+BM.MAT_EXTRA = BM.MAT_EXTRA || {};
+Object.assign(BM.MAT_EXTRA, {
+  geoTile: [0xffffff, 'geoTile', 0.9, 30],
+  algaeGlass: [0x7e8f5a, null, 0, 120, { transparent: true, opacity: 0.32, specular: 0xaaaaaa, depthWrite: false }],
+  castIron: [0x22241f, null, 0, 30],
+  palmFrond: [0x3d5a2c, null, 0, 8], deadFrond: [0x7a5a33, null, 0, 4], fernGreen: [0x2f5a2a, null, 0, 6],
+  orangeFruit: [0xe07a1a, null, 0, 40], terracottaPot: [0xa85a3a, null, 0, 6],
+});
+
+BM.buildPeriod = function (B, game) {
+  const P = B.phys, C = game.conservatory = { rainT: 0 };
+  const solid = (mat, x0, x1, y0, y1, z0, z1, tag) => B.solid(mat, x0, x1, y0, y1, z0, z1, { kind: 'wall', tag: tag || 'wall' });
+  B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'conservatory';
+  const { x0, x1, z0, z1, eave, top } = CV;
+  /* the floor, and the iron gratings over the heating pipes round its edge */
+  B.boxE('geoTile', x0, x1, 0, 0.03, z0, z1);
+  for (const [a0, a1, b0, b1] of [[x0, x1, z0, z0 + 0.3], [x0, x1, z1 - 0.3, z1], [x1 - 0.3, x1, z0 + 0.3, z1 - 0.3]]) {
+    B.boxE('castIron', a0, a1, 0.03, 0.035, b0, b1);
+    for (let k = 0; k < 40; k++) { const along = (b1 - b0) > (a1 - a0); if (along) B.boxE('black', a0 + 0.02, a1 - 0.02, 0.035, 0.037, b0 + k * (b1 - b0) / 40, b0 + k * (b1 - b0) / 40 + 0.03); else B.boxE('black', a0 + k * (a1 - a0) / 40, a0 + k * (a1 - a0) / 40 + 0.03, 0.035, 0.037, b0 + 0.02, b1 - 0.02); }
+  }
+  /* the brick plinth, the glass over it between iron bars, the door at the east end */
+  const PL = 0.6, glass = BM.M('algaeGlass'), rnd = BM.mulberry32(1874);
+  const run = (axis, c, a0, a1) => {
+    if (axis === 'x') solid('brick', a0, a1, 0, PL, c - 0.12, c + 0.12); else solid('brick', c - 0.12, c + 0.12, 0, PL, a0, a1);
+    if (axis === 'x') solid(null, a0, a1, PL, eave, c - 0.03, c + 0.03, 'glass'); else solid(null, c - 0.03, c + 0.03, PL, eave, a0, a1, 'glass');
+    const n = Math.max(1, Math.round((a1 - a0) / 0.5)), step = (a1 - a0) / n;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i * step;
+      if (rnd() > 0.12) { if (axis === 'x') B.boxE(glass, a, a + step, PL, eave, c - 0.005, c + 0.005); else B.boxE(glass, c - 0.005, c + 0.005, PL, eave, a, a + step); }   // (a few panes long gone)
+      if (axis === 'x') B.boxE('castIron', a - 0.015, a + 0.015, PL, eave, c - 0.025, c + 0.025); else B.boxE('castIron', c - 0.025, c + 0.025, PL, eave, a - 0.015, a + 0.015);
+    }
+    for (const y of [PL, 1.9, eave - 0.03]) if (axis === 'x') B.boxE('castIron', a0, a1, y, y + 0.04, c - 0.03, c + 0.03); else B.boxE('castIron', c - 0.03, c + 0.03, y, y + 0.04, a0, a1);
+  };
+  run('x', z0, x0, x1); run('x', z1, x0, x1); run('z', x1, z0, CV.door[0]); run('z', x1, CV.door[1], z1);
+  B.boxE('castIron', x1 - 0.04, x1 + 0.04, 2.5, eave, CV.door[0], CV.door[1]);
+  solid(null, x1 - 0.03, x1 + 0.03, 2.5, eave, CV.door[0], CV.door[1], 'glass');
+  // the door: one glazed leaf hanging open off its top hinge, the other gone
+  { const g = new THREE.Group(); g.position.set(x1, 0, CV.door[0]); g.rotation.y = -1.9; B.root.add(g);
+    B.boxE('castIron', 0, 0.04, 0, 2.45, 0, 0.7, g); B.boxE(glass, 0.01, 0.03, 0.1, 2.35, 0.05, 0.65, g);
+    g.rotation.z = 0.05; g.traverse(o => { o.matrixAutoUpdate = true; }); }
+  // the columns, and the roof: a lean-to of glass on iron rafters, from the house wall down to the eave
+  for (const [x, z] of [[x1, z0], [x1, z1], [x1, CV.door[0]], [x1, CV.door[1]], [x0 + 2.3, z0], [x0 + 4.5, z0], [x0 + 2.3, z1], [x0 + 4.5, z1]]) {
+    B.mesh(G.cyl, 'castIron', x, eave / 2, z, 0.09, eave, 0.09); B.mesh(G.sphere, 'castIron', x, eave + 0.05, z, 0.14, 0.1, 0.14);
+  }
+  const slope = Math.atan2(top - eave, x1 - x0), len = Math.hypot(top - eave, x1 - x0), mx = (x0 + x1) / 2, my = (top + eave) / 2;
+  { const r = B.box(glass, mx, my, (z0 + z1) / 2, len, 0.01, z1 - z0); r.rotation.z = slope; r.updateMatrix(); }
+  for (let z = z0; z <= z1 + 0.01; z += 0.5) { const r = B.box('castIron', mx, my + 0.02, z, len, 0.05, 0.03); r.rotation.z = slope; r.updateMatrix(); }
+  B.boxE('castIron', x0, x1, eave - 0.06, eave, z0 - 0.04, z0 + 0.04); B.boxE('castIron', x0, x1, eave - 0.06, eave, z1 - 0.04, z1 + 0.04);
+  for (let z = z0; z < z1; z += 0.35) { B.mesh(G.cone, 'castIron', x1, eave + 0.12, z, 0.06, 0.2, 0.06); }   // cresting along the eave
+  BM.addRoofBox(x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, top + 0.1);
+  /* the staging: slatted benches round the north and east sides; one run collapsed */
+  const stage = (sx0, sx1, sz0, sz1, fallen) => {
+    const h = 0.85, g = new THREE.Group(); B.root.add(g);
+    for (const [lx, lz] of [[sx0 + 0.05, sz0 + 0.05], [sx1 - 0.05, sz0 + 0.05], [sx0 + 0.05, sz1 - 0.05], [sx1 - 0.05, sz1 - 0.05]]) B.box('wood', lx, h / 2, lz, 0.05, h, 0.05, 0, g);
+    const along = sx1 - sx0 > sz1 - sz0, n = 7;
+    for (let i = 0; i < n; i++) { if (along) B.boxE('wood', sx0, sx1, h - 0.03, h, sz0 + i * (sz1 - sz0) / n + 0.01, sz0 + (i + 1) * (sz1 - sz0) / n - 0.01, g); else B.boxE('wood', sx0 + i * (sx1 - sx0) / n + 0.01, sx0 + (i + 1) * (sx1 - sx0) / n - 0.01, h - 0.03, h, sz0, sz1, g); }
+    if (fallen) { g.position.set(0, -0.2, 0); g.rotation.z = 0.12; g.children.forEach(m => m.matrixAutoUpdate = true); }
+    P.addWall(sx0, sx1, sz0, sz1, 0, h, { kind: 'furniture', tag: 'staging' });
+    // pots along it: ferns and seedlings long dead, a few shattered
+    for (let k = 0; ; k++) {
+      const t = 0.25 + k * 0.45; if (t > (along ? sx1 - sx0 : sz1 - sz0) - 0.2) break;
+      const px = along ? sx0 + t : (sx0 + sx1) / 2, pz = along ? (sz0 + sz1) / 2 : sz0 + t, py = fallen ? h - 0.2 - (px - sx0) * 0.12 : h;
+      if (rnd() < 0.2) { for (let q = 0; q < 4; q++) B.box('terracottaPot', px + (rnd() - 0.5) * 0.25, py + 0.02, pz + (rnd() - 0.5) * 0.25, 0.08, 0.03, 0.06, rnd() * 3); continue; }
+      B.mesh(G.cyl, 'terracottaPot', px, py + 0.08, pz, 0.2, 0.16, 0.2);
+      const dead = rnd() < 0.5;
+      for (let q = 0; q < 5; q++) { const m = B.mesh(G.cone, dead ? 'deadFrond' : 'fernGreen', px + (rnd() - 0.5) * 0.1, py + 0.25, pz + (rnd() - 0.5) * 0.1, 0.06, 0.25 + rnd() * 0.15, 0.06); m.rotation.set((rnd() - 0.5) * 1.2, 0, (rnd() - 0.5) * 1.2); m.updateMatrix(); }
+    }
+  };
+  stage(x0 + 0.35, x1 - 1.6, z0 + 0.35, z0 + 0.95, false);
+  stage(x1 - 0.95, x1 - 0.35, z0 + 1.1, CV.door[0] - 0.4, true);
+  stage(x1 - 0.95, x1 - 0.35, CV.door[1] + 0.4, z1 - 0.4, false);
+  /* the plants that lived: a Kentia palm grown to the glass, a tree fern, citrus in their tubs; a vine under the roof */
+  const palm = (x, z, h, dead) => {
+    B.mesh(G.cyl, 'terracottaPot', x, 0.3, z, 0.7, 0.6, 0.7); B.mesh(G.cyl, 'hSoil', x, 0.59, z, 0.62, 0.02, 0.62);
+    for (let i = 0; i < 3; i++) { const m = B.mesh(G.post, 'bark', x + (i - 1) * 0.12, 0.6 + h * 0.45, z, 0.06, h * 0.9, 0.06); m.rotation.z = (i - 1) * 0.12; m.updateMatrix(); }
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.52, fx = x + Math.cos(a) * 0.55, fz = z + Math.sin(a) * 0.55, fy = 0.6 + h * (0.8 + (i % 3) * 0.06);
+      const m = B.mesh(G.box, dead && i % 2 ? 'deadFrond' : 'palmFrond', fx, fy, fz, 1.3, 0.01, 0.22); m.rotation.set(0, -a, -0.45 - (i % 3) * 0.15, 'YXZ'); m.updateMatrix();
+    }
+    P.addWall(x - 0.36, x + 0.36, z - 0.36, z + 0.36, 0, 0.6, { kind: 'furniture', tag: 'palm' });
+  };
+  palm(x0 + 1.2, z1 - 1.3, 2.9, false); palm(x0 + 3.3, z1 - 0.9, 2.2, true);
+  // the tree fern: a thick fibrous trunk and a crown of long fronds
+  { const x = x0 + 2.75, z = 8.9; B.mesh(G.post, 'bark', x, 0.9, z, 0.32, 1.8, 0.32);
+    for (let i = 0; i < 10; i++) { const a = i * 0.63, m = B.mesh(G.box, 'fernGreen', x + Math.cos(a) * 0.6, 1.85, z + Math.sin(a) * 0.6, 1.4, 0.01, 0.3); m.rotation.set(0, -a, -0.35, 'YXZ'); m.updateMatrix(); }
+    P.addWall(x - 0.2, x + 0.2, z - 0.2, z + 0.2, 0, 1.8, { kind: 'tree', occludes: false, tag: 'tree fern' }); }
+  // citrus in white Versailles tubs either side of the drawing-room window
+  for (const z of [6.0, 10.0]) { const x = x0 + 0.6;
+    B.box('hWhite', x, 0.3, z, 0.55, 0.6, 0.55); for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) B.mesh(G.sphere, 'hWhite', x + dx, 0.65, z + dz, 0.07);
+    B.mesh(G.post, 'bark', x, 0.95, z, 0.05, 0.7, 0.05); B.mesh(G.lowSphere, 'fernGreen', x, 1.45, z, 0.85, 0.75, 0.85);
+    for (let i = 0; i < 7; i++) B.mesh(G.sphere, 'orangeFruit', x + Math.cos(i * 0.9) * 0.36, 1.3 + (i % 3) * 0.12, z + Math.sin(i * 0.9) * 0.36, 0.07);
+    P.addWall(x - 0.28, x + 0.28, z - 0.28, z + 0.28, 0, 0.6, { kind: 'furniture', tag: 'orange tree' }); }
+  // the vine: old woody stems along the rafters, leaves hanging down through the roof
+  for (let z = z0 + 0.5; z < z1; z += 1.0) for (let k = 0; k < 6; k++) { const t = k / 6, x = x0 + 0.2 + t * (x1 - x0 - 0.4), y = top - (top - eave) * t - 0.12; B.mesh(G.lowSphere, k % 2 ? 'leaves' : 'fernGreen', x, y - 0.05, z + (k % 2 ? 0.15 : -0.15), 0.5, 0.18, 0.4); }
+  // a wicker chair, a watering can, Eleanor's notebook
+  B.furniture('linen', x0 + 3.2, z0 + 2.2, 0, 0.7, 0.9, 0.7, 'wicker chair');
+  B.mesh(G.cyl, 'metal', x0 + 4.4, 0.15, z0 + 2.0, 0.24, 0.26, 0.24); { const sp = B.box('metal', x0 + 4.62, 0.25, z0 + 2.0, 0.3, 0.03, 0.03); sp.rotation.z = 0.5; sp.updateMatrix(); }
+  B.readable('conservatory-book', 'A planting notebook', 'A school exercise book, swollen with damp. Rows of names in a careful hand — Kentia, Dicksonia, Calamondin, Black Hamburg — and the dates they were potted on.\n\nThe last page, 1974:\n\n"Mother says the orangery is the only room in the house that is properly warm. I come here because nobody else does. The palm is taller than the glass now. If I am gone, somebody please water it."',
+    [x0 + 1.3, 0.88, z0 + 0.65], [0, 1]);
+  /* lights: two lanterns on chains from the rafters, an uplight in the palm; a brass switch by the door */
+  const lights = [];
+  for (const x of [x0 + 2.0, x0 + 4.6]) lights.push(B.fixture({ id: 'conservatory-lantern-' + Math.round(x), name: 'Conservatory lantern', circuit: 'east', kind: 'incandescent', style: 'lantern', pos: [x, 2.6, (z0 + z1) / 2], colour: 0xffb870, target: 0.9, range: 8, on: false }).id);
+  lights.push(B.fixture({ id: 'conservatory-uplight', name: 'Palm uplight', circuit: 'east', kind: 'incandescent', style: 'none', pos: [x0 + 1.5, 0.15, z1 - 1.0], spot: true, dir: [-0.2, 1, -0.1], colour: 0xffd8a0, target: 0.8, range: 6, on: false }).id);
+  B.lightSwitch('sw-conservatory', 'Conservatory lights', [x1 - 0.06, 1.4, CV.door[1] + 0.25], [-1, 0], lights);
+  C.lights = lights;
+
+  /* ================= IN THE HOUSE ================= */
+  B.zone = 'mansion';
+  // disused gas brackets in pairs either side of the chimney breasts: a swan-neck arm, an etched tulip shade turned up
+  const bracket = (x, y, z, nx, nz) => {
+    const ry = Math.atan2(nx, nz);
+    B.box('brass', x + nx * 0.01, y, z + nz * 0.01, nx ? 0.02 : 0.1, 0.14, nz ? 0.02 : 0.1, ry);
+    B.box('brass', x + nx * 0.14, y + 0.02, z + nz * 0.14, nx ? 0.26 : 0.018, 0.018, nz ? 0.26 : 0.018);
+    B.mesh(G.cyl, 'brass', x + nx * 0.27, y + 0.08, z + nz * 0.27, 0.025, 0.12, 0.025);
+    B.mesh(G.cone, new THREE.MeshPhongMaterial({ color: 0xeee6d6, transparent: true, opacity: 0.75, shininess: 60 }), x + nx * 0.27, y + 0.2, z + nz * 0.27, 0.14, -0.13, 0.14);
+  };
+  B.levelName = 'ground';
+  for (const [x, z, nz] of [[14.1, 4.13, 1], [16.9, 4.13, 1], [-16.9, 4.13, 1], [-14.1, 4.13, 1], [14.1, 3.87, -1], [16.9, 3.87, -1], [-15.1, 3.87, -1], [-12.9, 3.87, -1]]) bracket(x, 1.85, z, 0, nz);
+  B.levelName = 'upper';
+  for (const [x, z, nz] of [[-15.1, 4.13, 1], [-12.9, 4.13, 1], [12.9, 4.13, 1], [15.1, 4.13, 1]]) bracket(x, 4.2 + 1.8, z, 0, nz);
+  // pale rectangles on the drawing-room paper where pictures hung, the hooks and cords still on the rail
+  B.levelName = 'ground';
+  const ghost = new THREE.MeshBasicMaterial({ color: 0x3a3010, transparent: true, opacity: 0.09, depthWrite: false });
+  for (const [x, w, h] of [[8.3, 0.8, 1.0], [9.9, 0.45, 0.6]]) {
+    B.mesh(G.plane, ghost, x, 2.35, 4.13, w, h, 1, 0);
+    B.box('brass', x, 3.32, 4.14, 0.03, 0.04, 0.03);
+    B.box('brass', x, 3.22, 4.14, 0.006, 0.2, 0.006);   // a length of picture chain left on the hook
+  }
+  // the dinner gong in its oak frame, by the stairs
+  { const x = 5.25, z = 1.2; for (const s of [-1, 1]) B.box('darkWood', x, 0.55, z + s * 0.32, 0.1, 1.1, 0.06); B.box('darkWood', x, 1.12, z, 0.1, 0.08, 0.72);
+    const gg = B.mesh(G.cyl, 'brass', x, 0.68, z, 0.5, 0.03, 0.5); gg.rotation.z = Math.PI / 2; gg.updateMatrix(); B.mesh(G.sphere, 'brass', x - 0.02, 0.68, z, 0.12, 0.12, 0.12);
+    B.box('darkWood', x + 0.05, 0.85, z + 0.25, 0.02, 0.35, 0.02); B.mesh(G.sphere, 'leather', x + 0.05, 1.03, z + 0.25, 0.06);
+    P.addWall(x - 0.1, x + 0.1, z - 0.36, z + 0.36, 0, 1.15, { kind: 'furniture', tag: 'gong' });
+    B.interactable({ id: 'gong', label: 'Strike the dinner gong', pos: [x - 0.1, 0.8, z], n: [-1, 0], act: g => { const A = g.audio; if (A.ctx) { for (const [f, a] of [[82, 0.3], [123, 0.2], [167, 0.15], [233, 0.1], [311, 0.07]]) A.tone('sine', f, f * 0.995, a, 0.004, 6); A.burst(A.white, 'bandpass', 600, 2, 0.08, 0.004, 1.5); } g.ui.say('The gong booms through the whole house, and goes on, and on, long after it should have stopped.', 5); } }); }
+  // the washstands: a marble top, a tiled splashback, a ewer in its basin, a soap dish
+  B.levelName = 'upper';
+  for (const x of [-6.6, 6.6]) { const s = x < 0 ? 1 : -1;
+    B.boxE('hMarble', x - 0.27, x + 0.27, 5.05, 5.08, 6.07, 7.13); B.boxE('geoTile', x - s * 0.24 - 0.02, x - s * 0.24 + 0.02, 5.08, 5.5, 6.1, 7.1);
+    B.mesh(G.lowSphere, 'porcelain', x, 5.12, 6.6, 0.4, 0.09, 0.4); B.mesh(G.sphere, 'porcelain', x, 5.24, 6.6, 0.18, 0.26, 0.18); B.mesh(G.cyl, 'porcelain', x, 5.38, 6.6, 0.09, 0.08, 0.09);
+    B.mesh(G.cyl, 'porcelain', x, 5.09, 6.95, 0.12, 0.02, 0.09); }
+  // a 1970s two-bar electric fire in Eleanor's sitting room, unplugged, its flex coiled on top
+  { const x = -9.5, z = -3.4, y = 4.2; B.box('metalDark', x, y + 0.2, z, 0.55, 0.4, 0.18); B.box('chrome', x, y + 0.22, z + 0.095, 0.48, 0.3, 0.01);
+    for (const dy of [0.14, 0.28]) B.mesh(G.cyl, 'porcelain', x, y + dy, z + 0.1, 0.03, 0.42, 0.03).rotation.z = Math.PI / 2;
+    B.mesh(G.ring, 'black', x + 0.1, y + 0.405, z, 0.16, 0.16, 0.16).rotation.x = -Math.PI / 2; }
+  // black mould in the damp corners of the attic and the cellar
+  const mould = new THREE.MeshBasicMaterial({ color: 0x1b1c16, transparent: true, opacity: 0.45, depthWrite: false });
+  for (const [x, y, z, ry] of [[-17.75, 6.4, -11.2, Math.PI / 2], [17.75, 6.8, -11.0, -Math.PI / 2], [-17.75, -1.2, -11.3, Math.PI / 2], [17.75, -0.9, 1.2, -Math.PI / 2]]) {
+    for (let i = 0; i < 9; i++) B.mesh(G.disc, mould, x, y + (rnd() - 0.5) * 0.8, z + (rnd() - 0.5) * 0.8, 0.12 + rnd() * 0.3, 0.1 + rnd() * 0.25, 1, ry);
+  }
+  // a child's footprints in the dust of the upstairs corridor, going to Eleanor's door
+  const foot = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
+  { const a = [2.0, -1.2], b = [-5.6, -7.6], n = 16;
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, ang = Math.atan2(b[0] - a[0], b[1] - a[1]), side = i % 2 ? 1 : -1;
+      const m = B.mesh(G.disc, foot, x + Math.cos(ang) * side * 0.07, 4.205, z - Math.sin(ang) * side * 0.07, 0.07, 0.16, 1); m.rotation.set(-Math.PI / 2, 0, ang, 'YXZ'); m.updateMatrix(); } }
+  B.levelName = 'ground'; B.room = null;
+};
+
+BM.updatePeriod = function (game, dt) {
+  const C = game.conservatory; if (!C) return;
+  const p = game.player, W = game.weather, A = game.audio;
+  const inside = p.x > CV.x0 && p.x < CV.x1 && p.z > CV.z0 && p.z < CV.z1 && p.y < 3;
+  const rain = W ? W.rain * (1 - (W.clear || 0)) : 0;
+  if (inside && rain > 0.05 && A.ctx) { C.rainT += dt * 40 * rain; while (C.rainT > 1) { C.rainT -= 1; A.burst(A.white, 'highpass', 3500 + Math.random() * 3000, 2, 0.03 * rain, 0.001, 0.03 + Math.random() * 0.04); } }
+  if (inside && !C.said) { C.said = true; game.ui.say('The conservatory: iron and glass, the rain drumming on it. The palm has grown right up into the roof.', 5); }
+};
+})();
+</script>
+<script id="bm-49zf-sky">
+/* ==========================================================================
+   BLACKTHORN MANOR — MORE WEATHER, AND THE SKY
+   New weathers (the pause menu and the panel's Weather row):
+   - Blizzard: driving snow, white-out fog, a howling wind, it settles fast.
+   - Hail: rain with hard white pellets that bounce and rattle on the roofs.
+   - Gale: a roaring wind, the trees thrashing, thin rain, no thunder.
+   - Sleet: rain and wet snow together; it does not settle.
+   - Freezing fog: a dense white fog, still air, frost on everything.
+   - Dry thunder: lightning and thunder, and not a drop of rain.
+   The sky (a SKY row on the panel cycles them; some come by themselves):
+   - Northern lights: slow green and violet curtains over the north.
+   - Shooting stars, on clear nights.
+   - A moonbow: when the storm blows itself out at night, a pale white bow
+     of moonlight across the rain going away over the lake.
+   - A lightning-struck tree: once in the storm, a bolt splits the old oak
+     by the drive; it burns for a while and smoulders.
+   - A weathervane on the clock tower turns to the wind, and wind chimes on
+     the porch ring in it.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const G = BM.G;
+
+Object.assign(BM.WEATHERS, { blizzard: 'Blizzard', hail: 'Hail', gale: 'Gale', sleet: 'Sleet', freezingfog: 'Freezing fog', drythunder: 'Dry thunder' });
+BM.WEATHER_SAYS = {
+  blizzard: 'The wind gets up and the snow comes sideways out of the dark: a blizzard. You can barely see the lamps.',
+  hail: 'A rattle on the roofs like gravel thrown — hail, bouncing white off the steps and the drive.',
+  gale: 'The wind rises to a roar. The trees thrash, slates lift and clatter, every door in the house bangs in its frame.',
+  sleet: 'The rain turns grey and heavy: sleet, half snow, half water, and colder than either.',
+  freezingfog: 'Everything goes still, and a white fog comes down, so cold it freezes where it touches. Frost creeps over the lawns.',
+  drythunder: 'Thunder all round the house, and lightning — and not a single drop of rain. The air smells of iron.',
+};
+// each weather: rain (0..1), snow (falling 0..1), settle (max snow cover), lightning, wind (tree sway and gusts), fog colour and density
+const W_SPEC = {
+  blizzard: { rain: 0, snow: 1, settle: 1, fast: true, lightning: false, wind: 2.6, fog: 0xa8b0bc, dens: 0.09 },
+  hail: { rain: 0.8, hail: 1, lightning: true, wind: 1.4 },
+  gale: { rain: 0.35, lightning: false, wind: 3.2 },
+  sleet: { rain: 0.55, snow: 0.6, settle: 0.12, lightning: false, wind: 1.6 },
+  freezingfog: { rain: 0, snow: 0, settle: 0.35, frost: true, lightning: false, wind: 0.2, fog: 0x6a7480, dens: 0.065 },
+  drythunder: { rain: 0, lightning: true, wind: 1.2, storm: true },
+};
+BM.WEATHER_SPEC = W_SPEC;
+BM.windK = game => { const s = W_SPEC[game.night]; return s ? s.wind : game.night === 'storm' ? 1 : game.night === 'rain' ? 0.6 : game.night === 'snow' ? 0.3 : 0.15; };
+BM.snowFall = game => { const s = W_SPEC[game.night]; return game.night === 'snow' ? 1 : s && s.snow ? s.snow : 0; };
+BM.snowSettle = game => { const s = W_SPEC[game.night]; return game.night === 'snow' ? 1 : s && s.settle !== undefined ? s.settle : 0; };
+
+const applyNight0 = BM.applyNight;
+BM.applyNight = function (game, night) {
+  const s = W_SPEC[night];
+  applyNight0(game, s ? 'storm' : night);
+  if (!s) return;
+  const W = game.weather; game.night = night; game.story.night = night;
+  if (!W) return;
+  W.rain = s.rain; W.noLightning = !s.lightning;
+  game.storm = s.rain > 0 || s.lightning || !!s.hail;   // (the rain shader and the thunder run off this)
+  if (!game.storm) W.said = 2;
+  if (s.fog) { W.fog0.setHex(s.fog); W.dens0 = s.dens; }
+};
+
+BM.buildSky = function (B, game) {
+  const S = game.sky = { mode: null, auroraV: 0, stars: [], starT: 8, moonbowV: 0, moonbowSaid: false, struck: false, burn: 0, vane: 0, vaneTarget: 0, chimeT: 0, hailT: 0, gustT: 0 };
+  const root = B.zones.exterior;
+  /* ---- the northern lights: tall curtains of light, far off, curving round the north ---- */
+  const auroraMat = new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, amt: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: [
+      'uniform float time; uniform float amt; varying vec2 vUv;',
+      'void main(){',
+      '  float x = vUv.x * 9.0, t = time * 0.05;',
+      '  float folds = 0.5 + 0.5 * sin(x * 2.3 + sin(x * 0.7 + t * 3.0) * 2.0 + t * 4.0);',
+      '  float rays = 0.6 + 0.4 * sin(x * 31.0 + sin(x * 5.0 + t) * 3.0);',
+      '  float bottom = smoothstep(0.0, 0.12, vUv.y), top = 1.0 - smoothstep(0.35, 1.0, vUv.y);',
+      '  vec3 green = vec3(0.25, 1.0, 0.55), violet = vec3(0.6, 0.25, 0.9);',
+      '  vec3 c = mix(green, violet, smoothstep(0.35, 0.9, vUv.y));',
+      '  float a = folds * rays * bottom * top * amt * 0.55;',
+      '  gl_FragColor = vec4(c * a, 1.0);',
+      '}'].join('\n'),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+  });
+  const ag = new THREE.CylinderGeometry(260, 260, 120, 48, 1, true, -Math.PI * 0.45, Math.PI * 0.9); ag.userData.canonical = 'fitting:aurora';
+  const aurora = S.aurora = new THREE.Mesh(ag, auroraMat); aurora.position.set(0, 95, 0); aurora.rotation.y = Math.PI; aurora.renderOrder = -1; aurora.frustumCulled = false;
+  aurora.userData.dynamic = true; aurora.visible = false; root.add(aurora); S.auroraMat = auroraMat;
+  /* ---- shooting stars: a pool of thin streaks ---- */
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const s = new THREE.Mesh(G.box, m); s.scale.set(0.15, 0.15, 14); s.userData.dynamic = true; s.visible = false; s.frustumCulled = false; root.add(s);
+    S.stars.push({ m: s, mat: m, t: 1, dur: 0.8, from: new THREE.Vector3(), dir: new THREE.Vector3() });
+  }
+  /* ---- the moonbow: a pale arc over the lake ---- */
+  { const L = BM.ESTATE_PLACES && BM.ESTATE_PLACES.LK, cx = L ? L.cx : 50, cz = L ? L.cz - 60 : -90;
+    const mat = new THREE.ShaderMaterial({ uniforms: { amt: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float amt; varying vec2 vUv; void main(){ float r = vUv.y; float band = smoothstep(0.0, 0.35, r) * (1.0 - smoothstep(0.65, 1.0, r)); vec3 c = mix(vec3(0.75,0.8,1.0), vec3(1.0,0.95,0.85), r); float fade = smoothstep(0.0, 0.15, vUv.x) * (1.0 - smoothstep(0.85, 1.0, vUv.x)); gl_FragColor = vec4(c * band * fade * amt * 0.35, 1.0); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const bg = new THREE.RingGeometry(70, 78, 64, 1, 0, Math.PI); bg.userData.canonical = 'fitting:moonbow';
+    const bow = S.moonbow = new THREE.Mesh(bg, mat);
+    bow.position.set(cx, -8, cz); bow.userData.dynamic = true; bow.visible = false; bow.frustumCulled = false; root.add(bow); S.moonbowMat = mat; }
+  /* ---- hail: white pellets falling and bouncing round you ---- */
+  { const N = 220, hm = new THREE.MeshBasicMaterial({ color: 0xe8eef2 });
+    const im = S.hailMesh = new THREE.InstancedMesh(G.sphere, hm, N); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.dynamic = true; im.frustumCulled = false; im.visible = false; root.add(im);
+    S.hail = Array.from({ length: N }, () => ({ x: 0, y: -10, z: 0, vy: 0, bounced: 0 })); }
+  /* ---- the oak by the drive that the lightning will find ---- */
+  { const x = -26, z = 46; const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g);
+    B.mesh(G.post, 'bark', 0, 2.2, 0, 0.9, 4.4, 0.9, 0, g);
+    for (const [a, l, t] of [[0.4, 3.6, 0.7], [2.3, 3.2, 0.8], [4.1, 3.8, 0.6], [5.4, 2.8, 0.9]]) { const m = B.mesh(G.post, 'bark', Math.cos(a) * Math.sin(t) * l / 2, 4.0 + Math.cos(t) * l / 2, Math.sin(a) * Math.sin(t) * l / 2, 0.35, l, 0.35, 0, g); m.rotation.set(Math.sin(a) * t, 0, -Math.cos(a) * t); }
+    for (let i = 0; i < 10; i++) { const a = i * 0.63; B.mesh(G.lowSphere, i % 2 ? 'leaves' : 'leavesDark', Math.cos(a) * 2.4, 6.2 + (i % 3) * 0.6, Math.sin(a) * 2.4, 3.2, 2.0, 3.0, 0, g); }
+    g.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
+    B.phys.addWall(x - 0.45, x + 0.45, z - 0.45, z + 0.45, 0, 4, { kind: 'tree', occludes: false, tag: 'oak' });
+    // the split: hidden until it happens — a scorched cleft, a fallen limb, embers
+    const split = new THREE.Group(); split.position.set(x, 0, z); split.visible = false; root.add(split);
+    // two halves of the trunk, leaning apart from a charred cleft; a limb down on the grass
+    for (const sd of [-1, 1]) { const h = B.box('bark', sd * 0.3, 2.1, 0, 0.42, 4.2, 0.9, 0, split); h.rotation.z = sd * 0.18; const c = B.box('black', sd * 0.08, 2.1, 0, 0.06, 4.0, 0.8, 0, split); c.rotation.z = sd * 0.18; }
+    { const lb = B.mesh(G.post, 'bark', 2.6, 0.3, 1.2, 0.38, 4.2, 0.38, 0, split); lb.rotation.set(0.25, 0, Math.PI / 2 - 0.12); }
+    const ember = new THREE.MeshBasicMaterial({ color: 0xff5010 }); for (let i = 0; i < 7; i++) B.mesh(G.lowSphere, ember, (Math.random() - 0.5) * 0.15, 0.6 + i * 0.45, (Math.random() - 0.5) * 0.5, 0.1, 0.22, 0.1, 0, split);
+    split.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
+    const flames = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const fl = []; for (let i = 0; i < 8; i++) { const f = new THREE.Mesh(G.cone, flames); f.position.set(x + (Math.random() - 0.5) * 0.2, 1.2 + i * 0.42, z + (i % 2 ? 0.5 : -0.5)); f.scale.set(0.5, 1.0, 0.5); f.userData.dynamic = true; root.add(f); fl.push(f); }
+    S.oak = { g, x, z, split, ember, flames, fl, light: B.fixture({ id: 'oak-fire', name: 'Burning oak', circuit: 'fire', kind: 'fire', style: 'none', pos: [x, 2.5, z], colour: 0xff7a2a, target: 2.2, range: 18, on: false, lightType: 'flicker', noFail: true }) };
+  }
+  /* ---- the weathervane on the clock tower, and wind chimes in the porch ---- */
+  { const v = S.vaneG = new THREE.Group(); v.position.set(0, 18.9, 11.8); root.add(v);
+    B.mesh(G.post, 'iron', 0, -0.4, 0, 0.04, 0.9, 0.04);
+    v.position.y = 19.3;
+    B.box('iron', 0, 0, 0, 1.2, 0.03, 0.03, 0, v); B.mesh(G.cone, 'iron', 0.62, 0, 0, 0.12, 0.2, 0.12, 0, v).rotation.z = -Math.PI / 2;
+    B.box('iron', -0.5, 0.06, 0, 0.25, 0.2, 0.02, 0, v);   // the tail
+    // the cockerel on top
+    const ck = new THREE.Group(); ck.position.set(0, 0.25, 0); v.add(ck); B.mesh(G.sphere, 'iron', 0, 0, 0, 0.32, 0.22, 0.06, 0, ck); B.mesh(G.sphere, 'iron', 0.15, 0.14, 0, 0.1, 0.12, 0.05, 0, ck); B.box('iron', -0.18, 0.12, 0, 0.12, 0.22, 0.03, 0, ck);
+    for (const [dx, dz, t] of [[0.5, 0, 'E'], [-0.5, 0, 'W'], [0, 0.5, 'S'], [0, -0.5, 'N']]) { B.box('iron', dx / 2, -0.25, dz / 2, Math.abs(dx) || 0.02, 0.02, Math.abs(dz) || 0.02); }
+    v.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
+    S.chimes = { pos: { x: 1.4, y: 2.6, z: 12.9 } };
+    for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'brass', 1.4 + Math.cos(i * 1.26) * 0.08, 2.35 - i * 0.04, 12.9 + Math.sin(i * 1.26) * 0.08, 0.02, 0.3 + i * 0.05, 0.02);
+    B.mesh(G.cyl, 'darkWood', 1.4, 2.6, 12.9, 0.22, 0.03, 0.22);
+  }
+};
+
+/* the panel's sky row */
+BM.SKY_MODES = [[null, 'NONE'], ['aurora', 'NORTHERN LIGHTS'], ['meteors', 'SHOOTING STARS'], ['moonbow', 'MOONBOW']];
+BM.skyCycle = function (game) {
+  const S = game.sky, i = BM.SKY_MODES.findIndex(m => m[0] === S.mode), next = BM.SKY_MODES[(i + 1) % BM.SKY_MODES.length];
+  S.mode = next[0];
+  game.ui.say({ aurora: 'Over the north the sky begins to move: green curtains of light, folding and unfolding, violet at the top.', meteors: 'You look up just in time: a shooting star — and another.', moonbow: 'Across the lake, a pale white arch of moonlight on the going rain: a moonbow.' }[S.mode] || 'The sky goes back to the weather.', 5);
+  return next[1];
+};
+BM.strikeOak = function (game) {
+  const S = game.sky, O = S.oak; if (S.struck) return;
+  S.struck = true; S.burn = 1;
+  O.split.visible = true; O.g.children.forEach((c, i) => { c.visible = i > 4 && i % 3 !== 0; });   // the old trunk and limbs go; half the crown with them
+  O.light.on = true;
+  if (game.fx && game.fx.strike) game.fx.strike(true);
+  const p = game.player, d = Math.hypot(p.x - O.x, p.z - O.z), A = game.audio;
+  if (A.bang) A.bang(Math.max(0.3, 1 - d / 80));
+  game.ui.say('A blinding white crack — right on top of the old oak by the drive. It splits from the crown down, and the heart of it is burning.', 7);
+};
+
+BM.updateSky = function (game, dt) {
+  const S = game.sky; if (!S || game.world === 'modern') return;
+  const W = game.weather, p = game.player, A = game.audio, t = game.time, cam = game.camera.position;
+  const night = (game.grid.daylight || 0) < 0.3, clear = W ? W.clear : 0, outside = game.ctx && game.ctx.zone === 'exterior';
+  const spec = W_SPEC[game.night], wind = BM.windK(game);
+  /* the wind: faster sway in the trees, gusts in the audio */
+  S.windT = (S.windT || 0) + dt * (0.6 + wind * 0.8); if (BM.wind) BM.wind.value = S.windT;
+  if (A.ctx && A.loops && A.loops.wind && wind > 1.3) { S.gustT -= dt; if (S.gustT <= 0) { S.gustT = 2 + Math.random() * 4; A.burst(A.brown, 'bandpass', 180 + Math.random() * 200, 1.5, 0.06 * wind * (outside ? 1 : 0.35), 0.8, 2.5); } }
+  /* hail: pellets round you, a rattle on the roofs */
+  const hailing = spec && spec.hail && (!W || W.clear < 0.5);
+  S.hailMesh.visible = !!hailing && outside;
+  if (hailing) {
+    const m4 = S._m || (S._m = new THREE.Matrix4()), q = S._q || (S._q = new THREE.Quaternion()), v = S._v || (S._v = new THREE.Vector3()), sc = S._s || (S._s = new THREE.Vector3());
+    S.hail.forEach((h, i) => {
+      if (h.y < -1 || Math.abs(h.x - cam.x) > 14 || Math.abs(h.z - cam.z) > 14) { h.x = cam.x + (Math.random() - 0.5) * 24; h.z = cam.z + (Math.random() - 0.5) * 24; h.y = cam.y + 6 + Math.random() * 10; h.vy = -14; h.bounced = 0; }
+      h.vy -= 9.8 * dt; h.y += h.vy * dt;
+      const ground = 0.03; if (h.y < ground && h.bounced < 2) { h.y = ground; h.vy = -h.vy * 0.3; h.bounced++; } else if (h.y < ground) h.y = -2;
+      v.set(h.x, h.y, h.z); sc.setScalar(0.025); m4.compose(v, q, sc); S.hailMesh.setMatrixAt(i, m4);
+    });
+    S.hailMesh.instanceMatrix.needsUpdate = true;
+    if (A.ctx) { S.hailT += dt * (outside ? 90 : 35); while (S.hailT > 1) { S.hailT -= 1; A.burst(A.white, 'highpass', 4000 + Math.random() * 4000, 2, (outside ? 0.025 : 0.012), 0.001, 0.02); } }
+  }
+  /* the northern lights: by themselves sometimes on a clear night; always when chosen */
+  const auroraWant = (S.mode === 'aurora' || (game.night === 'clear' && night && Math.sin(t * 0.0035 - 2.2) > 0.85)) ? (night ? 1 : 0.15) : 0;
+  S.auroraV += (auroraWant - S.auroraV) * Math.min(1, dt * 0.3);
+  S.aurora.visible = S.auroraV > 0.01; if (S.aurora.visible) { S.aurora.position.set(cam.x, 95, cam.z); S.auroraMat.uniforms.time.value = t; S.auroraMat.uniforms.amt.value = S.auroraV; }
+  /* shooting stars */
+  const starsOn = night && (S.mode === 'meteors' || (clear > 0.8 && !game.storm));
+  S.starT -= dt;
+  if (starsOn && S.starT <= 0) {
+    S.starT = S.mode === 'meteors' ? 1.5 + Math.random() * 3 : 20 + Math.random() * 40;
+    const st = S.stars.find(s => s.t >= 1);
+    if (st) { const a = Math.random() * 6.28; st.from.set(cam.x + Math.cos(a) * 150, 90 + Math.random() * 30, cam.z + Math.sin(a) * 150); st.dir.set(-Math.cos(a) + (Math.random() - 0.5), -0.35, -Math.sin(a) + (Math.random() - 0.5)).normalize(); st.t = 0; st.dur = 0.6 + Math.random() * 0.6; st.m.visible = true; }
+  }
+  for (const st of S.stars) {
+    if (st.t >= 1) { st.m.visible = false; continue; }
+    st.t += dt / st.dur; const k = Math.min(1, st.t);
+    st.m.position.copy(st.from).addScaledVector(st.dir, k * 70); st.m.lookAt(st.m.position.clone().add(st.dir)); st.mat.opacity = Math.sin(k * Math.PI) * 0.9;
+  }
+  /* the moonbow: when the storm clears at night, while the last rain goes away over the lake */
+  const goingRain = W && W.started && W.clear > 0.35 && W.clear < 0.95 && game.night === 'storm';
+  if (goingRain && night && !S.moonbowSaid && outside) { S.moonbowSaid = true; game.ui.say('Over the lake, against the last of the rain going away, a pale white arch: a moonbow. You have heard of them. You have never seen one.', 7); }
+  const bowWant = (S.mode === 'moonbow' || (goingRain && night)) ? 1 : 0;
+  S.moonbowV += (bowWant - S.moonbowV) * Math.min(1, dt * 0.4);
+  S.moonbow.visible = S.moonbowV > 0.01; if (S.moonbow.visible) { S.moonbowMat.uniforms.amt.value = S.moonbowV; S.moonbow.lookAt(cam.x, S.moonbow.position.y, cam.z); }
+  /* the oak: once in the storm, a while after you have come in at the gates */
+  const live = !game.headless || (game.opts && game.opts.events);
+  if (live && !S.struck && game.storm && !(W && W.noLightning) && game.gates.lockedIn && p.z < 70) { S.oakT = (S.oakT || 0) + dt; if (S.oakT > 300) BM.strikeOak(game); }
+  if (S.burn > 0) {
+    const O = S.oak, rainy = W ? W.rain * (1 - W.clear) : 0;
+    S.burn = Math.max(0, S.burn - dt / (rainy > 0.4 ? 150 : 400));
+    O.flames.opacity = Math.min(0.9, S.burn * 1.4);
+    O.fl.forEach((f, i) => { const h = 0.6 + 0.5 * Math.abs(Math.sin(t * (3 + i * 0.4) + i)); f.scale.set(0.5 * S.burn + 0.1, h * S.burn + 0.1, 0.5 * S.burn + 0.1); f.visible = S.burn > 0.02; });
+    O.light.target = 0.4 + 1.8 * S.burn; O.ember.color.setHex(0xff5010).multiplyScalar(0.3 + 0.7 * Math.abs(Math.sin(t * 1.7)));
+    if (S.burn <= 0) O.light.target = 0.25;   // and then it smoulders
+  }
+  /* the weathervane follows the wind; in a gale it swings about */
+  if (Math.random() < dt * 0.05) S.vaneTarget += (Math.random() - 0.5) * 0.8;
+  const gust = wind > 1.3 ? Math.sin(t * 2.3) * 0.25 * wind : 0;
+  S.vane += (S.vaneTarget + gust - S.vane) * Math.min(1, dt * (0.4 + wind * 0.3));
+  S.vaneG.rotation.y = S.vane;
+  /* the wind chimes: a note now and then in a breeze, a jangle in a gale; none when it is still */
+  if (A.ctx && wind > 0.4) {
+    const d = Math.hypot(p.x - S.chimes.pos.x, p.z - S.chimes.pos.z), v = Math.max(0, 1 - d / 26) * (outside ? 1 : 0.3);
+    S.chimeT -= dt * wind;
+    if (v > 0.01 && S.chimeT <= 0) { S.chimeT = 0.6 + Math.random() * (3 / wind); const notes = [1047, 1175, 1319, 1568, 1760]; const n = notes[Math.floor(Math.random() * notes.length)]; A.tone('sine', n, n, 0.04 * v, 0.002, 2.2); A.tone('sine', n * 2.76, n * 2.76, 0.012 * v, 0.002, 0.8); }
+  }
+};
+
+BM.skySave = g => g.sky ? { mode: g.sky.mode, struck: g.sky.struck } : null;
+BM.skyLoad = function (g, s) { const S = g.sky; if (!S || !s) return; S.mode = s.mode || null; if (s.struck) { const say = g.ui.say, fs = g.fx.strike, bang = g.audio.bang; g.ui.say = () => {}; g.fx.strike = () => {}; g.audio.bang = null; BM.strikeOak(g); S.burn = 0; S.oak.light.target = 0.25; g.ui.say = say; g.fx.strike = fs; g.audio.bang = bang; } };
+})();
+</script>
 <script id="bm-50-fx">
 /* ==========================================================================
    BLACKTHORN MANOR — 7. ATMOSPHERE
@@ -12128,7 +12683,7 @@ class FX {
     const game = this.game, grid = game.grid, cam = ctx.camPos;
     this.time += dt;
     const t = this.time;
-    BM.wind.value = t;
+    BM.wind.value = game.sky && game.sky.windT !== undefined ? game.sky.windT : t;
 
     /* lightning */
     if (game.storm) {
@@ -13425,7 +13980,7 @@ class Synth {
     const wet = game.weather ? game.weather.rain * (1 - game.weather.clear) : 1;
     this.set('rain', storm ? wet * 0.2 * out + (zone === 'house' && p.y > 7.5 ? 0.15 : 0) + winIn * 0.22 : 0);
     this.set('rainLow', storm ? wet * 0.25 * out : 0);
-    this.set('wind', storm ? 0.12 * out + 0.04 + winIn * 0.1 : 0.02);
+    { const wk = BM.windK ? BM.windK(game) : 1; this.set('wind', (storm || wk > 1.3 ? 0.12 * out + 0.04 : 0.02) * Math.max(1, Math.min(2.4, wk * 0.8)) + (storm ? winIn * 0.1 : 0)); }
     this.ambience(dt, p, zone, storm);
     // every lit fitting hums: the nearest ones get the voices
     this.humTargets = this.pickHums(p);
@@ -13732,6 +14287,8 @@ const Save = BM.Save = {
       escape: BM.escapeSave ? BM.escapeSave(g) : null,
       water: BM.waterSave ? BM.waterSave(g) : null,
       secrets: BM.secretsSave ? BM.secretsSave(g) : null,
+      lamps: BM.lampsSave ? BM.lampsSave(g) : null,
+      sky: BM.skySave ? BM.skySave(g) : null,
     };
   },
 
@@ -13792,6 +14349,8 @@ const Save = BM.Save = {
     if (s.escape && BM.escapeLoad) BM.escapeLoad(g, s.escape);
     if (s.water && BM.waterLoad) BM.waterLoad(g, s.water);
     if (s.secrets && BM.secretsLoad) BM.secretsLoad(g, s.secrets);
+    if (s.lamps && BM.lampsLoad) BM.lampsLoad(g, s.lamps);
+    if (s.sky && BM.skyLoad) BM.skyLoad(g, s.sky);
     // and you, where you stood
     g.teleport(s.player.x, s.player.y, s.player.z, s.player.yaw);
     g.player.pitch = s.player.pitch || 0; g.player.torch = !!s.player.torch;
@@ -13943,7 +14502,7 @@ class UI {
     this.el.panelBody.innerHTML =
       row('Mouse', 'look round (click the view to capture the mouse)') + row('W A S D', 'move · Shift to run · Space to jump') +
       row('← → R F', 'turn, look up and down without a mouse') + row('E', 'use, open, read, climb, row') +
-      row('T', 'torch on and off') + row('P', 'your phone: notes, photos of documents, Eleanor\'s trail') + row('M', 'the estate plan: where you are, where you have been, what is lit') +
+      row('T', 'torch on and off (once you have the oil lamp: lamp, torch, nothing)') + row('P', 'your phone: notes, photos of documents, Eleanor\'s trail') + row('M', 'the estate plan: where you are, where you have been, what is lit') +
       row('L', 'show or hide the lighting panel') + row('Tab', 'free the mouse to click the lighting panel (↑ ↓ Enter work too)') +
       row('O / I', 'outside and inside master switches') + row('G', 'open or close the main gates, from anywhere') + row('K', 'lock or unlock the side gate, from anywhere') + row('V / X / Z', 'every door, every window, every pair of curtains in the house: open or closed, from anywhere') + row('F9', 'the flood (a test run): F9 again runs the pumps · Space / C swim up and down') + (g.esc ? row('Q', 'a clue: what to do next, and where') + row('J', 'the journal: everything you have read, to read again, and what is in your pockets') : '') + `<div class="hint" style="margin:6px 0 4px">Estate lights, from anywhere once the lodge supply is on:<br>${estate}</div>` +
       row('Esc', 'pause and settings: weather, time of day, brightness') + row('H', 'this card') +
@@ -14129,6 +14688,9 @@ class Game {
     BM.buildEscape(this.B, this);
     BM.buildWater(this.B, this);
     BM.buildSecrets(this.B, this);
+    BM.buildLamps(this.B, this);
+    BM.buildPeriod(this.B, this);
+    BM.buildSky(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -14583,7 +15145,7 @@ class Game {
     { const i = BM.ESTATE_KEYS.indexOf(code);
       if (i >= 0 && !ui.mode && this.estateGroups[i]) { this.toggleEstate(this.estateGroups[i][0]); ui.lightsT = 0; return; } }
     if (ui.mode === 'phone' && (code === 'Escape' || code === 'KeyE')) { ui.close(); return; }
-    if (code === 'KeyT') { this.player.torch = !this.player.torch; this.audio.click(); }
+    if (code === 'KeyT') { if (BM.cycleLight && this.lamps) BM.cycleLight(this); else { this.player.torch = !this.player.torch; this.audio.click(); } }
     if (code === 'KeyE') this.interact();
     if (code === 'Space' && this.player.grounded && !this.climbing) { this.player.vy = 4.3; this.player.grounded = false; }
   }
@@ -14640,6 +15202,9 @@ class Game {
     BM.updateEscape(this, dt);
     BM.updateWater(this, dt);
     BM.updateSecrets(this, dt);
+    BM.updateLamps(this, dt);
+    BM.updatePeriod(this, dt);
+    BM.updateSky(this, dt);
     this.updateStorm(dt);
     if (this.clock_) { this.clock_.update(dt); this.clock_.tickHammers(); }
     if (this.car && this.car.parked && this.time < 90) this.carSmoulder(dt);

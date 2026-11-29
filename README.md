@@ -112,6 +112,29 @@ swings the whole case out onto a hidden ladder and a room on no plan of the
 house; gallery portraits that are not quite as they were when you look back;
 and will-o'-the-wisps over the lake on foggy nights.
 
+An oil lamp on the pantry's meat safe can be carried (T then turns between
+the lamp, the torch and nothing); candelabra on the dining-room sideboard and
+the drawing-room mantel can be lit from it. A cast-iron conservatory leans
+on the east side of the house outside the drawing-room window — geometric
+tiles, slatted staging, a palm grown into the roof, a tree fern, orange
+trees, a vine, broken panes and rain loud on the glass — with its own lights.
+The period detail follows research into Victorian and Gothic Revival houses
+(the Victorian Society, Building Conservation, the V&A, the National Trust,
+Historic England): disused gas brackets either side of the chimney breasts,
+pale rectangles where pictures hung, marble-topped washstands with jug and
+bowl, a dinner gong, a 1970s two-bar fire, black mould in damp corners, and
+a child's footprints in the dust. The panel's SHOW section turns the
+floodlights warm white, red, blue, green or purple.
+
+The weather (pause menu, or the panel) now also has a blizzard, hail that
+bounces and rattles, a gale that thrashes the trees, sleet, freezing fog that
+frosts the lawns, and dry thunder. The panel's SKY row brings on the northern
+lights, shooting stars or a moonbow — and they come by themselves now and
+then: the lights on a clear night, a shooting star, a moonbow over the lake
+as the storm goes away. Once in the storm, lightning splits the old oak on the
+west lawn and it burns. A weathervane on the clock tower turns to the wind,
+and wind chimes ring in the porch.
+
 Doors open and close (the front doors inwards, the lodge door, the kitchen,
 back and side doors, every room door). Sash windows slide up and let the rain
 in; curtains draw and open, and some rooms are found with them drawn. Every

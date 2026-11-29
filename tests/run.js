@@ -1280,7 +1280,8 @@ suite('secrets', () => {
   assert(!S.phone.ringing && S.phone.done && /gatekeeper/.test(game.ui.lastSay), 'a voice down the dead line');
   // the piano plays by itself, and stops when you come in
   game.teleport(0, 0, 6, 0); run(0.2); BM.pianoPlays(game); assert(S.piano.playing, 'the piano plays');
-  game.teleport(9, 0, 8, 0); run(0.5); assert(S.piano.playing.stopped && /notes stop/.test(game.ui.lastSay), 'and stops when you come in');
+  const says = []; const say0 = game.ui.say.bind(game.ui); game.ui.say = (t, s) => { says.push(t); say0(t, s); };
+  game.teleport(9, 0, 8, 0); run(0.5); game.ui.say = say0; assert(S.piano.playing.stopped && says.some(t => /notes stop/.test(t)), 'and stops when you come in');
   // the secret passage
   const bk = game.byId['secret-book']; game.standAt(bk); assert(game.pick() === bk, 'the red book can be reached'); game.interact(); run(3.5);
   assert(S.book.open && !S.book.wall.enabled && S.book.openWall.enabled, 'the bookcase swings out');
@@ -1300,6 +1301,42 @@ suite('secrets', () => {
   game.night = 'clear'; run(10); assert(S.wisps.every(w => !w.g.visible || w.v < 0.05), 'not on a clear one');
   assert(game.frameErrors === 0, 'frame errors');
   return "the doll's house, the 3 a.m. telephone, the piano, the passage behind the bookcase, the portraits, the wisps";
+});
+
+suite('lamps and sky', () => {
+  // the oil lamp and candelabra; coloured floods; the conservatory; the new weathers; the sky; the oak
+  const env = H.load({ quiet: true, gameOpts: { events: true } });
+  const { game, BM } = env, g = game.grid;
+  game.ui.mode = null; if (game.intro) game.intro.skip();
+  const run = s => { for (let i = 0; i < s * 10; i++) game.update(1 / 10); };
+  g.setLodge(true); g.stormHasTripped = true; g.throwMain(); game.water.cutPlan = -1; run(1);
+  const lamp = game.byId['oil-lamp']; game.standAt(lamp); assert(game.pick() === lamp, 'the oil lamp on the meat safe'); game.interact(); run(0.5);
+  assert(game.lamps.has && game.lamps.mode === 'lamp' && game.lamps.light.intensity > 0.5, 'taken and lit: a warm light all round you');
+  game.keyDown('KeyT'); run(0.3); assert(game.lamps.mode === 'torch' && game.player.torch && game.lamps.light.intensity < 0.3, 'T: the torch');
+  game.keyDown('KeyT'); run(0.3); assert(game.lamps.mode === 'off' && !game.player.torch, 'T: nothing'); game.keyDown('KeyT');
+  const cd = game.byId['candelabrum-dining']; game.standAt(cd); assert(game.pick() === cd && /from the lamp/.test(game.labelOf(cd)), 'a candelabrum, lit from the lamp'); game.interact(); run(0.5);
+  const f = game.fires.find(x => x.id === 'candelabrum-dining'); assert(f.lit && f.flames.every(m => m.visible) && f.light.on, 'five flames');
+  const fl = BM.floodLights(game); assert(fl.length >= 4, 'the floodlights'); game.lightPanelToggle('more:floodColour'); assert(fl.every(l => l.colour === 0xff3a2a), 'the panel turns them red');
+  for (let i = 0; i < 4; i++) game.lightPanelToggle('more:floodColour'); assert(fl.every(l => l.colour === l.floodBase), 'and round to warm white again');
+  // the conservatory, and its lights
+  const sw = game.byId['sw-conservatory']; game.standAt(sw); assert(game.pick() === sw, 'the conservatory switch'); game.interact(); run(1);
+  if (!g.light(game.conservatory.lights[0]).on) { game.interact(); } run(12);
+  assert(game.conservatory.lights.every(id => g.light(id).on && (g.light(id).intensity > 0.05 || g.light(id).dead)), 'its lanterns work from the switch by the door');
+  const nb = game.byId['conservatory-book']; game.standAt(nb); game.interact(); assert(game.ui.mode === 'read', 'her planting notebook'); game.ui.close();
+  // the new weathers
+  for (const w of ['blizzard', 'hail', 'gale', 'sleet', 'freezingfog', 'drythunder']) { BM.applyNight(game, w); run(0.5); assert(game.night === w && BM.WEATHERS[w], 'weather: ' + w); }
+  BM.applyNight(game, 'drythunder'); run(0.2); assert(game.storm && game.weather.rain === 0 && !game.weather.noLightning, 'dry thunder: lightning, no rain');
+  BM.applyNight(game, 'blizzard'); game.teleport(0, 0, 40, 0); run(30); assert(game.snow.falling > 0.9 && game.snow.cover > 0.3 && BM.windK(game) > 2, 'a blizzard: driving snow, settling fast, a hard wind');
+  BM.applyNight(game, 'hail'); run(1); assert(game.sky.hailMesh.visible, 'hail bounces round you');
+  BM.applyNight(game, 'freezingfog'); run(20); assert(game.snow.falling < 0.1 && game.snow.cover > 0.05, 'freezing fog: frost, no snow falling');
+  // the sky
+  BM.applyNight(game, 'clear'); run(1); game.lightPanelToggle('more:sky'); run(10); assert(game.sky.mode === 'aurora' && game.sky.aurora.visible, 'the northern lights');
+  game.lightPanelToggle('more:sky'); run(8); assert(game.sky.stars.some(st => st.t < 1 || st.m.visible) || game.sky.starT > 0, 'shooting stars');
+  game.lightPanelToggle('more:sky'); run(10); assert(game.sky.moonbow.visible, 'a moonbow'); game.lightPanelToggle('more:sky'); assert(game.sky.mode === null, 'and back to the weather');
+  BM.strikeOak(game); run(1); assert(game.sky.struck && game.sky.oak.split.visible && game.sky.oak.light.on, 'lightning splits the oak, and it burns');
+  const v0 = game.sky.vane; BM.applyNight(game, 'gale'); run(5); assert(Math.abs(game.sky.vane - v0) > 0.01, 'the weathervane swings in the gale');
+  assert(game.frameErrors === 0, 'frame errors');
+  return 'oil lamp and candelabra; coloured floods; the conservatory; blizzard, hail, gale, sleet, freezing fog, dry thunder; aurora, meteors, moonbow; the oak; the vane';
 });
 
 suite('eleanor', () => {

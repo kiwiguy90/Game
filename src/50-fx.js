@@ -286,7 +286,7 @@ class FX {
     const game = this.game, grid = game.grid, cam = ctx.camPos;
     this.time += dt;
     const t = this.time;
-    BM.wind.value = t;
+    BM.wind.value = game.sky && game.sky.windT !== undefined ? game.sky.windT : t;
 
     /* lightning */
     if (game.storm) {

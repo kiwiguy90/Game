@@ -308,6 +308,7 @@ class Game {
     BM.buildWaterSwitches(this.B, this);
     BM.buildFireworks(this.B, this);
     BM.buildEscape(this.B, this);
+    BM.buildWater(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -817,6 +818,7 @@ class Game {
     BM.updateFireworks(this, dt);
     this.updateDoors(dt);
     BM.updateEscape(this, dt);
+    BM.updateWater(this, dt);
     this.updateStorm(dt);
     if (this.clock_) { this.clock_.update(dt); this.clock_.tickHammers(); }
     if (this.car && this.car.parked && this.time < 90) this.carSmoulder(dt);
@@ -1064,6 +1066,7 @@ class Game {
   /* The lift: call it to your floor, or ride it to another. */
   liftCall(i) {
     const L = this.lift;
+    if ((i === 0 || L.at === 0) && BM.cellarFlooded(this)) { this.audio.click(); this.ui.say('The lift will not go down: there is black water standing in the bottom of the shaft.', 4); return; }
     if (!this.grid.live('main')) { this.audio.click(); this.ui.say('The button sinks with a click. Nothing: the lift runs on the house supply.'); return; }
     this.audio.click();
     if (L.phase !== 'idle') { this.ui.say('Somewhere in the shaft the lift is already moving.'); return; }
@@ -1077,6 +1080,7 @@ class Game {
     if (!this.grid.live('main')) { this.ui.say('The button goes in and stays in. No power: the lift runs on the house supply.'); return; }
     if (L.phase !== 'idle') return;
     if (k === i) { this.ui.say('You are on the ' + F[k].name.toLowerCase() + ' already.'); return; }
+    if (k === 0 && BM.cellarFlooded(this)) { this.ui.say('The B button will not stay in. There is water in the bottom of the shaft.', 4); return; }
     L.to = k; L.rideWith = BM.inLift(this, i); L.phase = 'closing'; L.t = 0;
     this.ui.say(k === 3 ? 'The gate rattles shut. The car lurches, and climbs into the roof.' : k === 0 ? 'The gate rattles shut, and the car sinks, slow, into the cold.' : 'The gate rattles shut and the car shudders into motion.', 4);
   }

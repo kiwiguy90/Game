@@ -32,14 +32,14 @@ The game should not get too hard. For anything we add:
       find what opens the doors and the way back out to the grounds. (Our
       own house and story, not copied from any film or book. The house
       changing and growing is under "Maybe later".)
-- [ ] **The cellar is flooded.** The storm has flooded the cellar, and the
+- [x] **The cellar is flooded.** The storm has flooded the cellar, and the
       gate switch you need to get out is down there. You go down the steps
       with the torch and stop at the water's edge. To get in, you turn on the
       power to the pumps; they thump into life and the water drains away
       slowly, until you can walk down there. Things the water carried are
       left on the floor as it goes down (letters, a doll, a chair), and some
       can be picked up and read.
-- [ ] **The house floods on the storm night.** Only on the storm night: water
+- [x] **The house floods on the storm night.** Only on the storm night: water
       comes up from the cellar, then across the floors and the grounds alike,
       slowly to the waist and then faster, floor by floor, until it stands at
       the top of the mansion's roof. Only the towers and the clock stand above
@@ -49,14 +49,15 @@ The game should not get too hard. For anything we add:
       the surface or under it; you cannot drown), and you can go in and out of
       the house. When the pumps run, the water goes down and each light dries
       out, comes back on and is sound again.
-      *Test run built: F9 starts the flood, F9 again runs the pumps. Still to
-      do: start it by itself on the storm night.*
-- [ ] **Dimmer switches.** Turn the lights up and down in the main rooms,
+      *Starts by itself on the storm night a while after the journal; the
+      pump lever at the top of the cellar stairs drains it (or the pumps
+      start on their own once it has stood at the roof a minute). F9 is still
+      there as a test run.*
+- [x] **Dimmer switches.** Turn the lights up and down in the main rooms,
       not only on and off.
-- [ ] **The storm cuts one part of the house at a time — rarely.** Not every
+- [x] **The storm cuts one part of the house at a time — rarely.** Not every
       storm, and not often: the lights flicker first, then one floor or
-      wing goes dark, and you reset that breaker at the fuse box in the
-      cellar.
+      wing goes dark, and you reset that breaker at the pantry fuse board.
 - [ ] **A doll's house of the manor** in the nursery. Its tiny lights copy
       the real ones you have switched on — and once, one lights up in a room
       you have not been to.

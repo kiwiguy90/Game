@@ -168,7 +168,7 @@ BM.escapeNeeds = function (game) {
 };
 BM.escapeObjective = function (game, base) {
   const E = game.esc; if (!E || game.story.ended) return base;
-  if (E.trapped && !E.released && E.trapT !== undefined && game.time - E.trapT < 25) return 'The front doors have shut and locked themselves behind you. You are in the house now. Find the fuse board, and a way out.';
+  if (E.trapped && !E.released && E.trapT !== undefined && game.time - E.trapT < 25 && !game.grid.live('main')) return 'The front doors have shut and locked themselves behind you. You are in the house now. Find the fuse board, and a way out.';
   if (/garage|wheel|car needs/.test(base)) { const n = BM.escapeNeeds(game); if (n.length) return base + ' To change the wheel you also need ' + n.join(', ') + '.'; }
   return base;
 };
@@ -176,8 +176,9 @@ BM.escapeObjective = function (game, base) {
 /* Q: a clue — the next thing to do, and exactly where it is */
 BM.escapeHint = function (game) {
   const E = game.esc, g = game.grid, s = game.story, gates = game.gates, p = game.player;
-  let h;
-  if (!g.lodge) h = s.phoneTried ? 'The lodge main switch is on the left wall inside the lodge, by the gates.' : 'Go into the gatekeeper\'s lodge, to the left of the gates: there is a telephone.';
+  let h = BM.waterHint ? BM.waterHint(game) : null;
+  if (h) {}
+  else if (!g.lodge) h = s.phoneTried ? 'The lodge main switch is on the left wall inside the lodge, by the gates.' : 'Go into the gatekeeper\'s lodge, to the left of the gates: there is a telephone.';
   else if (!gates.open && !gates.lockedIn && !gates.escaping) h = 'In the lodge, open the grey box on the wall and pull the gate release.';
   else if (!gates.lockedIn && !gates.escaping) h = 'Walk up the drive to the house and in at the front doors.';
   else if (!game.frontDoors.opened) h = 'The front doors are at the top of the steps, in the middle of the house.';

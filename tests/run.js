@@ -19,6 +19,7 @@ function openEverything(game) {
   g.setLodge(true); game.openGates(); g.throwMain();
   for (const d of game.B.doors) if (!d.open) game.toggleDoor(d);
   for (const gd of game.garageDoors || []) { gd.open = true; gd.t = 1; gd.moving = false; gd.wall.enabled = false; }
+  if (game.drainCellar) game.drainCellar();
   game.story.journalRead = true;
   if (game.lift) for (let i = 0; i < 4; i++) { game.lift.gate[i] = game.lift.gateTarget[i] = 1; game.lift.floors[i].gateWall.enabled = false; }
   for (let i = 0; i < 400; i++) game.updateDoors(1 / 30);
@@ -609,7 +610,7 @@ suite('appliances', () => {
 const HOUSE_LOCKED = game => ['front-doors', 'kitchen-door', 'yard-door', 'back-door'].every(id => game.B.doors.find(d => d.id === id).lock);
 suite('playthrough', () => {
   const env = H.load({ quiet: true });
-  const { game } = env, g = game.grid;
+  const { game, BM } = env, g = game.grid;
   assert(!canWalk(env, 'front-doors'), 'the gates must stop you reaching the house at the start');
   assert(!canWalk(env, 'gate-release'), 'the lodge door is shut');
   go(env, 'lodge-door'); settle(env, 2); assert(game.lodgeDoor.open && !game.lodgeDoor.wall.enabled, 'the lodge door opens');
@@ -674,6 +675,12 @@ suite('playthrough', () => {
   go(env, 'house-plan'); game.keyDown('KeyE'); assert(game.story.read.has('house-plan'), 'the plan of the house read');
   go(env, 'key-house'); assert(game.esc.keys.has('house keys'), 'the house keys from the desk drawer');
   go(env, 'key-coach'); assert(game.esc.keys.has('coach house key'), 'the coach house key from the kitchen hooks');
+  // the cellar is flooded: the gate switch is under water until the pumps have run
+  assert(BM.cellarFlooded(game), 'the cellar is flooded to the top of its steps'); assert(/flooded/.test(game.objective()), 'and the objective says so: ' + game.objective()); assert(!canWalk(env, 'gate-motor'), 'and you cannot get down to the gate switch');
+  go(env, 'cellar-pumps'); assert(game.water.pumping && /pumps/.test(game.ui.lastSay), 'the pumps thump into life');
+  settle(env, 40); assert(BM.cellarFlooded(game) && game.water.level < -1.5, 'the water goes down slowly');
+  settle(env, 45); assert(!BM.cellarFlooded(game) && canWalk(env, 'gate-motor'), 'until you can walk down');
+  go(env, 'cellar-doll'); game.keyDown('KeyE'); assert(game.story.read.has('cellar-doll'), 'something the water left behind can be read');
   go(env, 'yard-door-in'); settle(env, 2); assert(game.B.doors.find(d => d.id === 'yard-door').open, 'the house keys open the back door');
   go(env, 'storm-doors'); assert(game.stormDoors.bolted && !game.stormDoors.open && /bolted/i.test(game.ui.lastSay), 'the storm doors are bolted from inside');
   go(env, 'storm-bolt'); assert(!game.stormDoors.bolted, 'the bolt drawn from the steps');
@@ -741,6 +748,7 @@ suite('controls', () => {
   assert(game.grid.tripped, 'storm trip in the attic');
   use('journal'); keys(['KeyE']); use('ladder-down'); AP.wait(2);
   use('fuse-board'); keys(['KeyM', 'KeyE']); AP.wait(2);
+  use('cellar-pumps'); AP.wait(85); assert(game.water.drained, 'the pumps drain the cellar');
   assert(game.gates.lockedIn, 'shut in by the gates on the way up the drive');
   use('gate-motor'); AP.wait(16);
   assert(game.gates.t >= 1, 'the gates have opened');
@@ -768,6 +776,7 @@ suite('lift', () => {
   game.teleport(3.0, 0, -3.07, 0); press('lift-call-1'); run(1);
   assert(L.phase === 'idle' && /supply/.test(game.ui.lastSay), 'no power, no lift');
   game.grid.stormHasTripped = true; // the storm trip in the attic is its own test
+  game.drainCellar();               // (the flooded cellar is its own test)
   game.grid.setLodge(true); game.grid.throwMain(); run(0.5);
   // ride from the ground floor to the attic
   run(2); assert(L.at === 1 && L.gate[1] === 1 && !L.floors[1].gateWall.enabled, 'waiting at the ground floor with the gate open');
@@ -1222,6 +1231,32 @@ suite('flood', () => {
   assert(!g.lights.some(l => l.drowned) && !F.water.visible && !F.swim && game.frameErrors === 0, 'F9 again pumps it out');
   assert(ground.every(e => !e.l.dead && e.l.flicker === 0 && e.l.intensity > 0.01), 'and every light is back on, steady: ' + ground.filter(e => e.l.dead || e.l.intensity <= 0.01).map(e => e.l.id).join(' '));
   return count + ' fittings, inside and out, fail as the water reaches them on its way to the roof; you swim; F9 drains it and they mend';
+});
+
+suite('water and power', () => {
+  // dimmers in the main rooms; the storm cutting one circuit; the storm-night flood coming up by itself and the pumps taking it down
+  const env = H.load({ quiet: true, gameOpts: { stormEvents: true } });
+  const { game, BM } = env, g = game.grid, W = game.water, F = game.flood;
+  game.ui.mode = null; if (game.intro) game.intro.skip();
+  const run = s => { for (let i = 0; i < s * 10; i++) game.update(1 / 10); };
+  W.cutPlan = -1; g.setLodge(true); g.stormHasTripped = true; g.throwMain(); run(3);
+  const l = g.light('drawing-pendant'), i0 = l.intensity, d = game.byId['dim-drawing'];
+  game.standAt(d); assert(game.pick() === d, 'the dimmer by the drawing-room switch can be reached'); game.interact(); run(2);
+  assert(Math.abs(l.target - l.dimBase * 0.62) < 1e-6 && l.intensity < i0 * 0.9 && /62%/.test(game.labelOf(d)), 'turned down: a warm glow (' + (l.intensity / i0).toFixed(2) + ')');
+  game.interact(); run(2); assert(Math.abs(l.target - l.dimBase * 0.3) < 1e-6 && l.intensity < i0 * 0.5, 'and down low (' + (l.intensity / i0).toFixed(2) + ')');
+  game.interact(); run(2); assert(l.target === l.dimBase && l.intensity > i0 * 0.95, 'and back up full');
+  BM.stormCut(game, 'east'); run(1); assert(g.breakers.east, 'the lights flicker first');
+  run(3); assert(!g.breakers.east && W.cut === 'east' && /tripped the EAST/.test(game.objective()) && /pantry/.test(BM.escapeHint(game)), 'then the storm trips the east circuit, and the objective and the clue say where to reset it');
+  g.setBreaker('east', true); run(0.5); assert(!W.cut && g.live('east'), 'reset at the fuse board');
+  game.drainCellar(); game.story.journalRead = true; game.night = 'storm'; game.gates.lockedIn = true;
+  W.stormFloodT = 148; run(3); assert(F.rising && W.stormFlood, 'on the storm night, after the journal, the flood comes up by itself');
+  F.speed = 30; let n = 0; while (F.depth < 11.15 && n++ < 3000) game.update(1 / 10);
+  assert(F.depth > 11 && /flooding/.test(game.objective()), 'to the roof');
+  run(62); assert(F.draining, 'and when it has stood there a minute the pumps start by themselves');
+  n = 0; while (F.draining && n++ < 4000) game.update(1 / 10);
+  assert(!F.draining && F.depth <= -3.1 && !BM.cellarFlooded(game), 'the water goes down and the cellar is dry again');
+  assert(game.frameErrors === 0, 'frame errors');
+  return 'dimmers to 62% and 30%; the storm trips a circuit and it is reset; the storm-night flood rises to the roof and drains';
 });
 
 suite('eleanor', () => {

@@ -96,6 +96,14 @@ them, turn the key, and drive. A plan of the house on the library wall,
 with Eleanor's notes in the margins, says where everything is; Q gives a clue
 whenever you are stuck.
 
+The cellar is flooded nearly to the top of its steps, and the gate switch is
+down there: pull the SUMP PUMPS lever at the top of the cellar stairs and the
+water drains away slowly, leaving letters, a doll and a chair on the floor. On
+the storm night the flood comes back a while after you read the journal — up
+across the whole estate to the roof — and the same lever drains it. The storm
+can also, rarely, trip one circuit (reset it at the pantry fuse board). The
+main rooms have brass dimmer knobs beside their switches.
+
 Doors open and close (the front doors inwards, the lodge door, the kitchen,
 back and side doors, every room door). Sash windows slide up and let the rain
 in; curtains draw and open, and some rooms are found with them drawn. Every

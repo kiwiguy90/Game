@@ -104,6 +104,7 @@ BM.panelToggle = function (game, k) {
     else if (sd.bolted) { sd.bolted = false; A.stormBolt && A.stormBolt(false); quietly(game, () => game.stormDoorsToggle()); ui.say('In the courtyard the bolt shrieks back, and the storm doors go up and fall open on the setts.', 4); }
     else { sd.bolted = true; A.stormBolt && A.stormBolt(true); ui.say('The storm doors are bolted.', 3); }
   } else if (id === 'garage') {
+    if (BM.garageLocked && BM.garageLocked(game)) { A.rattle && A.rattle(); ui.say('The coach house doors are locked. The key is on the hooks in the kitchen.', 4); return true; }
     const gds = game.garageDoors || [], open = !gds.some(d => d.open);
     quietly(game, () => { for (const d of gds) if (d.open !== open && !d.moving) game.toggleGarageDoor(d); });
     A.rattle && A.rattle();

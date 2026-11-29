@@ -792,7 +792,7 @@ class Builder {
         this.interactable({
           id: side === (o.outside || 1) ? o.id : o.id + '-in', kind: 'door', door, pos, n, approachDist: 0.95,
           label: () => (door.open ? 'Close ' : 'Open ') + door.label,
-          act: g => g.toggleDoor(door),
+          act: g => (g.useDoor ? g.useDoor(door) : g.toggleDoor(door)),
         });
       }
     }

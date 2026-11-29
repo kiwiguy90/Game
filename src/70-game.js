@@ -126,7 +126,7 @@ class UI {
       row('← → R F', 'turn, look up and down without a mouse') + row('E', 'use, open, read, climb, row') +
       row('T', 'torch on and off') + row('P', 'your phone: notes, photos of documents, Eleanor\'s trail') + row('M', 'the estate plan: where you are, where you have been, what is lit') +
       row('L', 'show or hide the lighting panel') + row('Tab', 'free the mouse to click the lighting panel (↑ ↓ Enter work too)') +
-      row('O / I', 'outside and inside master switches') + row('G', 'open or close the main gates, from anywhere') + row('K', 'lock or unlock the side gate, from anywhere') + row('V / X / Z', 'every door, every window, every pair of curtains in the house: open or closed, from anywhere') + row('F9', 'the flood (a test run): F9 again runs the pumps · Space / C swim up and down') + `<div class="hint" style="margin:6px 0 4px">Estate lights, from anywhere once the lodge supply is on:<br>${estate}</div>` +
+      row('O / I', 'outside and inside master switches') + row('G', 'open or close the main gates, from anywhere') + row('K', 'lock or unlock the side gate, from anywhere') + row('V / X / Z', 'every door, every window, every pair of curtains in the house: open or closed, from anywhere') + row('F9', 'the flood (a test run): F9 again runs the pumps · Space / C swim up and down') + (g.esc ? row('Q', 'a clue: what to do next, and where') + row('J', 'the journal: everything you have read, to read again, and what is in your pockets') : '') + `<div class="hint" style="margin:6px 0 4px">Estate lights, from anywhere once the lodge supply is on:<br>${estate}</div>` +
       row('Esc', 'pause and settings: weather, time of day, brightness') + row('H', 'this card') +
       '<div class="hint">H, Esc or E to close</div>';
   }
@@ -307,6 +307,7 @@ class Game {
     BM.buildSnow(this.B, this);
     BM.buildWaterSwitches(this.B, this);
     BM.buildFireworks(this.B, this);
+    BM.buildEscape(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -738,6 +739,9 @@ class Game {
       return;
     }
     if (ui.mode === 'cctv') { BM.cctvKey(this, code); return; }
+    if (ui.mode === 'journal') { BM.journalKey(this, code); return; }
+    if (code === 'KeyJ' && !ui.mode && this.esc) { BM.openJournal(this); return; }
+    if (code === 'KeyQ' && !ui.mode && this.esc && !this.intro && !this.outro) { BM.escapeHint(this); return; }
     if (code === 'Tab' && !ui.mode) { ui.openLights(); return; }
     if (code === 'Escape' && !ui.mode && this.menu) { this.menu.pause(); return; }
     if (ui.mode === 'map') { if (code === 'KeyM' || code === 'Escape' || code === 'KeyE' || code === 'Enter') ui.close(); return; }
@@ -812,6 +816,7 @@ class Game {
     BM.updateWaterSwitches(this, dt, this.time);
     BM.updateFireworks(this, dt);
     this.updateDoors(dt);
+    BM.updateEscape(this, dt);
     this.updateStorm(dt);
     if (this.clock_) { this.clock_.update(dt); this.clock_.tickHammers(); }
     if (this.car && this.car.parked && this.time < 90) this.carSmoulder(dt);
@@ -1000,7 +1005,7 @@ class Game {
     const ds = this.houseDoors(), open = !ds.some(d => d.moving ? d.target : d.open);
     const A = this.audio, creak = A.doorCreak, groan = A.groan; A.doorCreak = A.groan = () => {};
     let skipped = 0;
-    try { for (const d of ds) { if ((d.moving ? !!d.target : d.open) === open) continue; if (!open && this.inDoorway(d)) { skipped++; continue; } if (d.moving) d.target = open ? 1 : 0; else this.toggleDoor(d); } }
+    try { for (const d of ds) { if ((d.moving ? !!d.target : d.open) === open) continue; if (!open && this.inDoorway(d)) { skipped++; continue; } if (open && d.lock) continue; if (d.moving) d.target = open ? 1 : 0; else this.toggleDoor(d); } }
     finally { A.doorCreak = creak; A.groan = groan; }
     A.doorCreak && A.doorCreak(1.4, 0.6);
     this.ui.say(open ? 'All through the house, door after door swings open on its hinges.' : 'All through the house, door after door swings shut — the latches click home, one after another, further and further away.' + (skipped ? ' Not the one you are standing in.' : ''), 4);
@@ -1023,6 +1028,7 @@ class Game {
   /* The spare goes on: the jack, the nuts, the wheel. */
   changeWheel() {
     if (this.carry !== 'spare wheel' || this.busy) return;
+    if (!BM.wheelTools(this)) return;
     this.carry = null; this.spare.fitted = true;
     this.busy = { t: 0, dur: this.headless ? 0.05 : 9, done: () => {
       this.car.flat = false; this.car.setFlat(0);

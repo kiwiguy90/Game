@@ -27,7 +27,7 @@ The game should not get too hard. For anything we add:
 
 ## To do
 
-- [ ] **The house traps you.** Once you are inside, the front doors shut and
+- [x] **The house traps you.** Once you are inside, the front doors shut and
       lock behind you, and the house does not want you to leave. You have to
       find what opens the doors and the way back out to the grounds. (Our
       own house and story, not copied from any film or book. The house
@@ -62,15 +62,15 @@ The game should not get too hard. For anything we add:
       you have not been to.
 - [ ] **The hall phone rings at 3 a.m.** Nobody should be calling, and the
       line is supposed to be dead.
-- [ ] **Keys hidden around the house.** Some doors start locked; their keys
+- [x] **Keys hidden around the house.** Some doors start locked; their keys
       are in drawers, coat pockets and on hooks, each with a tag saying
       which door it opens.
-- [ ] **A jack and a wheel brace to find.** Changing the tyre needs both, and
+- [x] **A jack and a wheel brace to find.** Changing the tyre needs both, and
       they are kept in different places (the garage, the stables). At the
       moment the jack is in your car's boot; this changes that.
-- [ ] **The garage is locked.** Its key is somewhere in the house, so you
+- [x] **The garage is locked.** Its key is somewhere in the house, so you
       have to find it before you can get the tyre and the battery.
-- [ ] **A plan of the house** in the study, showing where things are kept,
+- [x] **A plan of the house** in the study, showing where things are kept,
       with Eleanor's notes in the margins about what is hidden.
 
 - [x] **Snow.** A new weather: snow falls and settles white on the lawns, roofs
@@ -92,12 +92,25 @@ The game should not get too hard. For anything we add:
       then replaced the simple boxes with detailed furniture, real surface
       textures and layered warm lighting.
 
+- [x] **A "stuck?" clue (Q)** that says the next step and exactly where.
+- [x] **A journal (J)** of every document read, to read again, and what is in
+      your pockets.
+- [ ] **The Halcyon treatment for the manor**: research-led period detail —
+      wallpaper, panelling, worn rugs, dust sheets, gasoliers and chandeliers.
+- [ ] **Candles and oil lamps** to carry and light round the house.
+- [ ] **The piano plays by itself** — rarely, and stops when you come in.
+- [ ] **A secret passage** behind a library bookcase.
+- [ ] **Portraits that change**, subtly and rarely.
+- [ ] **A conservatory** on the side of the house.
+- [ ] **Will-o'-the-wisps** over the lake and marsh on foggy nights.
+- [ ] **More weather**: blizzard, hail, gale, sleet, freezing fog, dry thunder.
+- [ ] **Sky events**: northern lights, shooting stars, a lightning-struck tree,
+      a rainbow after the storm, a weathervane and wind chimes.
+- [ ] **Coloured floodlights** on the panel (from "maybe later").
+
 ## Maybe later
 
 Ideas to look at further down the track, not now.
-
-- Coloured floodlights: a panel row to change the house and tower floodlights
-  to red, blue, green, purple or warm white.
 
 - The house changes: doors that lead somewhere different, a corridor that
   grows, a room that was not there before, stairs that bring you back to

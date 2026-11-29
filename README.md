@@ -59,6 +59,8 @@ requests. There is no build step.
 | E | Interact: switches, doors (open and close), documents, appliances |
 | T | Torch (starts off) |
 | P | Phone (objective and documents) |
+| Q | A clue: the next thing to do, and exactly where it is |
+| J | Journal: every document you have read, to read again, and what is in your pockets |
 | L | Show / hide the lighting panel |
 | O / I | Master switches: all outside supply (the lodge), all inside supply (MAIN) |
 | G | Open or close the main gates from anywhere (needs the lodge supply) |
@@ -83,10 +85,16 @@ Escape to skip the arrival.
 
 The lodge's telephone is dead. The gate box in the lodge has a lever that
 releases the gates; past the contact in the drive they swing shut and bolt
-behind you. The way out is the gate motor switch in the cellar (Eleanor's
-journal in the attic tells you where), then the spare wheel and the car
-battery from the garage, carried one at a time to your car. Fit them, turn the
-key, and drive.
+behind you. Step into the hall and the front doors swing shut on their own
+and lock: every outer door of the house is locked, and the house only lets you
+go when the gates open (or you find the house keys). The way out is the gate
+motor switch in the cellar (Eleanor's journal in the attic tells you where).
+Then the coach house — its key is on the kitchen hooks — for the spare wheel
+and the car battery, carried one at a time to your car; and the wheel needs a
+jack (in the coach house) and a wheel brace (in the stables' tack room). Fit
+them, turn the key, and drive. A plan of the house on the library wall,
+with Eleanor's notes in the margins, says where everything is; Q gives a clue
+whenever you are stuck.
 
 Doors open and close (the front doors inwards, the lodge door, the kitchen,
 back and side doors, every room door). Sash windows slide up and let the rain

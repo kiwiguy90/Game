@@ -18,6 +18,7 @@ function openEverything(game) {
   const g = game.grid;
   g.setLodge(true); game.openGates(); g.throwMain();
   for (const d of game.B.doors) if (!d.open) game.toggleDoor(d);
+  for (const gd of game.garageDoors || []) { gd.open = true; gd.t = 1; gd.moving = false; gd.wall.enabled = false; }
   game.story.journalRead = true;
   if (game.lift) for (let i = 0; i < 4; i++) { game.lift.gate[i] = game.lift.gateTarget[i] = 1; game.lift.floors[i].gateWall.enabled = false; }
   for (let i = 0; i < 400; i++) game.updateDoors(1 / 30);
@@ -605,6 +606,7 @@ suite('appliances', () => {
   return `${g.appliances.length} appliances (${lodge.length} in the lodge), ${game.phys.furniture.filter(f => f.room === 'lodge').length} pieces of lodge furniture`;
 });
 
+const HOUSE_LOCKED = game => ['front-doors', 'kitchen-door', 'yard-door', 'back-door'].every(id => game.B.doors.find(d => d.id === id).lock);
 suite('playthrough', () => {
   const env = H.load({ quiet: true });
   const { game } = env, g = game.grid;
@@ -646,6 +648,9 @@ suite('playthrough', () => {
   go(env, 'front-doors-in'); settle(env, 4);
   go(env, 'sw-hall-chandelier'); settle(env, 3);
   assert(!game.hallLit() && game.story.hallSwitchTried && /fuse board/.test(game.objective()), 'the hall stays dark until the fuse board, and says so');
+  assert(game.esc.trapped && HOUSE_LOCKED(game), 'once you are in the hall the front doors shut and lock themselves: every outer door is locked');
+  settle(env, 4); assert(!game.frontDoors.open && game.frontDoors.wall.enabled, 'the front doors are shut');
+  go(env, 'front-doors-in'); settle(env, 2); assert(!game.frontDoors.open && /Locked/.test(game.ui.lastSay), 'and will not open');
   assert(!g.live('ground'), 'the rest of the house still dark');
   go(env, 'fuse-board'); assert(game.ui.mode === 'fuse', 'fuse board opens');
   game.keyDown('KeyM'); game.keyDown('KeyE');
@@ -665,7 +670,11 @@ suite('playthrough', () => {
   settle(env, 2);
   // the storm cellar doors: bolted from the yard side until drawn from inside
   assert(!canWalk(env, 'storm-doors') || true, 'yard reachable');
-  go(env, 'yard-door'); settle(env, 2);
+  // the plan on the writing desk says where everything is; the house keys are in its drawer
+  go(env, 'house-plan'); game.keyDown('KeyE'); assert(game.story.read.has('house-plan'), 'the plan of the house read');
+  go(env, 'key-house'); assert(game.esc.keys.has('house keys'), 'the house keys from the desk drawer');
+  go(env, 'key-coach'); assert(game.esc.keys.has('coach house key'), 'the coach house key from the kitchen hooks');
+  go(env, 'yard-door-in'); settle(env, 2); assert(game.B.doors.find(d => d.id === 'yard-door').open, 'the house keys open the back door');
   go(env, 'storm-doors'); assert(game.stormDoors.bolted && !game.stormDoors.open && /bolted/i.test(game.ui.lastSay), 'the storm doors are bolted from inside');
   go(env, 'storm-bolt'); assert(!game.stormDoors.bolted, 'the bolt drawn from the steps');
   go(env, 'storm-doors-in'); settle(env, 3); assert(game.stormDoors.open && !game.stormDoors.wall.enabled, 'the doors pushed open from inside');
@@ -675,13 +684,26 @@ suite('playthrough', () => {
   assert(game.gates.lockedIn && !game.gates.open, 'still shut in');
   g.setBreaker('cellar', false); go(env, 'gate-motor'); assert(!game.gates.escaping, 'the motor needs the cellar circuit');
   g.setBreaker('cellar', true); go(env, 'gate-motor'); assert(game.gates.escaping && game.gates.open, 'the motor runs');
+  settle(env, 4); assert(game.esc.released && !game.B.doors.some(d => d.lock === 'house keys'), 'and the house lets you go: its doors unlock');
   settle(env, 0.2); assert(game.audio.loops.motor && game.audio.levels.motor > 0, 'the motor can be heard from the cellar');
   settle(env, 1); assert(game.gates.wall.enabled && !canWalk(env, 'car'), 'the gates have not opened yet');
   settle(env, 14); assert(game.gates.t >= 1 && !game.gates.wall.enabled, 'the gates stand open');
   assert(canWalk(env, 'car'), 'you can walk out onto the lane');
   go(env, 'car'); assert(!game.outro && /tyre/.test(game.ui.lastSay), 'the car has a flat tyre and no battery');
+  assert(/jack/.test(game.objective()) && /brace/.test(game.objective()), 'the objective says the wheel needs a jack and a brace');
+  game.esc.keys.delete('coach house key');
+  go(env, 'garage-door-out'); settle(env, 2); assert(!game.garageDoor.open && /Locked/.test(game.ui.lastSay), 'the coach house is locked');
+  game.esc.keys.add('coach house key');
+  go(env, 'garage-door-out'); settle(env, 3); assert(game.garageDoor.open && !game.garageDoor.wall.enabled, 'its key opens it');
   go(env, 'spare-wheel'); assert(game.carry === 'spare wheel', 'the spare from the garage');
   go(env, 'car-battery'); assert(game.carry === 'spare wheel' && /hands are full/.test(game.ui.lastSay), 'one thing at a time');
+  go(env, 'car'); settle(env, 0.5); assert(game.car.flat && /jack/.test(game.ui.lastSay), 'no jack, no brace: the wheel cannot be changed');
+  go(env, 'jack'); assert(game.esc.tools.has('jack'), 'the jack from the coach house');
+  go(env, 'tack-door'); settle(env, 2);
+  go(env, 'wheel-brace'); assert(game.esc.tools.has('wheel brace'), 'the wheel brace from the tack room');
+  game.keyDown('KeyQ'); assert(/Clue/.test(game.ui.lastSay) && /car/.test(game.ui.lastSay), 'Q gives a clue');
+  game.keyDown('KeyJ'); assert(game.ui.mode === 'journal' && /plan of the house/.test(game.ui.el.panelBody.innerHTML) && /jack/.test(game.ui.el.panelBody.innerHTML), 'J: the journal lists what you read and what you carry');
+  game.keyDown('Enter'); assert(game.ui.mode === 'read', 'and reads one again'); game.keyDown('Escape'); settle(env, 0.1); assert(game.ui.mode === 'journal', 'back to the journal'); game.keyDown('KeyJ'); assert(game.ui.mode === null, 'J closes it');
   go(env, 'car'); settle(env, 0.5); assert(!game.car.flat && game.spare.fitted && !game.outro, 'the wheel is changed');
   go(env, 'car-battery'); assert(game.carry === 'battery' && /battery/i.test(game.objective()), 'the battery from the garage');
   go(env, 'car'); settle(env, 0.2);
@@ -712,6 +734,8 @@ suite('controls', () => {
   use('gate-box'); AP.wait(1); use('gate-release'); AP.wait(12);
   use('front-doors'); AP.wait(5); use('sw-hall-chandelier'); AP.wait(3);
   use('fuse-board'); keys(['KeyM', 'KeyE']); AP.wait(4);
+  assert(game.esc.trapped, 'the house shut you in');
+  use('key-coach');
   use('note-order'); keys(['KeyE']);
   use('ladder-up'); AP.wait(4);
   assert(game.grid.tripped, 'storm trip in the attic');
@@ -720,7 +744,10 @@ suite('controls', () => {
   assert(game.gates.lockedIn, 'shut in by the gates on the way up the drive');
   use('gate-motor'); AP.wait(16);
   assert(game.gates.t >= 1, 'the gates have opened');
-  use('spare-wheel'); use('car'); AP.wait(1); use('car-battery'); use('car'); AP.wait(1);
+  assert(game.esc.released && game.frontDoors.open, 'the house let you go');
+  use('garage-door-out'); AP.wait(3); use('jack'); use('spare-wheel');
+  use('tack-door'); AP.wait(2); use('wheel-brace');
+  use('car'); AP.wait(1); use('car-battery'); use('car'); AP.wait(1);
   assert(game.outro || game.story.ended, 'fitting the battery starts the end');
   AP.wait(20);
   assert(!fails.length, 'could not do with the controls: ' + fails.join('; '));
@@ -777,10 +804,12 @@ suite('longcase and garage', () => {
   for (let i = 1; i < at.length; i++) assert(at[i][1] - at[i - 1][1] > 40, 'the two clocks never chime over each other (' + at[i - 1][0] + ' then ' + at[i][0] + ' ' + (at[i][1] - at[i - 1][1]).toFixed(0) + 's apart)');
   void bells;
   // the garage door: up at the start, comes down and blocks the way, goes up again
-  assert(gd.open && !gd.wall.enabled, 'the garage door is up');
+  assert(!gd.open && gd.wall.enabled, 'the garage door is down, and locked');
   game.standAt(game.byId['garage-door-out']); assert(game.pick() === game.byId['garage-door-out'], 'its handle can be reached from outside'); game.interact(); run(2);
-  assert(!gd.open && gd.t === 0 && gd.wall.enabled, 'pulled down, it shuts the garage');
-  game.interact(); run(3); assert(gd.open && gd.t === 1 && !gd.wall.enabled, 'and lifts again');
+  assert(!gd.open && /Locked/.test(game.ui.lastSay) && /kitchen/.test(game.ui.lastSay), 'locked, and it says where the key is');
+  game.esc.keys.add('coach house key');
+  game.interact(); run(3); assert(gd.open && gd.t === 1 && !gd.wall.enabled, 'with the key it lifts');
+  game.interact(); run(2); assert(!gd.open && gd.t === 0 && gd.wall.enabled, 'pulled down, it shuts the garage');
   assert(game.frameErrors === 0, 'frame errors');
   return 'the clock runs, swings and chimes; the garage door goes down and up';
 });
@@ -952,7 +981,7 @@ suite('gate keys', () => {
   const anyOpen = () => ds.some(d => d.moving ? d.target : d.open);
   if (!anyOpen()) game.keyDown('KeyV');
   game.keyDown('KeyV'); run(4); assert(!anyOpen() && ds.every(d => !d.open), 'V shuts every door');
-  game.keyDown('KeyV'); run(4); assert(ds.every(d => d.open), 'V again opens every one');
+  game.keyDown('KeyV'); run(4); assert(ds.every(d => d.open === !d.lock) && ds.some(d => d.lock), 'V again opens every one that is not locked');
   if (ws.some(w => w.open)) game.keyDown('KeyX');
   game.keyDown('KeyX'); run(2); assert(ws.every(w => w.open && w.sashT === 1) && game.openWindows.length === ws.length, 'X opens every window');
   game.keyDown('KeyX'); run(2); assert(ws.every(w => !w.open) && !game.openWindows.length, 'X again shuts them');
@@ -993,6 +1022,8 @@ suite('panel', () => {
   tog('more:storm'); run(4); assert(!sd.open && sd.bolted, 'shut and bolted again');
   // the garage doors
   const gds = game.garageDoors, gOpen = gds.some(d => d.open);
+  tog('more:garage'); run(4); assert(gds.every(d => !d.open) && /locked/.test(game.ui.lastSay), 'the garage doors are locked until you have the key');
+  game.esc.keys.add('coach house key');
   tog('more:garage'); run(4); assert(gds.every(d => d.open === !gOpen), 'both garage doors');
   // the lift goes to the next floor
   const L = game.lift, at = L.at; tog('more:lift'); run(30); assert(L.at === (at + 1) % BM.LIFT_FLOORS.length && L.phase === 'idle', 'the lift comes to the next floor');

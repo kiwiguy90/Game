@@ -55,6 +55,7 @@ const Save = BM.Save = {
       garage: g.garageDoor ? g.garageDoor.open : true,
       garage2: g.garageDoors && g.garageDoors[1] ? g.garageDoors[1].open : true,
       clocks: { tower: g.towerClock ? g.towerClock.time : 0, longcase: g.longcase ? g.longcase.time : 0 },
+      escape: BM.escapeSave ? BM.escapeSave(g) : null,
     };
   },
 
@@ -112,6 +113,7 @@ const Save = BM.Save = {
     { const d2 = g.garageDoors && g.garageDoors[1]; if (d2 && s.garage2 !== undefined && s.garage2 !== d2.open) { d2.open = s.garage2; d2.moving = true; } }
     if (g.towerClock && s.clocks.tower) { g.towerClock.time = s.clocks.tower; if (g.clock_) g.clock_.quarter = Math.floor(s.clocks.tower / 900); }
     if (g.longcase && s.clocks.longcase) { g.longcase.time = s.clocks.longcase; g.longcase.quarter = Math.floor(s.clocks.longcase / 900); }
+    if (s.escape && BM.escapeLoad) BM.escapeLoad(g, s.escape);
     // and you, where you stood
     g.teleport(s.player.x, s.player.y, s.player.z, s.player.yaw);
     g.player.pitch = s.player.pitch || 0; g.player.torch = !!s.player.torch;

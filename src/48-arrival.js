@@ -359,7 +359,7 @@ BM.buildCar = function (B, game) {
     act: g => {
       if (g.carry === 'spare wheel') { g.changeWheel(); return; }
       if (g.carry === 'battery') { g.fitBattery(); return; }
-      if (g.car.flat) { g.audio.click(); g.ui.say('The nearside front tyre is flat to the rim and the sidewall is split: that was the bang. The jack is under the boot floor, but the spare went for scrap years ago.' + (g.battery.fitted ? '' : ' And with the bonnet up, the battery terminals are furred white and stinking. Flat.'), 7); return; }
+      if (g.car.flat) { g.audio.click(); g.ui.say('The nearside front tyre is flat to the rim and the sidewall is split: that was the bang. Under the boot floor there is nothing: no spare, no jack, no wheel brace. They all went years ago.' + (g.battery.fitted ? '' : ' And with the bonnet up, the battery terminals are furred white and stinking. Flat.'), 7); return; }
       g.audio.click(); g.audio.tone('sine', 60, 40, 0.15, 0.01, 0.12);
       g.ui.say(g.story.phoneTried ? 'A dry click, then nothing. It needs a battery that holds a charge.' : 'You try the key. A dry click from under the bonnet, then nothing. The battery is completely flat.');
     },

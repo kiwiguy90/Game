@@ -1339,6 +1339,63 @@ suite('lamps and sky', () => {
   return 'oil lamp and candelabra; coloured floods; the conservatory; blizzard, hail, gale, sleet, freezing fog, dry thunder; aurora, meteors, moonbow; the oak; the vane';
 });
 
+suite('disasters', () => {
+  // fire, lightning on the tower, gas, burst pipes, the gale: each starts, behaves like the real thing, can be put right, and turns up its clue
+  const env = H.load({ quiet: true });
+  const { game, BM } = env, D = game.dis;
+  game.ui.mode = null; if (game.intro) game.intro.skip();
+  const said = []; game.ui.say = m => said.push(String(m));
+  const run = s => { for (let i = 0; i < s * 10; i++) game.update(1 / 10); };
+  assert(D && D.rooms.length >= 20 && D.links.length > 20 && !D.random, 'rooms and links built; random disasters off by default');
+  const rows = BM.panelRows(game).filter(r => r.section === 'DISASTERS');
+  assert(rows.length === 6 && rows.every(r => r.value === 'READY' || r.k === 'more:dis:random'), 'six panel rows, all ready');
+  // crouching lowers your eyes
+  game.teleport(0, 0, 6, 0); run(0.2); const eye0 = game.camera.position.y; game.keyDown('KeyC'); run(0.6); const eye1 = game.camera.position.y; game.keyUp('KeyC'); run(0.6);
+  assert(eye0 - eye1 > 0.6 && Math.abs(game.camera.position.y - eye0) < 0.05, 'C crouches (' + (eye0 - eye1).toFixed(2) + ' m lower) and you stand again');
+  // fire: smoke fills from the ceiling down; a shut door holds it back far longer than an open one
+  const dr = D.byName.drawing, lib = D.byName.library, link = D.links.find(L => (L.a === dr && L.b === lib) || (L.a === lib && L.b === dr));
+  BM.panelToggle(game, 'more:dis:fire'); run(60);
+  assert(dr.burn > 0.4 && dr.smoke > 0.03 && dr.bottom < dr.y1 - 0.05 && dr.light.on && dr.flames.some(f => f.visible), 'the chimney fire takes the drawing room: flames, light, smoke from the ceiling down');
+  if (link && link.door) { if (link.door.open) game.toggleDoor(link.door); for (let i = 0; i < 60; i++) game.updateDoors(1 / 30); link.acc = 0; run(90); assert(lib.burn === 0, 'a shut door holds the fire back'); }
+  // a bucket of sand on it
+  const b = game.byId['fire-bucket-0']; game.standAt(b); game.interact(); assert(game.carry === 'fire bucket', 'take a fire bucket');
+  game.teleport((dr.x0 + dr.x1) / 2, 0, dr.z0 + 1.2, Math.PI); const before = dr.burn; game.interact();
+  assert(dr.burn < before - 0.2 && !game.carry, 'throwing it knocks the fire back');
+  // you, in the smoke: the haze comes down over you; crouching takes you under it
+  dr.smoke = 0.9; run(0.5); game.teleport((dr.x0 + dr.x1) / 2, 0, dr.z0 + 1.0, 0); run(0.5);
+  const haze = D.haze ? +D.haze.style.opacity : 1; game.keyDown('KeyC'); run(1); const hazeC = D.haze ? +D.haze.style.opacity : 0; game.keyUp('KeyC');
+  assert(haze > 0.3 && hazeC < haze, 'standing in it you are in smoke; crouched you are under it');
+  // 999 on your phone: the brigade comes and puts it all out
+  game.ui.phone(); assert(D.brigade, 'P calls the brigade'); run(260);
+  assert(!D.rooms.some(R => R.burn > 0) && D.story.fire.found && game.byId['story-fire'].enabled(), 'the brigade puts it out, and the hearth gives up its tin');
+  // lightning on the tower: bulbs blow, the bell tolls, the attic catches
+  game.grid.setLodge(true); game.grid.stormHasTripped = true; game.grid.throwMain(); run(20);
+  const dead0 = game.grid.lights.filter(l => l.dead).length; BM.panelToggle(game, 'more:dis:strike'); run(30);
+  assert(game.grid.lights.filter(l => l.dead).length > dead0 + 5 && D.strike.tolls === 3 && D.byName.attic.burn > 0, 'bulbs blow, the bell tolls three times, the attic is burning');
+  BM.disasterStop(game, 'fire'); run(2); assert(D.story.attic.found, 'and the split beam gives up the letters');
+  // gas: you smell it; a switch in a room full of it goes up; the meter turns it off
+  BM.panelToggle(game, 'more:dis:gas'); const gr = D.byName['back sitting']; run(60);
+  assert(gr.gas > 0.1, 'gas builds in the back sitting room (' + gr.gas.toFixed(2) + ')');
+  game.teleport(-12, 0, 0, 0); run(1); assert(said.some(m => /smell of gas|You smell gas/.test(m)), 'you smell it');
+  const sw = game.interactables.find(it => /^sw-/.test(it.id) && D.byName['back sitting'] === BM.disasterRoomAt(it.pos.x, it.pos.y, it.pos.z));
+  if (sw) { game.standAt(sw); gr.gas = 0.3; game.interact(); assert(gr.burn > 0 && gr.gas === 0 && said.some(m => /WHUMP/.test(m)), 'a light switch in it sets it off'); BM.disasterStop(game, 'fire'); run(1); }
+  const meter = game.byId['gas-meter']; game.standAt(meter); game.interact();
+  assert(!D.gas.on && D.story.gas.found, 'the meter turns it off, and there is a card behind it');
+  // burst pipes: drips, puddles, a bucket stops the puddle; the stopcock stops it all; the ceiling that sags comes down
+  BM.panelToggle(game, 'more:dis:pipes'); run(20);
+  const L1 = D.leaks[1]; assert(D.leaks.every(L => L.stain.visible) && L1.puddle > 0.05, 'water through the ceilings');
+  const bk = game.byId['leak-bucket-1']; game.standAt(bk); game.interact(); const pd = L1.puddle; run(10); assert(L1.bucket && Math.abs(L1.puddle - pd) < 0.001, 'a bucket under the drip');
+  run(100); assert(D.leaks[0].fallen && D.story.pipes.found, 'the dining-room ceiling comes down, with a letter in it');
+  const sc = game.byId.stopcock; game.standAt(sc); game.interact(); run(2); assert(D.pipes.off && D.leaks.every(L => L.drops.every(d => !d.visible)), 'the stopcock stops the water');
+  // the gale: slates, a chimney pot, the ash through the conservatory
+  BM.panelToggle(game, 'more:dis:gale'); run(40);
+  assert(D.gale.slates > 3 && D.gale.pot && D.gale.felled && Math.abs(D.ash.rotation.z - 1.12) < 0.01 && D.debris.every(s => s.landed || s.mesh.position.y > 0) && D.story.gale.found, 'slates and a chimney pot come down, and the ash goes through the conservatory');
+  BM.panelToggle(game, 'more:dis:gale'); assert(D.ash.rotation.z === 0 && !D.debris.length, 'and it can all be put back');
+  BM.panelToggle(game, 'more:dis:random'); assert(D.random, 'random disasters can be switched on');
+  assert(game.frameErrors === 0, 'no errors');
+  return 'fire spreads through open doors and is held by shut ones; smoke from the ceiling down, crouch under it; buckets, 999; lightning on the tower; gas and the meter; burst pipes and the stopcock; the gale; five clues';
+});
+
 suite('eleanor', () => {
   // the trail: seven places she went, read in turn; the panel lit end to end brings her to the window
   const env = H.load({ quiet: true });

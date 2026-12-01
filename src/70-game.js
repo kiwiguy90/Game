@@ -122,7 +122,7 @@ class UI {
     const estate = g.estateGroups.map(([k], i) => `${BM.ESTATE_KEY_LABELS[i]} ${({ street: 'Street', gate: 'Gate', flood: 'Floodlights', drive: 'Drive', garden: 'Garden', pool: 'Pool', pond: 'Pond', garage: 'Coach house', shed: 'Shed', cemetery: 'Chapel', glasshouse: 'Glass house', lake: 'Lake', stables: 'Stables', folly: 'Folly' })[k] || (g.estateGroups[i] || [])[1] || k}`).join(' · ');
     this.el.panelBody.style.fontSize = '13px';
     this.el.panelBody.innerHTML =
-      row('Mouse', 'look round (click the view to capture the mouse)') + row('W A S D', 'move · Shift to run · Space to jump') +
+      row('Mouse', 'look round (click the view to capture the mouse)') + row('W A S D', 'move · Shift to run · Space to jump') + row('C', 'hold to crouch: under smoke, under low beams') +
       row('← → R F', 'turn, look up and down without a mouse') + row('E', 'use, open, read, climb, row') +
       row('T', 'torch on and off (once you have the oil lamp: lamp, torch, nothing)') + row('P', 'your phone: notes, photos of documents, Eleanor\'s trail') + row('M', 'the estate plan: where you are, where you have been, what is lit') +
       row('L', 'show or hide the lighting panel') + row('Tab', 'free the mouse to click the lighting panel (↑ ↓ Enter work too)') +
@@ -314,6 +314,7 @@ class Game {
     BM.buildLamps(this.B, this);
     BM.buildPeriod(this.B, this);
     BM.buildSky(this.B, this);
+    BM.buildDisasters(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -666,7 +667,7 @@ class Game {
   /* ------------------------------------------------- interaction ---- */
   forward() { return { x: -Math.sin(this.player.yaw), z: -Math.cos(this.player.yaw) }; }
   pick() {
-    const p = this.player, f = this.forward(), eyeY = p.y + BM.PLAYER.eye;
+    const p = this.player, f = this.forward(), eyeY = p.y + BM.PLAYER.eye - 0.75 * (p.crouch || 0);
     let best = null, bestScore = -Infinity;
     for (const it of this.interactables) {
       if (it.enabled && !it.enabled()) continue;
@@ -828,6 +829,7 @@ class Game {
     BM.updateLamps(this, dt);
     BM.updatePeriod(this, dt);
     BM.updateSky(this, dt);
+    BM.updateDisasters(this, dt);
     this.updateStorm(dt);
     if (this.clock_) { this.clock_.update(dt); this.clock_.tickHammers(); }
     if (this.car && this.car.parked && this.time < 90) this.carSmoulder(dt);
@@ -868,8 +870,11 @@ class Game {
     if (!k.KeyR && !k.KeyF && !this.mouseLook) p.pitch *= Math.max(0, 1 - dt * 2);
     const fwd = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 0.6 : 0);
     const side = (k.KeyD ? 0.8 : 0) - (k.KeyA ? 0.8 : 0);
-    const running = (k.ShiftLeft || k.ShiftRight) && fwd > 0;
-    const speed = (running ? 5.2 : 2.8) * BM.floodDrag(this);
+    // hold C to crouch (under smoke, under low beams); not while swimming, where C takes you down
+    const crouchWant = k.KeyC && !(this.flood && (this.flood.swim || this.flood.wade > 0.5)) ? 1 : 0;
+    p.crouch = (p.crouch || 0) + (crouchWant - (p.crouch || 0)) * Math.min(1, dt * 8);
+    const running = (k.ShiftLeft || k.ShiftRight) && fwd > 0 && p.crouch < 0.3;
+    const speed = (running ? 5.2 : 2.8) * BM.floodDrag(this) * (1 - 0.5 * p.crouch);
     const f = this.forward(), rx = -f.z, rz = f.x;
     const y0 = p.y;
     if (fwd !== 0 || side !== 0) {
@@ -1174,7 +1179,7 @@ class Game {
   updateCamera() {
     const p = this.player, c = this.camera;
     const bob = p.grounded ? Math.sin(p.bob) * 0.025 : 0;
-    c.position.set(p.x, p.y + BM.PLAYER.eye + bob, p.z);
+    c.position.set(p.x, p.y + BM.PLAYER.eye - 0.75 * (p.crouch || 0) + bob, p.z);
     c.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
     c.updateMatrixWorld();
   }

@@ -193,7 +193,7 @@ BM.updateEndWorld = function (game, dt) {
     }
   }
   else if (key === 'asteroid') {
-    if (t < 9) { const u = t / 9; E.rock.position.set(120 - 240 * u, 105 - 100 * u, -125); E.rock.rotation.z = -1.1; E.rock.visible = true; }
+    if (t < 9) { const u = t / 9; E.rock.position.set(100 - 270 * u, 110 - 105 * u, -100 + 125 * u); E.rock.rotation.z = -1.1; E.rock.visible = true; }   // (coming down beyond the western hills, where the blast starts: 49zl)
     else once('flash', () => { E.rock.visible = false; flash(game, 0.9); E.tint = 0xffb070; E.tintK = 0.7; say(game, 'It goes down behind the hills to the west — and the whole horizon flashes white, brighter than noon. Then nothing. No sound at all.', 7); });
     if (t > 12 && t < 68) { E.tintK = Math.max(0.3, 0.7 - (t - 12) / 80); once('wait', () => say(game, 'The sound has not come yet. It is crossing the country at the speed of sound. Get indoors and away from the windows.', 6)); }
     if (t > 68) once('blast', () => { blast(game, 0.85); say(game, 'It arrives: a crack like the sky splitting, a gale out of nowhere bending every tree on the estate flat, every window on the west side bursting inwards.', 8); });

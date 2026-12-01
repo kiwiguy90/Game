@@ -13626,7 +13626,7 @@ BM.updateEndWorld = function (game, dt) {
     }
   }
   else if (key === 'asteroid') {
-    if (t < 9) { const u = t / 9; E.rock.position.set(120 - 240 * u, 105 - 100 * u, -125); E.rock.rotation.z = -1.1; E.rock.visible = true; }
+    if (t < 9) { const u = t / 9; E.rock.position.set(100 - 270 * u, 110 - 105 * u, -100 + 125 * u); E.rock.rotation.z = -1.1; E.rock.visible = true; }   // (coming down beyond the western hills, where the blast starts: 49zl)
     else once('flash', () => { E.rock.visible = false; flash(game, 0.9); E.tint = 0xffb070; E.tintK = 0.7; say(game, 'It goes down behind the hills to the west — and the whole horizon flashes white, brighter than noon. Then nothing. No sound at all.', 7); });
     if (t > 12 && t < 68) { E.tintK = Math.max(0.3, 0.7 - (t - 12) / 80); once('wait', () => say(game, 'The sound has not come yet. It is crossing the country at the speed of sound. Get indoors and away from the windows.', 6)); }
     if (t > 68) once('blast', () => { blast(game, 0.85); say(game, 'It arrives: a crack like the sky splitting, a gale out of nowhere bending every tree on the estate flat, every window on the west side bursting inwards.', 8); });
@@ -14150,7 +14150,7 @@ BM.updateFxMax = function (game, dt) {
 const BM = window.BM;
 const G = BM.G;
 const emit = (g, w, x, y, z, n, o) => BM.fxEmit && BM.fxEmit(g, w, x, y, z, n, o);
-const BLAST = { x: -150, z: -120 };   // where the bomb falls, and the asteroid: beyond the western hills
+const BLAST = { x: -195, z: 30 };   // where the bomb falls, and the asteroid: beyond the western hills (clear of the towers from the front lawn)
 
 const b0 = BM.buildFxMax, u0 = BM.updateFxMax;
 BM.buildFxMax = function (B, game) {
@@ -14185,9 +14185,9 @@ BM.buildFxMax = function (B, game) {
     const im = F.icicles = new THREE.InstancedMesh(G.cone, new THREE.MeshPhongMaterial({ color: 0xe4f0f8, shininess: 120, transparent: true, opacity: 0.85 }), pts.length);
     im.userData.pts = pts; im.frustumCulled = false; im.userData.dynamic = im.userData.noInstance = true; im.visible = false; game.scene.add(im); }
   /* the eclipse: a black disc in a ring of white fire */
-  { const g = F.eclipse = new THREE.Group(); const d = new THREE.Mesh(G.sphere, basic(0x000000, false, 1)); d.scale.setScalar(14); g.add(d);
-    const ring = new THREE.Mesh(G.ring, basic(0xfff4d8, true, 0.9)); ring.scale.set(8.2, 8.2, 2.2); g.add(ring);
-    const halo = new THREE.Mesh(G.ring, basic(0xffe8c0, true, 0.35)); halo.scale.set(11, 11, 6); g.add(halo); F.eclipseRing = ring; F.eclipseHalo = halo;
+  { const g = F.eclipse = new THREE.Group(); const d = new THREE.Mesh(G.sphere, basic(0x000000, false, 1)); d.scale.setScalar(28); g.add(d);
+    const ring = new THREE.Mesh(G.ring, basic(0xfff4d8, true, 0.9)); ring.scale.set(16.4, 16.4, 4); g.add(ring);
+    const halo = new THREE.Mesh(G.ring, basic(0xffe8c0, true, 0.35)); halo.scale.set(22, 22, 12); g.add(halo); F.eclipseRing = ring; F.eclipseHalo = halo;
     game.scene.add(hide(g)); }
   /* the meteors' trees on fire: a few blazes to set in crowns */
   F.treeFires = [];

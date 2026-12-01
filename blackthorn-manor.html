@@ -12460,7 +12460,11 @@ BM.buildSky = function (B, game) {
     // the split: hidden until it happens — a scorched cleft, a fallen limb, embers
     const split = new THREE.Group(); split.position.set(x, 0, z); split.visible = false; root.add(split);
     // two halves of the trunk, leaning apart from a charred cleft; a limb down on the grass
-    for (const sd of [-1, 1]) { const h = B.box('bark', sd * 0.3, 2.1, 0, 0.42, 4.2, 0.9, 0, split); h.rotation.z = sd * 0.18; const c = B.box('black', sd * 0.08, 2.1, 0, 0.06, 4.0, 0.8, 0, split); c.rotation.z = sd * 0.18; }
+    for (const sd of [-1, 1]) { const h = B.box('bark', sd * 0.3, 2.1, 0, 0.42, 4.2, 0.9, 0, split); h.rotation.z = -sd * 0.18; const c = B.box('black', sd * 0.08, 2.1, 0, 0.06, 4.0, 0.8, 0, split); c.rotation.z = -sd * 0.18;   // leaning apart
+      // what is left of the crown rides on each half: a limb out from the top, and a ragged clump of leaves on it
+      const tx = sd * (0.3 + Math.sin(0.18) * 2.1), ty = 2.1 + Math.cos(0.18) * 2.1;
+      const lm = B.mesh(G.post, 'bark', tx + sd * 0.55, ty + 0.3, 0, 0.26, 1.4, 0.26, 0, split); lm.rotation.z = -sd * 0.9;
+      B.mesh(G.lowSphere, 'leavesDark', tx + sd * 1.15, ty + 0.75, 0.2, 2.2, 1.3, 1.9, 0, split); B.mesh(G.lowSphere, 'leaves', tx + sd * 0.8, ty + 1.05, -0.5, 1.4, 0.9, 1.3, 0, split); }
     { const lb = B.mesh(G.post, 'bark', 2.6, 0.3, 1.2, 0.38, 4.2, 0.38, 0, split); lb.rotation.set(0.25, 0, Math.PI / 2 - 0.12); }
     const ember = new THREE.MeshBasicMaterial({ color: 0xff5010 }); for (let i = 0; i < 7; i++) B.mesh(G.lowSphere, ember, (Math.random() - 0.5) * 0.15, 0.6 + i * 0.45, (Math.random() - 0.5) * 0.5, 0.1, 0.22, 0.1, 0, split);
     split.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
@@ -12500,7 +12504,7 @@ BM.skyCycle = function (game) {
 BM.strikeOak = function (game) {
   const S = game.sky, O = S.oak; if (S.struck) return;
   S.struck = true; S.burn = 1;
-  O.split.visible = true; O.g.children.forEach((c, i) => { c.visible = i > 4 && i % 3 !== 0; });   // the old trunk and limbs go; half the crown with them
+  O.split.visible = true; O.g.visible = false;   // the old trunk, its limbs and its crown go; the split halves keep a little of it (built above)
   O.light.on = true;
   if (game.fx && game.fx.strike) game.fx.strike(true);
   const p = game.player, d = Math.hypot(p.x - O.x, p.z - O.z), A = game.audio;

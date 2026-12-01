@@ -226,13 +226,16 @@ BM.buildHalcyon = function (B, game) {
   const avoid = (x, z) => (x > 24 && x < 50 && z > -24 && z < 8) || (x > -68 && x < -46 && z > 26 && z < 70) || (x > -48 && x < -30 && z > -40 && z < -22) || (x > 37 && x < 57 && z > 62 && z < 82) || (x > 28 && x < 48 && z > 24 && z < 42) || (Math.abs(x) < 16 && z > 14 && z < 46) || (x > -10 && x < 16 && z > 40 && z < 104) || (x > GA.x0 - 3 && x < H.x1 + 3 && z > H.z0 - 22 && z < 26);
   for (const [x, z, s, k] of [[-22, 70, 1.1, 'round'], [26, 72, 1.0, 'round'], [-30, 52, 1.2, 'round'], [34, 52, 1.1, 'round'], [-50, 86, 1.0, 'pine'], [52, 86, 1.0, 'pine'],
     [-58, 60, 1.1, 'pine'], [58, 60, 1.2, 'pine'], [-58, 30, 1.0, 'round'], [58, 30, 1.0, 'round'], [-60, 2, 1.1, 'pine'], [60, 2, 1.0, 'pine'], [-18, 88, 0.9, 'round'], [22, 90, 0.9, 'round'],
-    [44, 14, 1.0, 'round'], [-60, -26, 1.0, 'round'], [60, -28, 1.0, 'round'], [46, -20, 0.9, 'pine']]) if (!avoid(x, z)) tree(x, z, s, k);
+    [56, 15, 1.0, 'round'], [-60, -26, 1.0, 'round'], [60, -28, 1.0, 'round'], [46, -20, 0.9, 'pine']]) if (!avoid(x, z)) tree(x, z, s, k);
   // a ring of pines outside the section, dark against the sky
   for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, r = 120 + rnd() * 50, x = Math.sin(a) * r, z = 30 + Math.cos(a) * r; if (z < -40) continue; BM.KIT.pine(B, x, z, 1.6 + rnd() * 0.8, { dark: true, noCollide: true }); }
   // hedges along the drive and round the forecourt
   for (const [x, z, w, d] of [[-14, 40, 0.8, 10], [14, 40, 0.8, 10], [-14, 26, 6, 0.8], [14, 26, 6, 0.8]]) B.furniture('hedge', x, z, 0, w, 1.0, d, 'hedge');
   // clipped box balls and olives in big pots either side of the door
-  for (const s of [-1, 1]) { BM.KIT.plant(B, s * 4.2, H.z1 + 3.4, 0, 'olive', 2.6, { pot: 'hConcrete' }); for (let k = 0; k < 3; k++) B.mesh(G.lowSphere, 'hedge', s * (9 + k * 1.3), 0.45, H.z1 + 1.2, 0.95, 0.85, 0.95); }
+  for (const s of [-1, 1]) { BM.KIT.plant(B, s * 4.2, H.z1 + 3.4, 0, 'olive', 2.6, { pot: 'hConcrete' }); // the box balls stand in a long, low concrete trough on the paving, not on the bare slab
+    const tx = s * 10.3, tz = H.z1 + 1.2;
+    B.box('hConcrete', tx, 0.22, tz, 4.1, 0.44, 1.1); B.box('soil', tx, 0.43, tz, 3.9, 0.02, 0.9); P.addWall(tx - 2.05, tx + 2.05, tz - 0.55, tz + 0.55, 0, 0.44, { kind: 'furniture', tag: 'planter' });
+    for (let k = 0; k < 3; k++) B.mesh(G.lowSphere, 'hedge', s * (9 + k * 1.3), 0.82, tz, 0.95, 0.85, 0.95); }
   // paths: from the forecourt round the east of the house to the lake, with step lights in the edge
   const PATH = [[16, 22], [30, 18], [50, 12], [52, -20], [48, -38]];   // (round the east of the wellness wing to the lake)
   for (let i = 0; i < PATH.length - 1; i++) {

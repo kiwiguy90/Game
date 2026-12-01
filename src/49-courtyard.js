@@ -151,8 +151,8 @@ BM.buildCourtyard = function (B, game) {
   const slope = Math.atan2(1.25 - 0.3, SZ1 - SZ0), len = Math.hypot(SZ1 - SZ0, 0.95);
   const leaves = [-1, 1].map(side => {
     const pivot = new THREE.Group(); pivot.position.set(side < 0 ? SX0 - 0.2 : SX1 + 0.2, 0.78, (SZ0 + SZ1) / 2); pivot.rotation.order = 'YXZ'; B.root.add(pivot);
-    const leaf = B.box('metalDark', side * 0.6, 0, 0, 1.22, 0.05, len, 0, pivot); leaf.rotation.x = -slope; leaf.updateMatrix();
-    for (let k = 0; k < 3; k++) { const rib = B.box('rust', side * 0.6, 0.035, -1.4 + k * 1.4, 1.18, 0.03, 0.08, 0, pivot); rib.rotation.x = -slope; rib.position.y += Math.sin(slope) * (1.4 - k * 1.4) * 0; rib.updateMatrix(); }
+    const leaf = B.box('metalDark', -side * 0.6, 0, 0, 1.22, 0.05, len, 0, pivot);   // shut, each leaf lies in over the stairwell from its hinge leaf.rotation.x = -slope; leaf.updateMatrix();
+    for (let k = 0; k < 3; k++) { const rib = B.box('rust', -side * 0.6, 0.035, -1.4 + k * 1.4, 1.18, 0.03, 0.08, 0, pivot); rib.rotation.x = -slope; rib.position.y += Math.sin(slope) * (1.4 - k * 1.4) * 0; rib.updateMatrix(); }
     B.mesh(G.cyl, 'iron', 0, 0, 0, 0.08, len + 0.2, 0.08, 0, pivot).rotation.x = Math.PI / 2;
     pivot.traverse(o => { o.userData.dynamic = true; });
     return { pivot, side };

@@ -64,6 +64,91 @@ const PIECES = {
     b.mesh(G.cyl, mat, cx, y0 + sy - 0.025, cz, sx, 0.05, sz);
     for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; b.mesh(G.post, mat, cx + Math.cos(a) * sx * 0.35, y0 + (sy - 0.05) / 2, cz + Math.sin(a) * sz * 0.35, 0.035, sy - 0.05, 0.035); }
   },
+  // an iron bedstead: four posts, a taller head end and a foot of bars, side rails and a sprung base (the mattress is laid on by the caller)
+  ironbed(b, mat, cx, cz, y0, sx, sy, sz) {
+    const along = sx >= sz, L = along ? sx : sz, W = along ? sz : sx, top = y0 + sy;
+    const at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u];
+    for (const eu of [-1, 1]) {
+      const ph = sy + (eu < 0 ? 0.6 : 0.32), u = eu * (L / 2 - 0.03);
+      for (const ev of [-1, 1]) { const [x, z] = at(u, ev * (W / 2 - 0.03)); b.mesh(G.post, mat, x, y0 + ph / 2, z, 0.045, ph, 0.045); b.mesh(G.sphere, 'brass', x, y0 + ph + 0.02, z, 0.07, 0.07, 0.07); }
+      const [x, z] = at(u, 0);
+      b.box(mat, x, y0 + ph - 0.03, z, along ? 0.03 : W - 0.06, 0.035, along ? W - 0.06 : 0.03);
+      b.box(mat, x, top - 0.04, z, along ? 0.03 : W - 0.06, 0.035, along ? W - 0.06 : 0.03);
+      for (let k = 1; k < 7; k++) { const [bx, bz] = at(u, -W / 2 + k * W / 7); b.mesh(G.post, mat, bx, top + (ph - sy) / 2 - 0.03, bz, 0.016, ph - sy, 0.016); }
+    }
+    for (const ev of [-1, 1]) { const [x, z] = at(0, ev * (W / 2 - 0.03)); b.box(mat, x, top - 0.05, z, along ? L - 0.06 : 0.035, 0.05, along ? 0.035 : L - 0.06); }
+    b.box(mat, cx, top - 0.06, cz, along ? L - 0.1 : W - 0.1, 0.012, along ? W - 0.1 : L - 0.1);   // the spring mesh
+  },
+  // a folding camp bed: crossed legs at the ends and the middle, two side poles, canvas slung between
+  campbed(b, mat, cx, cz, y0, sx, sy, sz) {
+    const along = sx >= sz, L = along ? sx : sz, W = along ? sz : sx, top = y0 + sy;
+    const at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u];
+    for (const ev of [-1, 1]) { const [x, z] = at(0, ev * (W / 2 - 0.02)); b.box(mat, x, top - 0.03, z, along ? L : 0.03, 0.03, along ? 0.03 : L); }
+    for (const u of [-L / 2 + 0.08, 0, L / 2 - 0.08]) for (const e of [-1, 1]) {
+      const [x, z] = at(u, 0), leg = b.mesh(G.post, mat, x, y0 + sy / 2 - 0.02, z, 0.025, Math.hypot(sy, W - 0.06), 0.025);
+      const ang = e * Math.atan2(W - 0.06, sy); if (along) leg.rotation.x = ang; else leg.rotation.z = ang; leg.updateMatrix();
+    }
+    b.box('fabricGreen', cx, top - 0.035, cz, along ? L - 0.04 : W - 0.04, 0.012, along ? W - 0.04 : L - 0.04);
+  },
+  // a rocking horse on bow rockers: dappled body, arched neck, a red saddle
+  rockinghorse(b, mat, cx, cz, y0, sx, sy, sz) {
+    const along = sx >= sz, L = Math.max(sx, sz), at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u], rot = along ? 0 : Math.PI / 2;
+    for (const ev of [-1, 1]) for (let k = 0; k < 5; k++) {   // the bows: a shallow arc in five pieces
+      const t = (k + 0.5) / 5 - 0.5, [x, z] = at(t * L * 0.95, ev * 0.14), y = y0 + 0.03 + Math.pow(t * 2, 2) * 0.09;
+      const p = b.box('darkWood', x, y, z, along ? L * 0.95 / 5 + 0.02 : 0.04, 0.05, along ? 0.04 : L * 0.95 / 5 + 0.02); if (along) p.rotation.z = -t * 0.75; else p.rotation.x = t * 0.75; p.updateMatrix();
+    }
+    for (const u of [-0.25, 0.25]) { const [x, z] = at(u, 0); b.box('darkWood', x, y0 + 0.07, z, along ? 0.05 : 0.32, 0.03, along ? 0.32 : 0.05); }   // the stretchers
+    const by = y0 + sy * 0.6;
+    for (const eu of [-1, 1]) for (const ev of [-1, 1]) {   // legs, splayed fore and aft
+      const [x, z] = at(eu * 0.22, ev * 0.09), leg = b.mesh(G.post, 'paintedWood', x, (y0 + 0.08 + by) / 2, z, 0.04, by - y0 - 0.05, 0.04);
+      if (along) leg.rotation.z = -eu * 0.35; else leg.rotation.x = eu * 0.35; leg.updateMatrix();
+    }
+    { const [x, z] = at(0, 0); b.mesh(G.lowSphere, 'paintedWood', x, by, z, along ? 0.62 : 0.24, 0.24, along ? 0.24 : 0.62, rot); b.box(mat, x, by + 0.11, z, along ? 0.22 : 0.26, 0.03, along ? 0.26 : 0.22); }
+    { const [x, z] = at(0.3, 0), n = b.mesh(G.post, 'paintedWood', x, by + 0.17, z, 0.1, 0.34, 0.13); if (along) n.rotation.z = -0.55; else n.rotation.x = 0.55; n.updateMatrix(); }
+    { const [x, z] = at(0.41, 0); b.mesh(G.lowSphere, 'paintedWood', x, by + 0.34, z, along ? 0.26 : 0.11, 0.12, along ? 0.11 : 0.26, rot); }
+    { const [x, z] = at(0.29, 0); b.box('darkWood', x, by + 0.3, z, along ? 0.2 : 0.03, 0.05, along ? 0.03 : 0.2); }   // the mane
+    { const [x, z] = at(-0.33, 0), tl = b.mesh(G.post, 'darkWood', x, by - 0.05, z, 0.04, 0.3, 0.04); if (along) tl.rotation.z = -0.4; else tl.rotation.x = 0.4; tl.updateMatrix(); }
+  },
+  // a dressmaker's dummy: a padded torso on a turned pole and three feet
+  dressform(b, mat, cx, cz, y0, sx, sy, sz) {
+    b.mesh(G.post, 'darkWood', cx, y0 + sy * 0.32, cz, 0.035, sy * 0.62, 0.035);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094, f = b.box('darkWood', cx + Math.cos(a) * 0.12, y0 + 0.025, cz + Math.sin(a) * 0.12, 0.26, 0.04, 0.05); f.rotation.y = -a; f.updateMatrix(); }
+    b.mesh(G.lowSphere, mat, cx, y0 + sy * 0.66, cz, 0.36, 0.3, 0.26);          // the hips
+    b.mesh(G.sphere, mat, cx, y0 + sy * 0.8, cz, 0.36, 0.42, 0.25);             // the bust
+    b.mesh(G.cyl, mat, cx, y0 + sy * 0.95, cz, 0.1, 0.08, 0.1); b.mesh(G.sphere, 'darkWood', cx, y0 + sy - 0.03, cz, 0.08, 0.06, 0.08);
+  },
+  // a cast-iron garden seat: scrolled ends, wooden slats for the seat and the back
+  gardenseat(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const along = sx >= sz, L = along ? sx : sz, D = along ? sz : sx, fs = (along ? front[1] : front[0]) || 1;
+    const at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u], seatY = y0 + 0.44;
+    for (const eu of [-1, 1]) {
+      const u = eu * (L / 2 - 0.04);
+      for (const v of [D / 2 - 0.06, -(D / 2 - 0.06)]) { const [x, z] = at(u, v * fs), h = v > 0 ? seatY - y0 + 0.2 : sy; b.mesh(G.post, mat, x, y0 + h / 2, z, 0.045, h, 0.045); }
+      { const [x, z] = at(u, 0); b.box(mat, x, seatY - 0.03, z, along ? 0.04 : D - 0.08, 0.04, along ? D - 0.08 : 0.04); b.box(mat, x, seatY + 0.2, z + (along ? fs * 0.05 : 0), along ? 0.04 : 0.3, 0.035, along ? 0.3 : 0.04); }   // the seat bearer and the arm
+    }
+    for (let i = 0; i < 5; i++) { const v = (D / 2 - 0.08) - i * (D - 0.2) / 4, [x, z] = at(0, v * fs); b.box('wood', x, seatY, z, along ? L - 0.1 : 0.07, 0.025, along ? 0.07 : L - 0.1); }
+    for (let i = 0; i < 4; i++) { const [x, z] = at(0, -(D / 2 - 0.05) * fs); b.box('wood', x, seatY + 0.1 + i * 0.1, z, along ? L - 0.1 : 0.025, 0.07, along ? 0.025 : L - 0.1); }
+  },
+  // a box mangle: two cast-iron side frames, a stretcher and a top bar (the rollers and wheel are fitted by the caller)
+  mangle(b, mat, cx, cz, y0, sx, sy, sz) {
+    for (const e of [-1, 1]) {
+      const x = cx + e * (sx / 2 - 0.04);
+      for (const v of [-1, 1]) { const l = b.mesh(G.post, mat, x, y0 + sy * 0.42, cz + v * (sz / 2 - 0.1), 0.05, sy * 0.84, 0.05); l.rotation.x = v * 0.12; l.updateMatrix(); }
+      b.box(mat, x, y0 + sy * 0.82, cz, 0.06, 0.32, 0.18);   // the cheek that carries the rollers
+      b.box(mat, x, y0 + 0.04, cz, 0.06, 0.06, sz);           // the foot
+    }
+    b.box(mat, cx, y0 + 0.2, cz, sx - 0.1, 0.04, 0.04);
+    b.box(mat, cx, y0 + sy - 0.03, cz, sx - 0.04, 0.05, 0.08);
+    b.box('wood', cx, y0 + sy * 0.58, cz + sz * 0.15, sx - 0.12, 0.02, sz * 0.5);   // the board the washing comes out on
+  },
+  // a tea trolley: four posts on castors, two wooden trays, a push bar
+  trolley(b, mat, cx, cz, y0, sx, sy, sz) {
+    legs(b, mat, cx, cz, y0 + 0.05, sx, sz, sy - 0.05, 0.02, 0.03);
+    for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.mesh(G.sphere, 'black', cx + ex * (sx / 2 - 0.03), y0 + 0.03, cz + ez * (sz / 2 - 0.03), 0.06, 0.06, 0.06);
+    for (const y of [y0 + 0.2, y0 + sy - 0.0125]) { b.box('darkWood', cx, y, cz, sx - 0.02, 0.025, sz - 0.02); for (const e of [-1, 1]) b.box(mat, cx, y + 0.025, cz + e * (sz / 2 - 0.01), sx - 0.02, 0.025, 0.012); }
+    b.box(mat, cx + sx / 2 + 0.04, y0 + sy + 0.06, cz, 0.02, 0.02, sz - 0.04);
+    for (const e of [-1, 1]) b.box(mat, cx + sx / 2 + 0.02, y0 + sy + 0.03, cz + e * (sz / 2 - 0.03), 0.04, 0.06, 0.015);
+  },
   seating(b, mat, cx, cz, y0, sx, sy, sz, kind) {
     const wide = sx >= sz, len = wide ? sx : sz, dep = wide ? sz : sx;
     const seatH = Math.min(0.42, sy * 0.47);
@@ -172,6 +257,13 @@ const PIECES = {
 /* Which piece a name is. */
 function pieceOf(name) {
   const n = (name || '').toLowerCase();
+  if (/rocking horse/.test(n)) return 'rockinghorse';
+  if (/dress form/.test(n)) return 'dressform';
+  if (/camp bed/.test(n)) return 'campbed';
+  if (/servant bed|iron bed/.test(n)) return 'ironbed';
+  if (/garden seat/.test(n)) return 'gardenseat';
+  if (/mangle/.test(n)) return 'mangle';
+  if (/trolley/.test(n)) return 'trolley';
   if (/dining chair|^chair|kitchen chair|windsor/.test(n)) return 'chair';
   if (/stool/.test(n)) return 'stool';
   if (/sofa|settee|settle|armchair|reading chair|chaise/.test(n)) return 'seating';
@@ -198,7 +290,7 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   const piece = this.plain ? null : pieceOf(name);   // (the modern house: clean, plain pieces)
   // which way a case piece faces: away from the nearest wall
   let front = [0, 1];
-  if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'chair') {
+  if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'chair' || piece === 'gardenseat') {
     let best = Infinity;
     for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));

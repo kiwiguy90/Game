@@ -117,7 +117,6 @@ BM.buildOvergrown = function (B, game) {
     if (!grows(x, z) || onPath(x, z, 1.2)) continue;
     sapling(x, z, 0.8 + rnd() * 0.5, rnd() < 0.5);
   }
-  for (const [x, z] of [[-2.4, 46], [2.5, 71], [-2.2, 79], [5.2, 26.5], [-5.6, 18.5]]) sapling(x, z, 0.7, true); // in the gravel, at the edges where nobody drives
 
   /* ---- hedges grown out: lumps on the tops and sides of every hedge, shoots sticking up ---- */
   for (const w of P.walls) {

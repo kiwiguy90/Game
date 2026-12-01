@@ -128,7 +128,7 @@ BM.buildGothic = function (B, game) {
     P.addWall(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), 0, 3.2, { kind: 'wall', structural: false });
   };
   { const F = face(B, 0, 1, 0, 12.2); for (const l of [-12, -6.25, 6.25, 12]) buttress(F, l); }
-  { const F = face(B, 0, -1, 0, -12.2); for (const l of [14.4, 9.2, 2.3, -4.5, -10.6, -16.5]) buttress(F, l); } // (x = -l), clear of the back doors and windows
+  { const F = face(B, 0, -1, 0, -12.2); for (const l of [14.4, 6.0, 1.15, -4.5, -10.6, -16.5]) buttress(F, l); } // (x = -l), clear of the back doors and windows, upstairs and down
   { const F = face(B, -1, 0, -18.2, 0); for (const l of [-4.2, 2.5]) buttress(F, l); }   // west: z = 4.2, -2.5
   { const F = face(B, 1, 0, 18.2, 0); for (const l of [-4.2, 2.6]) buttress(F, l); }     // east: z = 4.2, -2.6
 
@@ -318,7 +318,9 @@ BM.buildGothic = function (B, game) {
 
   /* ---- tall chimney stacks with pots ---- */
   for (const [x, z] of [[-10, 0], [10, 0], [-15.5, -6], [15.5, 6]]) {
-    B.box('brick', x, 18.6, z, 1.6, 5.4, 1.4);
+    // the stack starts down in the slope of the roof (lower the further it is from the ridge), never floating above it
+    const foot = RIDGE - (RIDGE - EAVES) * (Math.abs(z) + 0.7) / 12.7 - 0.3, top = 21.3;
+    B.box('brick', x, (foot + top) / 2, z, 1.6, top - foot, 1.4);
     B.box('gothicTrim', x, 21.4, z, 1.9, 0.3, 1.7);
     for (const dx of [-0.4, 0.4]) B.mesh(G.cyl, 'brick', x + dx, 22.0, z, 0.36, 0.9, 0.36);
   }

@@ -135,7 +135,7 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('wood', -12.5, -1.65, 0, 0.6, 0.45, 0.4, 'side table');
   B.mesh(G.cyl, 'porcelain', -12.6, 0.5, -1.6, 0.12, 0.1, 0.12); B.mesh(G.cyl, 'porcelain', -12.35, 0.48, -1.7, 0.08, 0.06, 0.08);
   B.furniture('chrome', -9.0, 2.7, 0, 0.8, 0.75, 0.45, 'tea trolley');
-  B.mesh(G.sphere, 'porcelain', -9.2, 0.82, 2.7, 0.2, 0.17, 0.2); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'porcelain', -8.8 + (i - 1) * 0.12, 0.8, 2.65 + (i % 2) * 0.1, 0.08, 0.07, 0.08);
+  B.mesh(G.sphere, 'porcelain', -9.2, 0.82, 2.7, 0.2, 0.17, 0.2); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'porcelain', -8.8 + (i - 1) * 0.12, 0.785, 2.65 + (i % 2) * 0.1, 0.08, 0.07, 0.08);
   B.box('fabricRed', -10.6, 0.04, -2.9, 0.4, 0.08, 0.3, 0.3); for (const dx of [-0.05, 0.05]) B.mesh(G.post, 'chrome', -10.6 + dx, 0.15, -2.9, 0.01, 0.25, 0.01); // the knitting
   B.mesh(G.cyl, 'leafLitter', -7.3, 0.07, 3.1, 0.6, 0.14, 0.45);                                     // the cat's basket
   label('TV TIMES', -9.25, 0.82, 2.55, -Math.PI / 2, 0.16, 0.2, { w: 96, h: 128, size: 16, bg: '#d8402c', fg: '#fff' });
@@ -169,7 +169,7 @@ BM.buildFurnishings = function (B, game) {
   wallClock(-13.88, 2.55, -6.4, Math.PI / 2, 0.15);
   B.box('wood', -13.0, 1.7, -11.85, 1.1, 0.6, 0.12); for (let i = 0; i < 7; i++) { const p = B.mesh(G.disc, 'porcelain', -13.45 + i * 0.15, 1.72, -11.85, 0.2); p.rotation.x = 0; p.updateMatrix(); } // the plate rack
   label('EGGS\nFLOUR\nCANDLES\nMATCHES', -13.3, 1.5, -4.12, Math.PI, 0.32, 0.4, { w: 160, h: 200, size: 20, bg: '#2a2a2a', fg: '#ddd' }); // the cook's slate
-  B.box('black', -11.9, 0.9, -11.45, 0.4, 0.04, 0.3); B.mesh(G.cyl, 'brass', -12.0, 0.98, -11.45, 0.12, 0.14, 0.12); // the scales
+  B.box('black', -10.6, 0.9, -11.45, 0.4, 0.04, 0.3); B.mesh(G.cyl, 'brass', -10.7, 0.98, -11.45, 0.12, 0.14, 0.12); // the scales
 
   /* ================= THE PANTRY ================= */
   at('pantry');
@@ -294,7 +294,7 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('wood', 6.3, -9.5, 4.2, 0.35, 0.9, 1.2, 'bookcase');
   for (let i = 0; i < 3; i++) doll(15.0 + i * 0.3, 4.62, -10.5, 0, ['dollDress', 'fabricCream', 'flowersPurple'][i]);
   B.box('wood', 12.5, 5.06, -8.5, 0.34, 0.12, 0.16); B.mesh(G.wedge, 'darkWood', 12.5, 5.12, -8.5, 0.36, 0.14, 0.17); // Noah's ark on the table
-  label('A was an Apple\nB was a Bear', 12.0, 5.9, -11.79, 0, 0.6, 0.4, { w: 256, h: 160, size: 22, bg: '#e8e0c8' });
+  label('A was an Apple\nB was a Bear', 15.4, 5.7, -11.79, 0, 0.6, 0.4, { w: 256, h: 160, size: 22, bg: '#e8e0c8' });
   rug(12.0, 4.2, -9.4, 2.2, 1.6, 0, 'carpet');
 
   /* ================= THE ATTIC ================= */
@@ -356,8 +356,9 @@ BM.buildFurnishings = function (B, game) {
   B.lightSwitch('sw-lodge-back', 'Back room light', [-14.3, 1.4, 84.3], [-1, 0], ['lodge-back-bulb']);
   B.room = 'lodge';
   // in the lodge proper: a noticeboard, the keys board, a coat on the door, the calendar
-  B.box('frame', -9.6, 1.7, 80.22, 0.9, 0.6, 0.03); B.box('fabricGreen', -9.6, 1.7, 80.24, 0.82, 0.52, 0.01);
-  for (let i = 0; i < 5; i++) B.box('paper', -9.9 + (i % 3) * 0.26, 1.82 - Math.floor(i / 3) * 0.24, 80.255, 0.18, 0.2, 0.003, (rnd() - 0.5) * 0.2);
+  // (on the wall above the cabinet, clear of the window and its curtains)
+  B.box('frame', -7.15, 1.88, 80.22, 0.9, 0.6, 0.03); B.box('fabricGreen', -7.15, 1.88, 80.24, 0.82, 0.52, 0.01);
+  for (let i = 0; i < 5; i++) B.box('paper', -7.45 + (i % 3) * 0.26, 2.0 - Math.floor(i / 3) * 0.24, 80.255, 0.18, 0.2, 0.003, (rnd() - 0.5) * 0.2);
   B.box('darkWood', -13.78, 1.5, 86.0, 0.03, 0.5, 0.6); label('GATE KEYS', -13.75, 1.8, 86.0, Math.PI / 2, 0.3, 0.06, { w: 160, h: 36, size: 20 });
   for (let i = 0; i < 16; i++) { const z = 85.78 + (i % 8) * 0.06, y = 1.55 - Math.floor(i / 8) * 0.18; B.box('brass', -13.75, y, z, 0.03, 0.01, 0.01); if (rnd() < 0.5) B.box('brass', -13.74, y - 0.05, z, 0.004, 0.06, 0.012); }
   label('ESSO\n1974\nOCTOBER', -6.21, 1.75, 86.8, -Math.PI / 2, 0.3, 0.42, { w: 128, h: 180, size: 20, bg: '#e8e0c8', fg: '#a01818' });

@@ -138,7 +138,7 @@ BM.buildPeriod = function (B, game) {
   // the vine: old woody stems along the rafters, leaves hanging down through the roof
   for (let z = z0 + 0.5; z < z1; z += 1.0) for (let k = 0; k < 6; k++) { const t = k / 6, x = x0 + 0.2 + t * (x1 - x0 - 0.4), y = top - (top - eave) * t - 0.12; B.mesh(G.lowSphere, k % 2 ? 'leaves' : 'fernGreen', x, y - 0.05, z + (k % 2 ? 0.15 : -0.15), 0.5, 0.18, 0.4); }
   // a wicker chair, a watering can, Eleanor's notebook
-  B.furniture('linen', x0 + 3.2, z0 + 2.2, 0, 0.7, 0.9, 0.7, 'wicker chair');
+  B.furniture('linen', x0 + 3.2, z0 + 2.2, 0, 0.7, 0.9, 0.7, 'wicker armchair');
   B.mesh(G.cyl, 'metal', x0 + 4.4, 0.15, z0 + 2.0, 0.24, 0.26, 0.24); { const sp = B.box('metal', x0 + 4.62, 0.25, z0 + 2.0, 0.3, 0.03, 0.03); sp.rotation.z = 0.5; sp.updateMatrix(); }
   B.readable('conservatory-book', 'A planting notebook', 'A school exercise book, swollen with damp. Rows of names in a careful hand — Kentia, Dicksonia, Calamondin, Black Hamburg — and the dates they were potted on.\n\nThe last page, 1974:\n\n"Mother says the orangery is the only room in the house that is properly warm. I come here because nobody else does. The palm is taller than the glass now. If I am gone, somebody please water it."',
     [x0 + 1.3, 0.88, z0 + 0.65], [0, 1]);

@@ -92,12 +92,20 @@ BM.buildGrandStair = function (B, SC, rise, steps) {
       return finish(p); }), 'darkWood', 0, 0, 0, 1, 1, 1);
     // balusters, two to a tread on each side, and the handrails over them
     for (const r of [r0 + ins, r1 - ins]) {
+      // the outer rail stops at the top where the way off onto the landing opens (|x| < openX), on a newel post;
+      // the inner rails run on round to meet in the middle, guarding the well
+      const outer = r > (r0 + r1) / 2, tEnd = outer && SC.openX ? Math.min(1, (Math.PI - Math.asin(Math.min(1, SC.openX / r)) - A0) / (A1 - A0)) : 1;
       for (let i = 0; i < N; i++) for (const f of [0.28, 0.72]) {
         const t = (i + f) / N, a = angle(side, t), top = step * (i + 1), h = railY(t) - top - 0.02;
         if (i === 0 && f < 0.5) continue; // the newel stands there
+        if (t > tEnd - 0.012) continue;   // past the top newel
         B.mesh(balGeo, 'darkWood', cx + Math.sin(a) * r, top, cz + Math.cos(a) * r, 1, h, 1);
       }
-      const pts = []; for (let k = 0; k <= 48; k++) { const t = 0.02 + 0.98 * k / 48, a = angle(side, t); pts.push(new THREE.Vector3(cx + Math.sin(a) * r, railY(t), cz + Math.cos(a) * r)); }
+      if (tEnd < 1) {
+        const a = angle(side, tEnd), top = step * Math.min(N, Math.floor(tEnd * N) + 1), h = railY(tEnd) + 0.1 - top;
+        B.mesh(newelGeo, 'darkWood', cx + Math.sin(a) * r, top, cz + Math.cos(a) * r, 1, h / 1.39, 1);
+      }
+      const pts = []; for (let k = 0; k <= 48; k++) { const t = 0.02 + (tEnd - 0.02) * k / 48, a = angle(side, t); pts.push(new THREE.Vector3(cx + Math.sin(a) * r, railY(t), cz + Math.cos(a) * r)); }
       const rail = geo('rail' + tag + (r < (r0 + r1) / 2 ? 'i' : 'o'), () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.035, 8, false));
       B.mesh(rail, 'darkWood', 0, 0, 0, 1, 1, 1);
       // the newel at the foot

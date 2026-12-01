@@ -25,7 +25,7 @@ BM.buildMansion = function (B, game) {
   B.wall('x', 12, -18, 18, Object.assign({ outSign: 1 }, EXT), [
     win(-15, 'w-dining-1'), win(-9, 'w-dining-2'), win(-3.5, 'w-hall-l', { w: 1.2 }), win(3.5, 'w-hall-r', { w: 1.2 }),
     win(9, 'w-drawing-1'), win(15, 'w-drawing-2'), { at: 0, w: 2.4, type: 'door', head: 3.2, id: 'front-doors', casing: 'stone' }]);
-  B.wall('x', -12, -18, 18, Object.assign({ outSign: -1 }, EXT), [win(-16, 'w-pantry-b', { w: 0.9 }), win(-11, 'w-kitchen-r'), door(-7.5, 'kitchen-door', { head: 2.2 }), door(-4.5, 'yard-door', { head: 2.2 }), win(0.6, 'w-stairhall', { w: 1.8 }), win(8, 'w-bath', { w: 0.9 }), win(14, 'w-service-b')]);
+  B.wall('x', -12, -18, 18, Object.assign({ outSign: -1 }, EXT), [win(-16, 'w-pantry-b', { w: 0.9 }), win(-9.7, 'w-kitchen-r'), door(-7.5, 'kitchen-door', { head: 2.2 }), door(-4.5, 'yard-door', { head: 2.2 }), win(0.6, 'w-stairhall', { w: 1.8 }), win(8, 'w-bath', { w: 0.9 }), win(14, 'w-service-b')]);
   B.wall('z', -18, -12, 12, Object.assign({ outSign: -1 }, EXT), [win(8, 'w-dining-w'), win(0, 'w-backsitting'), win(-9, 'w-pantry')]);
   B.wall('z', 18, -12, 12, Object.assign({ outSign: 1 }, EXT), [win(8, 'w-drawing-e'), win(0, 'w-library'), win(-9, 'w-service'), door(-5, 'back-door')]);
   // interior walls, ground
@@ -62,7 +62,7 @@ BM.buildMansion = function (B, game) {
   B.room = 'hall';
   B.boxE('marble', -5.9, 5.9, 0, 0.03, 0.1, 11.8);
   // curved staircases: centre (0,6), radius 2.6..4.0, both rising to the back
-  const SC = { cx: 0, cz: 6, r0: 2.6, r1: 4.0 };
+  const SC = { cx: 0, cz: 6, r0: 2.6, r1: 4.0, openX: 1.5 };   // openX: the gap in the balcony rail you step off through
   P.arc(SC.cx, SC.cz, SC.r0, SC.r1, 0.5, Math.PI, 0, 4.2, 0, 'stair-right');
   P.arc(SC.cx, SC.cz, SC.r0, SC.r1, -Math.PI, -0.5, 4.2, 0, 0, 'stair-left');
   BM.buildGrandStair(B, SC, 4.2, 22); // the treads, runner, strings, balusters, rails and newels: see 31d
@@ -218,7 +218,7 @@ BM.buildMansion = function (B, game) {
   B.boxE('tile', -13.9, -6.1, 0, 0.02, -11.8, -4.1);
   B.furniture('wood', -10, -8.0, 0, 2.6, 0.9, 1.2, 'kitchen table');
   B.furniture('metalDark', -13.5, -9.6, 0, 0.8, 0.95, 3.4, 'range');
-  B.furniture('white', -11, -11.45, 0, 2.4, 0.9, 0.6, 'sink unit');
+  B.furniture('white', -9.7, -11.45, 0, 2.4, 0.9, 0.6, 'sink unit');   // under the window
   B.furniture('wood', -6.45, -9.6, 0, 0.5, 2.0, 2.4, 'dresser');
   for (const dx of [-0.55, 0.55]) B.box('white', -10 + dx, 3.8, -8, 0.02, 0.36, 0.02);   // the tube hangs on two drop-rods
   B.fixture({ id: 'kitchen-tube', name: 'Kitchen tube', circuit: 'ground', kind: 'fluorescent', style: 'tube', pos: [-10, 3.58, -8], colour: 0xeaf4ff, target: 1.8, range: 10, flicker: 0.25 });

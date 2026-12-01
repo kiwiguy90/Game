@@ -156,7 +156,7 @@ BM.updateFxMax = function (game, dt) {
     if (F.slamT <= 0) { F.slamT = 4 + Math.random() * 6; const ds = (game.houseDoors ? game.houseDoors() : []).filter(d => !d.moving && Math.hypot(d.at - p.x, d.c - p.z) + Math.hypot(d.c - p.x, d.at - p.z) < 40 && !(game.inDoorway && game.inDoorway(d)));
       const d = ds[Math.floor(Math.random() * ds.length)]; if (d) { const c0 = A.doorCreak, g0 = A.groan; A.doorCreak = A.groan = () => {}; try { game.toggleDoor(d); } finally { A.doorCreak = c0; A.groan = g0; } A.bang && A.bang(0.5); } }
     // the lights stuttering
-    if (Math.random() < dt * 2) for (const l of game.grid.lights) if (l.zone === 'mansion' && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 14) l.flicker = Math.max(l.flicker || 0, 0.5);
+    if (Math.random() < dt * 2) for (const l of game.grid.lights) if (l.zone === 'mansion' && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 14) BM.disFlickerLight(l, 0.5);
     // whispering, just behind you
     if (A.ctx && Math.random() < dt * 0.4) for (let i = 0; i < 6; i++) A.burst(A.white, 'bandpass', 2400 + Math.random() * 2400, 6, 0.03, 0.02, 0.15 + Math.random() * 0.15, i * 0.17, (Math.random() - 0.5) * 2);
     // her face at a window near you, for a moment

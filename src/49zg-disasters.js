@@ -267,6 +267,22 @@ function call999(game) {
   say(game, 'You get one bar standing by the window. "Emergency, which service?" — "Fire." You give the address. "Blackthorn Manor? ... Stay out of the house if you can. They\'re on their way." About three minutes, they think, up that lane.', 8);
 }
 BM.disHelpers = { ignite: (g, R, b) => ignite(g, R, b), reveal: (g, k) => reveal(g, k), say: (g, s, t) => say(g, s, t), anyFire: g => anyFire(g) };
+/* Everything a disaster broke, mended: every bulb it blew back in its holder (it lights again as soon as its
+   switch and its supply allow), and every light it set flickering steady again. The house's own blown bulbs are
+   not the disasters' doing, and stay as they were. */
+function repairLights(game, quiet) {
+  let n = 0;
+  for (const l of game.grid.lights) {
+    if (l.disDead) { l.dead = false; l.scorched = false; l.seq = null; l.fraction = 0; l.warming = false; l.powered = false; l.disDead = false; l.failed = null; l.noFail = true; n++; }   // (a new bulb: it does not fail like the old ones)
+    if (l.disFlick !== undefined) { l.flicker = l.disFlick; l.disFlick = undefined; }
+  }
+  if (n) game.grid.events.emit('power:changed');
+  if (n && !quiet) say(game, 'Every bulb the disaster blew has been replaced: ' + n + ' of them. The lights will come on again wherever they are switched on and there is power.', 6);
+  return n;
+}
+BM.disRepairLights = repairLights;
+BM.disBreakLight = l => { if (!l.dead) l.disDead = true; l.dead = true; l.scorched = true; l.powered = false; l.fraction = 0; l.seq = null; l.warming = false; };
+BM.disFlickerLight = (l, k) => { if (l.disFlick === undefined) l.disFlick = l.flicker || 0; l.flicker = Math.max(l.flicker || 0, k); };
 function reveal(game, k) {
   const S = game.dis.story[k]; if (!S || S.found) return;
   S.found = true; S.mesh.visible = true;
@@ -300,6 +316,7 @@ BM.disasterStart = function (game, k) {
 };
 BM.disasterStop = function (game, k) {
   const D = game.dis; if (!D) return;
+  repairLights(game, true);
   if (k === 'fire') {
     for (const R of D.rooms) { R.burn = 0; R.smoke *= 0.3; }
     D.brigade = null;
@@ -323,7 +340,7 @@ BM.strikeTower = function (game) {
   for (const l of game.grid.lights) {
     if (l.zone !== 'mansion' || l.kind === 'fire' || l.dead || !l.powered || l.fraction < 0.2) continue;
     if ((l.id.length * 7 + n) % 3 === 0) continue;   // about two in three
-    l.dead = true; l.scorched = true; l.powered = false; l.fraction = 0; l.seq = null; l.warming = false; n++;
+    BM.disBreakLight(l); n++;
     game.grid.events.emit('light:bang', l);
   }
   say(game, 'The world goes white and the house jumps under you — the lightning has hit the clock tower. All through the house bulbs go off like gunshots' + (n ? ` (${n} of them).` : '.'), 7);
@@ -432,7 +449,7 @@ BM.updateDisasters = function (game, dt) {
     S.t += dt;
     if (S.tolls < 3 && S.t > 2 + S.tolls * 2.6) { S.tolls++; if (A.bell) { const d = Math.hypot(p.x, p.y + 1.6 - 21, p.z - 9.5); A.bell(110, Math.max(0.05, 0.7 - d / 120) * (0.35 + 0.65 * (A.exposure === undefined ? 1 : A.exposure)), 0, 7); } if (S.tolls === 1) say(game, 'And in the tower, with nobody near it, the bell begins to toll.', 5); }
     if (S.t > 24 && !S.attic) { S.attic = true; ignite(game, D.byName.attic, 0.06); say(game, 'A smell of burning, from high up: something in the attic, under the tower, has caught.', 6); }
-    if (S.attic && D.byName.attic.burn <= 0 && D.byName.attic.started) { reveal(game, 'attic'); S.on = false; }
+    if (S.attic && D.byName.attic.burn <= 0 && D.byName.attic.started) { reveal(game, 'attic'); S.on = false; repairLights(game); }   // and once it is all over, the bulbs replaced
   }
 
   /* --- the gas leak --- */
@@ -559,7 +576,7 @@ if (BM.panelToggle) {
     if (k && k.indexOf('more:dis:') === 0 && game.dis) {
       const id = k.slice(9);
       if (id === 'random') { game.dis.random = !game.dis.random; game.dis.randomT = 600; game.ui.say(game.dis.random ? 'Random disasters ON: now and then, something will go wrong by itself.' : 'Random disasters OFF.', 4); return true; }
-      if (id === 'strike') { if (!(game.dis.strike && game.dis.strike.on)) BM.strikeTower(game); return true; }
+      if (id === 'strike') { const S = game.dis.strike; if (S && S.on) { S.on = false; const at = game.dis.byName.attic; at.burn = 0; repairLights(game); } else BM.strikeTower(game); return true; }   // (again: put out and mended)
       const X = BM.DIS_EXTRA.find(x => x.k === id); if (X) { if (X.active(game)) X.stop(game); else X.start(game); return true; }
       if (active(game, id)) BM.disasterStop(game, id); else if (id === 'gale' && game.dis.gale.felled) BM.disasterStop(game, id); else BM.disasterStart(game, id);
       return true;

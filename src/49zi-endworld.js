@@ -156,7 +156,7 @@ BM.endWorldStop = function (game, quiet) {
   for (const el of [E.flashEl, E.frostEl, E.wetEl, E.card]) if (el) el.style.opacity = '0';
   if (E.saved.windows) { for (const w of E.saved.windows) w.open = false; game.openWindows = (game.openWindows || []).filter(w => w.open); E.saved.windows = null; }
   E.broken = false;
-  if (E.saved.dead) { for (const l of E.saved.dead) { l.dead = false; l.scorched = false; } E.saved.dead = null; }
+  E.saved.dead = null; if (BM.disRepairLights) BM.disRepairLights(game, quiet);   // every bulb the end of the world blew, mended
   if (E.saved.lodge !== undefined) { game.grid.setLodge(E.saved.lodge); E.saved.lodge = undefined; }
   if (game.sky) game.sky.mode = E.saved.sky || null;
   if (E.saved.night && BM.applyNight && game.night !== E.saved.night) BM.applyNight(game, E.saved.night);
@@ -211,7 +211,7 @@ BM.updateEndWorld = function (game, dt) {
   else if (key === 'solar') {
     E.tint = (Math.floor(t / 7) % 2) ? 0x40a060 : 0xa03050; E.tintK = 0.35;
     if (t > 10) once('out', () => {
-      const dead = []; for (const l of game.grid.lights) { if (l.kind === 'fire' || l.dead) continue; l.dead = true; l.powered = false; l.fraction = 0; l.seq = null; dead.push(l); }
+      const dead = []; for (const l of game.grid.lights) { if (l.kind === 'fire' || l.dead) continue; BM.disBreakLight(l); dead.push(l); }
       E.saved.dead = dead; boom(game, 0.3); flash(game, 0.25);
       say(game, 'Blue sparks run along every wire on the estate and the poles down the drive crackle like a fire — and every electric light there is goes out, at once, for good. A Carrington event: the radio called it that, before it died. You have fire, candles and the oil lamp.', 11);
     });

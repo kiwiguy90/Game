@@ -1371,9 +1371,10 @@ suite('disasters', () => {
   assert(!D.rooms.some(R => R.burn > 0) && D.story.fire.found && game.byId['story-fire'].enabled(), 'the brigade puts it out, and the hearth gives up its tin');
   // lightning on the tower: bulbs blow, the bell tolls, the attic catches
   game.grid.setLodge(true); game.grid.stormHasTripped = true; game.grid.throwMain(); run(20);
-  const dead0 = game.grid.lights.filter(l => l.dead).length; BM.panelToggle(game, 'more:dis:strike'); run(30);
+  const dead0 = game.grid.lights.filter(l => l.dead).length; BM.panelToggle(game, 'more:dis:strike'); run(30); const blown = game.grid.lights.filter(l => l.disDead);
   assert(game.grid.lights.filter(l => l.dead).length > dead0 + 5 && D.strike.tolls === 3 && D.byName.attic.burn > 0, 'bulbs blow, the bell tolls three times, the attic is burning');
   BM.disasterStop(game, 'fire'); run(2); assert(D.story.attic.found, 'and the split beam gives up the letters');
+  run(5); assert(blown.length > 5 && blown.every(l => !l.dead && !l.disDead) && blown.some(l => l.powered), 'once it is over every bulb it blew is replaced with a new one, and they come back on');
   // gas: you smell it; a switch in a room full of it goes up; the meter turns it off
   BM.panelToggle(game, 'more:dis:gas'); const gr = D.byName['back sitting']; run(60);
   assert(gr.gas > 0.1, 'gas builds in the back sitting room (' + gr.gas.toFixed(2) + ')');

@@ -1349,7 +1349,7 @@ suite('disasters', () => {
   const run = s => { for (let i = 0; i < s * 10; i++) game.update(1 / 10); };
   assert(D && D.rooms.length >= 20 && D.links.length > 20 && !D.random, 'rooms and links built; random disasters off by default');
   const rows = BM.panelRows(game).filter(r => r.section === 'DISASTERS');
-  assert(rows.length === 6 && rows.every(r => r.value === 'READY' || r.k === 'more:dis:random'), 'six panel rows, all ready');
+  assert(rows.length >= 6 && rows.every(r => r.value === 'READY' || r.k === 'more:dis:random'), 'the panel rows, all ready');
   // crouching lowers your eyes
   game.teleport(0, 0, 6, 0); run(0.2); const eye0 = game.camera.position.y; game.keyDown('KeyC'); run(0.6); const eye1 = game.camera.position.y; game.keyUp('KeyC'); run(0.6);
   assert(eye0 - eye1 > 0.6 && Math.abs(game.camera.position.y - eye0) < 0.05, 'C crouches (' + (eye0 - eye1).toFixed(2) + ' m lower) and you stand again');
@@ -1395,6 +1395,40 @@ suite('disasters', () => {
   BM.panelToggle(game, 'more:dis:random'); assert(D.random, 'random disasters can be switched on');
   assert(game.frameErrors === 0, 'no errors');
   return 'fire spreads through open doors and is held by shut ones; smoke from the ceiling down, crouch under it; buckets, 999; lightning on the tower; gas and the meter; burst pipes and the stopcock; the gale; five clues';
+});
+
+suite('disasters 2', () => {
+  // the rotten floor, the tremor, the lake in flood, the grass fire
+  const env = H.load({ quiet: true });
+  const { game, BM } = env, D = game.dis;
+  game.ui.mode = null; if (game.intro) game.intro.skip();
+  const said = []; game.ui.say = m => said.push(String(m));
+  const run = s => { for (let i = 0; i < s * 10; i++) game.update(1 / 10); };
+  const rows = BM.panelRows(game).filter(r => r.section === 'DISASTERS');
+  assert(rows.length === 10 && ['Rotten floor', 'Earth tremor', 'Lake bursts its banks', 'Grass fire'].every(n => rows.some(r => r.name === n)), 'four more rows on the panel');
+  // the floor goes when you stand on it, and you drop through to the corridor, unhurt
+  BM.panelToggle(game, 'more:dis:floor'); game.teleport(-1.5, 4.2, -6.6, 0); run(3);
+  assert(D.floor.gone && game.player.y < 0.5 && D.story.floor.found && said.some(m => /Nothing broken/.test(m)), 'the rotten landing floor drops you into the corridor below, unhurt');
+  BM.panelToggle(game, 'more:dis:floor'); game.teleport(-1.5, 4.2, -6.6, 0); run(1); assert(!D.floor.gone && game.player.y > 4, 'mended: it bears you again');
+  // the tremor shakes the view, stops the clock and cracks the hall wall
+  BM.panelToggle(game, 'more:dis:tremor'); run(6); assert(game.camShake > 0.01, 'the house shakes');
+  run(12); assert(game.camShake === 0 && D.tremor.done && game.longcase.stopped && D.crack.visible && D.story.tremor.found, 'it stops; the clock has stopped and the wall has cracked');
+  // the lake comes up over its banks and the sluice drains it
+  BM.panelToggle(game, 'more:dis:lake'); run(150);
+  assert(D.lake.spread > 20 && D.lake.level > 0.3 && D.lake.mesh.visible, 'the lake spreads out over the grounds');
+  game.teleport(50, 0, -9, 0); const k = BM.floodDrag(game); assert(k < 0.8, 'wading slows you');
+  const sl = game.byId.sluice; game.standAt(sl); game.interact(); run(90);
+  assert(!D.lake.on && !D.lake.mesh.visible && D.story.lake.found, 'the sluice drains it, and it leaves something by the boathouse');
+  // the grass fire runs out through the long grass, stops at paths and water, and can be beaten out
+  BM.panelToggle(game, 'more:dis:grass'); run(40);
+  const G2 = D.grass, alive = () => G2.segs.filter(s => s.alive).length;
+  assert(G2.r > 5 && alive() > 5 && G2.light.on && D.story.grass.found, 'a ring of fire spreads from where it started');
+  const bt = game.byId['fire-beater']; game.standAt(bt); game.interact(); assert(game.carry === 'fire beater', 'take the fire beater from the stables wall');
+  const a = G2.segs.find(s => s.alive); game.teleport(-46 + Math.cos(a.a) * (G2.r + 1.5), 0, 22 + Math.sin(a.a) * (G2.r + 1.5), 0); const n0 = alive(); game.interact();
+  assert(alive() < n0, 'and beat it out');
+  run(260); assert(!G2.on && alive() === 0, 'what is left burns out against the firebreaks');
+  assert(game.frameErrors === 0, 'no errors');
+  return 'the floor gives way under you; a tremor shakes the house and stops the clock; the lake floods and the sluice drains it; the grass fire spreads, stops at firebreaks, and is beaten out';
 });
 
 suite('eleanor', () => {

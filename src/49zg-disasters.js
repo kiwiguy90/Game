@@ -191,7 +191,9 @@ BM.buildDisasters = function (B, game) {
 };
 
 /* --------------------------------------------------------------- helpers */
-const anyFire = game => game.dis && game.dis.rooms.some(R => R.burn > 0.01);
+// more disasters can register here (49zh-disasters2.js): { k, name, start, stop, active, status, burning? }
+BM.DIS_EXTRA = BM.DIS_EXTRA || [];
+const anyFire = game => game.dis && (game.dis.rooms.some(R => R.burn > 0.01) || BM.DIS_EXTRA.some(X => X.burning && X.burning(game)));
 const say = (game, s, t) => game.ui.say(s, t || 5);
 function sparks(it) {
   const l = (typeof it.label === 'function' ? it.label() : it.label) || '';
@@ -263,6 +265,7 @@ function call999(game) {
   D.brigade = { t: 0, arrived: false, done: false };
   say(game, 'You get one bar standing by the window. "Emergency, which service?" — "Fire." You give the address. "Blackthorn Manor? ... Stay out of the house if you can. They\'re on their way." About three minutes, they think, up that lane.', 8);
 }
+BM.disHelpers = { ignite: (g, R, b) => ignite(g, R, b), reveal: (g, k) => reveal(g, k), say: (g, s, t) => say(g, s, t), anyFire: g => anyFire(g) };
 function reveal(game, k) {
   const S = game.dis.story[k]; if (!S || S.found) return;
   S.found = true; S.mesh.visible = true;
@@ -414,6 +417,7 @@ BM.updateDisasters = function (game, dt) {
     if (Bg.arrived) {
       D.blue.target = (Math.floor(t * 3) % 2) ? 2.8 : 0.2;
       for (const R of D.rooms) { R.burn = Math.max(0, R.burn - dt / 14); R.smoke = Math.max(0, R.smoke - dt / 50); }
+      for (const X of BM.DIS_EXTRA) if (X.douse) X.douse(game, dt);   // (and a grass fire outside)
       if (!anyFire(game) && !Bg.done) { Bg.done = true; Bg.doneT = t; say(game, 'It is out. A fireman with a blackened face gives you a thumbs-up from the steps, and they start rolling the hoses back down the drive.', 7); }
       if (Bg.done && t - Bg.doneT > 60) { D.blue.on = false; D.brigade = null; }
     }
@@ -512,7 +516,8 @@ BM.updateDisasters = function (game, dt) {
     if (D.randomT <= 0) {
       D.randomT = 600 + Math.random() * 600;
       const can = ['fire', 'strike', 'gas', 'pipes', 'gale'].filter(k => k === 'fire' ? !anyFire(game) : k === 'strike' ? !(D.strike && D.strike.on) : !D[k].on);
-      if (can.length) BM.disasterStart(game, can[Math.floor(Math.random() * can.length)]);
+      for (const X of BM.DIS_EXTRA) if (!X.active(game)) can.push(X);
+      if (can.length) { const c = can[Math.floor(Math.random() * can.length)]; if (typeof c === 'string') BM.disasterStart(game, c); else c.start(game); }
     }
   }
 };
@@ -541,6 +546,7 @@ if (BM.panelRows) {
     const rows = rows0.apply(this, arguments);
     if (!game.dis || game.world === 'modern') return rows;
     for (const [k, name] of ROWS) rows.push({ section: 'DISASTERS', supply: '', k: 'more:dis:' + k, name, value: status(game, k), on: true, lit: active(game, k), warming: active(game, k), live: true });
+    for (const X of BM.DIS_EXTRA) { const a = X.active(game); rows.push({ section: 'DISASTERS', supply: '', k: 'more:dis:' + X.k, name: X.name, value: X.status(game), on: true, lit: a, warming: a, live: true }); }
     rows.push({ section: 'DISASTERS', supply: '', k: 'more:dis:random', name: 'Random disasters', on: !!game.dis.random, onText: 'ON', offText: 'OFF', lit: !!game.dis.random, warming: false, live: true });
     return rows;
   };
@@ -552,6 +558,7 @@ if (BM.panelToggle) {
       const id = k.slice(9);
       if (id === 'random') { game.dis.random = !game.dis.random; game.dis.randomT = 600; game.ui.say(game.dis.random ? 'Random disasters ON: now and then, something will go wrong by itself.' : 'Random disasters OFF.', 4); return true; }
       if (id === 'strike') { if (!(game.dis.strike && game.dis.strike.on)) BM.strikeTower(game); return true; }
+      const X = BM.DIS_EXTRA.find(x => x.k === id); if (X) { if (X.active(game)) X.stop(game); else X.start(game); return true; }
       if (active(game, id)) BM.disasterStop(game, id); else if (id === 'gale' && game.dis.gale.felled) BM.disasterStop(game, id); else BM.disasterStart(game, id);
       return true;
     }

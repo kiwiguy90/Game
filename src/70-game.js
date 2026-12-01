@@ -315,6 +315,7 @@ class Game {
     BM.buildPeriod(this.B, this);
     BM.buildSky(this.B, this);
     BM.buildDisasters(this.B, this);
+    BM.buildDisasters2(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -830,6 +831,7 @@ class Game {
     BM.updatePeriod(this, dt);
     BM.updateSky(this, dt);
     BM.updateDisasters(this, dt);
+    BM.updateDisasters2(this, dt);
     this.updateStorm(dt);
     if (this.clock_) { this.clock_.update(dt); this.clock_.tickHammers(); }
     if (this.car && this.car.parked && this.time < 90) this.carSmoulder(dt);
@@ -1180,6 +1182,7 @@ class Game {
     const p = this.player, c = this.camera;
     const bob = p.grounded ? Math.sin(p.bob) * 0.025 : 0;
     c.position.set(p.x, p.y + BM.PLAYER.eye - 0.75 * (p.crouch || 0) + bob, p.z);
+    if (this.camShake > 0) { const k = this.camShake; c.position.x += (Math.random() - 0.5) * k; c.position.y += (Math.random() - 0.5) * k; c.position.z += (Math.random() - 0.5) * k; }   // a tremor, a blast
     c.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
     c.updateMatrixWorld();
   }

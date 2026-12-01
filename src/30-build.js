@@ -217,6 +217,7 @@ BM.normalTex = normalTex;
 
 /* World-space (box-projected) texturing for scaled canonical geometry. */
 BM.wind = { value: 0 }; // shared time uniform for everything that sways in the storm
+BM.windAmp = { value: 1 }; // and how hard: a gale bends everything much further
 function worldMapped(mat, scale, sway, weather) {
   mat.userData.texScale = scale;
   mat.userData.sway = !!sway;
@@ -238,9 +239,9 @@ function worldMapped(mat, scale, sway, weather) {
       ].join('\n'));
     if (sway) {
       // branches, grass and willow strands bend with the wind; more the higher they are
-      shader.uniforms.bmTime = BM.wind;
+      shader.uniforms.bmTime = BM.wind; shader.uniforms.bmAmp = BM.windAmp;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float bmTime;')
+        .replace('#include <common>', '#include <common>\nuniform float bmTime;\nuniform float bmAmp;')
         .replace('#include <project_vertex>', [
           'vec4 bmS = vec4(transformed, 1.0);',
           '#ifdef USE_INSTANCING',
@@ -248,7 +249,7 @@ function worldMapped(mat, scale, sway, weather) {
           '#endif',
           'bmS = modelMatrix * bmS;',
           'float bmH = max(0.0, bmS.y - ' + sway.base.toFixed(2) + ');',
-          'float bmG = 0.6 + 0.4 * sin(bmTime * 0.37 + bmS.x * 0.05);',
+          'float bmG = (0.6 + 0.4 * sin(bmTime * 0.37 + bmS.x * 0.05)) * bmAmp;',
           'bmS.x += sin(bmTime * 1.7 + bmS.z * 0.31 + bmS.y * 0.4) * ' + sway.amount.toFixed(3) + ' * bmH * bmG;',
           'bmS.z += cos(bmTime * 1.3 + bmS.x * 0.27) * ' + (sway.amount * 0.7).toFixed(3) + ' * bmH * bmG;',
           'vec4 mvPosition = viewMatrix * bmS;',

@@ -74,7 +74,7 @@ BM.buildDisasters = function (B, game) {
 
   // per room: smoke (a dark box from the ceiling down), soot on the ceiling, flames, and a fire light
   const smokeMat = () => new THREE.MeshBasicMaterial({ color: 0x2e2a27, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: true });
-  const flameMat = () => new THREE.MeshBasicMaterial({ color: 0xe8501a, transparent: true, opacity: 0, depthWrite: false });
+  const flameMat = () => new THREE.MeshBasicMaterial({ color: 0xc8300c, transparent: true, opacity: 0, depthWrite: false });
   const coreMat = () => new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const rnd = BM.mulberry32(1974);
   for (const R of D.rooms) {
@@ -240,6 +240,7 @@ function whoomph(game, R) {
   const A = game.audio;
   R.gas = 0; for (const L of R.links) { const o = L.a === R ? L.b : L.a; if (o) o.gas *= 0.5; }
   ignite(game, R, 0.35);
+  if (BM.onWhoomph) BM.onWhoomph(game, R);   // (the fireball and the windows: 49zj)
   if (game.fx && game.fx.strike) game.fx.strike(true);
   A.bang && A.bang(0.9); A.burst && A.burst(A.brown, 'lowpass', 300, 1, 1.0, 0.01, 1.2);
   const p = game.player, f = game.forward(); game.phys.move(p, -f.x * 1.2, -f.z * 1.2);
@@ -383,7 +384,7 @@ BM.updateDisasters = function (game, dt) {
     if (R.scorched && !R.soot.visible) { R.soot.visible = true; R.soot.material.opacity = 0.55; }
     const lit = R.burn > 0.01;
     R.light.on = lit; R.light.target = 0.6 + 2.4 * R.burn;
-    R.flameMat.opacity = lit ? 0.72 + 0.12 * Math.sin(t * 13) : 0; R.coreMat.opacity = lit ? 0.6 + 0.25 * Math.sin(t * 17 + 1) : 0;
+    R.flameMat.opacity = lit ? 0.86 + 0.1 * Math.sin(t * 13) : 0; R.coreMat.opacity = lit ? 0.6 + 0.25 * Math.sin(t * 17 + 1) : 0;
     for (let i = 0; i < R.flames.length; i++) {
       const f = R.flames[i], on = lit && i < 1 + Math.floor(R.burn * R.flames.length);
       f.visible = on; if (!on) continue;
@@ -465,15 +466,16 @@ BM.updateDisasters = function (game, dt) {
       }
       if (run && A.ctx && Math.random() < dt * 1.2) { const d = Math.hypot(p.x - L.x, p.z - L.z); if (d < 10 && A.drip) A.drip(0); }
       // the ceiling bellies, and then comes down (only where there is no bucket and nobody turned it off in time)
-      if (run && L === D.leaks[0]) {
-        L.sag = Math.min(1, L.sag + dt / 110);
+      if (run && (L === D.leaks[0] || !L.bucket)) {
+        L.sag = Math.min(1, L.sag + dt / (L === D.leaks[0] ? 110 : 150));
         L.belly.visible = L.sag > 0.1; L.belly.scale.set(0.6 + L.sag * 0.9, 0.1 + L.sag * 0.35, 0.6 + L.sag * 0.8); L.belly.position.y = L.top - L.sag * 0.15; L.belly.matrixAutoUpdate = true;
         if (L.sag >= 1) {
           L.fallen = true; L.belly.visible = false; L.chunks.visible = true; L.puddle = Math.max(L.puddle, 0.6);
           A.burst && A.burst(A.brown, 'lowpass', 400, 1, 0.9, 0.005, 1.4); A.burst && A.burst(A.white, 'lowpass', 2000, 1, 0.3, 0.01, 0.8);
           const near = Math.hypot(p.x - L.x, p.z - L.z) < 14;
-          if (near) say(game, 'With a wet sigh the bulge in the dining-room ceiling gives way and comes down in a slab of sodden plaster — and something papery comes down with it.', 7);
-          reveal(game, 'pipes');
+          if (BM.onCeilingDown) BM.onCeilingDown(game, L);
+          if (L === D.leaks[0]) { if (near) say(game, 'With a wet sigh the bulge in the dining-room ceiling gives way and comes down in a slab of sodden plaster — and something papery comes down with it.', 7); reveal(game, 'pipes'); }
+          else if (near) say(game, 'Another ceiling comes down — the ' + L.room.name + ' this time, in a roar of wet plaster and a cascade of dirty water.', 6);
         }
       }
     }
@@ -484,7 +486,7 @@ BM.updateDisasters = function (game, dt) {
   if (Ga.on) {
     Ga.t += dt;
     // slates off the roof: one every few seconds for a while, sliding off the eaves and smashing on the ground
-    if (Ga.slates < 14 && Ga.t > 6 && Math.random() < dt * 0.35) { Ga.slates++; const side = Math.random() < 0.5 ? 1 : -1; spawn(game, 'slate', -16 + Math.random() * 32, 8.6, side * 12.9, (Math.random() - 0.5) * 2, side * (2 + Math.random() * 2)); }
+    if (Ga.slates < 40 && Ga.t > 6 && Math.random() < dt * 0.9) { Ga.slates++; const side = Math.random() < 0.5 ? 1 : -1; spawn(game, 'slate', -16 + Math.random() * 32, 8.6, side * 12.9, (Math.random() - 0.5) * 2, side * (2 + Math.random() * 2)); }
     if (!Ga.pot && Ga.t > 14) { Ga.pot = true; spawn(game, 'pot', 10.4, 22.4, 0, 0, -8.2); }
     if (!Ga.felled && Ga.t > 24) { Ga.felled = true; Ga.fallT = 0; D.ashWall.enabled = false; }
     if (Ga.felled && Ga.fallT !== undefined && Ga.fallT < 1) {

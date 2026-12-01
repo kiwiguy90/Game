@@ -186,7 +186,7 @@ BM.updateEndWorld = function (game, dt) {
       else say(game, 'Even down here a light comes, from nowhere, white as a photographer\'s flash — and the house goes utterly silent.', 7);
     });
     if (t > 252) once('blast', () => { blast(game, 1); E.saved.lodge = game.grid.lodge; game.grid.setLodge(false); say(game, 'Then the blast: a long freight-train roar overhead, the whole house heaving. Glass bursting in every room upstairs. Doors slamming. Then dust, falling, and a terrible quiet.', 9); });
-    if (t > 262) { setFall(game, 0x9a948a, 0.7, 0.12); E.tint = 0x6a5a48; E.tintK = Math.min(0.85, (t - 262) / 40); E.dim = 0.5;
+    if (t > 262) { setFall(game, 0x9a948a, 0.7, 0.12); E.tint = t < 300 ? 0xb04820 : 0x6a3a28; E.tintK = Math.max(0.8, Math.min(0.9, (t - 262) / 40)); E.dim = 0.5;   // a red-orange sky, going brown
       once('wbs', () => say(game, 'The radio crackles back: "This is the Wartime Broadcasting Service. This country has been attacked with nuclear weapons. Communications have been severely disrupted. Stay in your fall-out room. Do not go outside. Water must not be wasted."', 12));
       if (below(game)) E.shelterT += dt; else if (t - (E.warnT || 0) > 15) { E.warnT = t; say(game, 'Get back below ground — what is coming down outside is fallout.', 4); }
       if (E.shelterT > 180 && !E.ended) card(game, key);
@@ -197,12 +197,12 @@ BM.updateEndWorld = function (game, dt) {
     else once('flash', () => { E.rock.visible = false; flash(game, 0.9); E.tint = 0xffb070; E.tintK = 0.7; say(game, 'It goes down behind the hills to the west — and the whole horizon flashes white, brighter than noon. Then nothing. No sound at all.', 7); });
     if (t > 12 && t < 68) { E.tintK = Math.max(0.3, 0.7 - (t - 12) / 80); once('wait', () => say(game, 'The sound has not come yet. It is crossing the country at the speed of sound. Get indoors and away from the windows.', 6)); }
     if (t > 68) once('blast', () => { blast(game, 0.85); say(game, 'It arrives: a crack like the sky splitting, a gale out of nowhere bending every tree on the estate flat, every window on the west side bursting inwards.', 8); });
-    if (t > 75) { E.tint = t < 120 ? 0xc06030 : 0x4a3a30; E.tintK = 0.85; E.dim = Math.max(0.35, 1 - (t - 75) / 70); setFall(game, 0x7a746c, 0.5, 0.11); if (indoors(game)) E.shelterT += dt; if (E.shelterT > 150 && !E.ended) card(game, key); }
+    if (t > 75) { E.tint = t < 120 ? 0xc06030 : 0x141010; E.tintK = t < 120 ? 0.85 : 0.95; E.dim = t < 120 ? Math.max(0.35, 1 - (t - 75) / 70) : 0.15; setFall(game, 0x7a746c, 0.5, 0.11); if (indoors(game)) E.shelterT += dt; if (E.shelterT > 150 && !E.ended) card(game, key); }
   }
   else if (key === 'volcano') {
     const k = Math.min(1, t / 60);
     setFall(game, 0xa09c94, 0.3 + 0.6 * k, 0.13); E.ash.visible = true; E.ash.material.opacity = Math.min(0.88, t / 160);
-    E.tint = t % 120 < 20 ? 0x9a3020 : 0x6a5e50; E.tintK = 0.75 * k; E.dim = 1 - 0.55 * k;
+    E.tint = t % 120 < 20 ? 0x9a3020 : 0x5a5248; E.tintK = 0.8 * k; E.dim = 1 - 0.85 * k;
     if (A.ctx && indoors(game) && Math.random() < dt * 0.15 && A.creakBoard) A.creakBoard(0.7, (Math.random() - 0.5) * 2);
     if (t > 50) once('creak', () => say(game, 'Overhead, the roof creaks under the weight of the ash. It lies on the sills like grey snow and it does not melt.', 6));
     if (indoors(game)) E.shelterT += dt; else if (t - (E.warnT || 0) > 20) { E.warnT = t; say(game, 'The ash catches in your throat and stings your eyes. Get back inside.', 4); }
@@ -265,8 +265,8 @@ BM.updateEndWorld = function (game, dt) {
     if (t > 150 && !E.ended) card(game, key);
   }
   else if (key === 'sun') {
-    const dark = t < 30 ? t / 30 * 0.4 : t < 120 ? 0.4 + (t - 30) / 90 * 0.6 : t < 260 ? 1 : Math.max(0, 1 - (t - 260) / 30);
-    E.tint = dark < 0.5 ? 0xa86a3a : 0x0a0c14; E.tintK = Math.min(0.95, dark); E.dim = 1 - 0.95 * dark;
+    const dark = t < 30 ? t / 30 * 0.4 : t < 38 ? 0.4 + (t - 30) / 8 * 0.6 : t < 260 ? 1 : Math.max(0, 1 - (t - 260) / 30);   // copper, then a sudden plunge
+    E.tint = dark < 0.5 ? 0xa86a3a : 0x050608; E.tintK = Math.min(0.98, dark); E.dim = 1 - 0.97 * dark;
     if (game.weather && game.weather.stars && dark > 0.7) { game.weather.stars.visible = true; game.weather.starMat.opacity = (dark - 0.7) / 0.3; }
     if (t > 60) once('birds', () => say(game, 'The birds have stopped. Every one. It is so quiet you can hear the house ticking as it cools.', 6));
     if (t > 120) once('stars', () => say(game, 'Noon, and it is night. The stars are out over the estate. Only your lamps are left.', 6));

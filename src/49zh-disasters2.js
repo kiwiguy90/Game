@@ -25,7 +25,7 @@ const G = BM.G;
 
 const HOLE = { x: -1.5, z: -6.6, w: 1.1, d: 1.3, y: 4.2 };         // the landing over the back corridor
 const CRACK = { x: -4.0, y: 0.6, z: 0.13 };                        // on the hall's back wall, by the corridor arch
-const LK = { cx: 50, cz: -33, rx: 10.5, rz: 14, grow: 22, top: 0.42 };
+const LK = { cx: 50, cz: -33, rx: 10.5, rz: 14, grow: 28, top: 0.85 };   // (at its height it is up against the back of the house)
 const SLUICE = { x: 50, y: 0.7, z: -49.6 };
 const GRASS = { x: -46, z: 22, max: 30, rate: 0.17, n: 40 };
 const BEATER = { x: -47.5, y: 0.9, z: 2.32 };

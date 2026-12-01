@@ -1025,6 +1025,7 @@ BM.normalTex = normalTex;
 
 /* World-space (box-projected) texturing for scaled canonical geometry. */
 BM.wind = { value: 0 }; // shared time uniform for everything that sways in the storm
+BM.windAmp = { value: 1 }; // and how hard: a gale bends everything much further
 function worldMapped(mat, scale, sway, weather) {
   mat.userData.texScale = scale;
   mat.userData.sway = !!sway;
@@ -1046,9 +1047,9 @@ function worldMapped(mat, scale, sway, weather) {
       ].join('\n'));
     if (sway) {
       // branches, grass and willow strands bend with the wind; more the higher they are
-      shader.uniforms.bmTime = BM.wind;
+      shader.uniforms.bmTime = BM.wind; shader.uniforms.bmAmp = BM.windAmp;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float bmTime;')
+        .replace('#include <common>', '#include <common>\nuniform float bmTime;\nuniform float bmAmp;')
         .replace('#include <project_vertex>', [
           'vec4 bmS = vec4(transformed, 1.0);',
           '#ifdef USE_INSTANCING',
@@ -1056,7 +1057,7 @@ function worldMapped(mat, scale, sway, weather) {
           '#endif',
           'bmS = modelMatrix * bmS;',
           'float bmH = max(0.0, bmS.y - ' + sway.base.toFixed(2) + ');',
-          'float bmG = 0.6 + 0.4 * sin(bmTime * 0.37 + bmS.x * 0.05);',
+          'float bmG = (0.6 + 0.4 * sin(bmTime * 0.37 + bmS.x * 0.05)) * bmAmp;',
           'bmS.x += sin(bmTime * 1.7 + bmS.z * 0.31 + bmS.y * 0.4) * ' + sway.amount.toFixed(3) + ' * bmH * bmG;',
           'bmS.z += cos(bmTime * 1.3 + bmS.x * 0.27) * ' + (sway.amount * 0.7).toFixed(3) + ' * bmH * bmG;',
           'vec4 mvPosition = viewMatrix * bmS;',
@@ -12663,7 +12664,7 @@ BM.buildDisasters = function (B, game) {
 
   // per room: smoke (a dark box from the ceiling down), soot on the ceiling, flames, and a fire light
   const smokeMat = () => new THREE.MeshBasicMaterial({ color: 0x2e2a27, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: true });
-  const flameMat = () => new THREE.MeshBasicMaterial({ color: 0xe8501a, transparent: true, opacity: 0, depthWrite: false });
+  const flameMat = () => new THREE.MeshBasicMaterial({ color: 0xc8300c, transparent: true, opacity: 0, depthWrite: false });
   const coreMat = () => new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const rnd = BM.mulberry32(1974);
   for (const R of D.rooms) {
@@ -12829,6 +12830,7 @@ function whoomph(game, R) {
   const A = game.audio;
   R.gas = 0; for (const L of R.links) { const o = L.a === R ? L.b : L.a; if (o) o.gas *= 0.5; }
   ignite(game, R, 0.35);
+  if (BM.onWhoomph) BM.onWhoomph(game, R);   // (the fireball and the windows: 49zj)
   if (game.fx && game.fx.strike) game.fx.strike(true);
   A.bang && A.bang(0.9); A.burst && A.burst(A.brown, 'lowpass', 300, 1, 1.0, 0.01, 1.2);
   const p = game.player, f = game.forward(); game.phys.move(p, -f.x * 1.2, -f.z * 1.2);
@@ -12972,7 +12974,7 @@ BM.updateDisasters = function (game, dt) {
     if (R.scorched && !R.soot.visible) { R.soot.visible = true; R.soot.material.opacity = 0.55; }
     const lit = R.burn > 0.01;
     R.light.on = lit; R.light.target = 0.6 + 2.4 * R.burn;
-    R.flameMat.opacity = lit ? 0.72 + 0.12 * Math.sin(t * 13) : 0; R.coreMat.opacity = lit ? 0.6 + 0.25 * Math.sin(t * 17 + 1) : 0;
+    R.flameMat.opacity = lit ? 0.86 + 0.1 * Math.sin(t * 13) : 0; R.coreMat.opacity = lit ? 0.6 + 0.25 * Math.sin(t * 17 + 1) : 0;
     for (let i = 0; i < R.flames.length; i++) {
       const f = R.flames[i], on = lit && i < 1 + Math.floor(R.burn * R.flames.length);
       f.visible = on; if (!on) continue;
@@ -13054,15 +13056,16 @@ BM.updateDisasters = function (game, dt) {
       }
       if (run && A.ctx && Math.random() < dt * 1.2) { const d = Math.hypot(p.x - L.x, p.z - L.z); if (d < 10 && A.drip) A.drip(0); }
       // the ceiling bellies, and then comes down (only where there is no bucket and nobody turned it off in time)
-      if (run && L === D.leaks[0]) {
-        L.sag = Math.min(1, L.sag + dt / 110);
+      if (run && (L === D.leaks[0] || !L.bucket)) {
+        L.sag = Math.min(1, L.sag + dt / (L === D.leaks[0] ? 110 : 150));
         L.belly.visible = L.sag > 0.1; L.belly.scale.set(0.6 + L.sag * 0.9, 0.1 + L.sag * 0.35, 0.6 + L.sag * 0.8); L.belly.position.y = L.top - L.sag * 0.15; L.belly.matrixAutoUpdate = true;
         if (L.sag >= 1) {
           L.fallen = true; L.belly.visible = false; L.chunks.visible = true; L.puddle = Math.max(L.puddle, 0.6);
           A.burst && A.burst(A.brown, 'lowpass', 400, 1, 0.9, 0.005, 1.4); A.burst && A.burst(A.white, 'lowpass', 2000, 1, 0.3, 0.01, 0.8);
           const near = Math.hypot(p.x - L.x, p.z - L.z) < 14;
-          if (near) say(game, 'With a wet sigh the bulge in the dining-room ceiling gives way and comes down in a slab of sodden plaster — and something papery comes down with it.', 7);
-          reveal(game, 'pipes');
+          if (BM.onCeilingDown) BM.onCeilingDown(game, L);
+          if (L === D.leaks[0]) { if (near) say(game, 'With a wet sigh the bulge in the dining-room ceiling gives way and comes down in a slab of sodden plaster — and something papery comes down with it.', 7); reveal(game, 'pipes'); }
+          else if (near) say(game, 'Another ceiling comes down — the ' + L.room.name + ' this time, in a roar of wet plaster and a cascade of dirty water.', 6);
         }
       }
     }
@@ -13073,7 +13076,7 @@ BM.updateDisasters = function (game, dt) {
   if (Ga.on) {
     Ga.t += dt;
     // slates off the roof: one every few seconds for a while, sliding off the eaves and smashing on the ground
-    if (Ga.slates < 14 && Ga.t > 6 && Math.random() < dt * 0.35) { Ga.slates++; const side = Math.random() < 0.5 ? 1 : -1; spawn(game, 'slate', -16 + Math.random() * 32, 8.6, side * 12.9, (Math.random() - 0.5) * 2, side * (2 + Math.random() * 2)); }
+    if (Ga.slates < 40 && Ga.t > 6 && Math.random() < dt * 0.9) { Ga.slates++; const side = Math.random() < 0.5 ? 1 : -1; spawn(game, 'slate', -16 + Math.random() * 32, 8.6, side * 12.9, (Math.random() - 0.5) * 2, side * (2 + Math.random() * 2)); }
     if (!Ga.pot && Ga.t > 14) { Ga.pot = true; spawn(game, 'pot', 10.4, 22.4, 0, 0, -8.2); }
     if (!Ga.felled && Ga.t > 24) { Ga.felled = true; Ga.fallT = 0; D.ashWall.enabled = false; }
     if (Ga.felled && Ga.fallT !== undefined && Ga.fallT < 1) {
@@ -13184,7 +13187,7 @@ const G = BM.G;
 
 const HOLE = { x: -1.5, z: -6.6, w: 1.1, d: 1.3, y: 4.2 };         // the landing over the back corridor
 const CRACK = { x: -4.0, y: 0.6, z: 0.13 };                        // on the hall's back wall, by the corridor arch
-const LK = { cx: 50, cz: -33, rx: 10.5, rz: 14, grow: 22, top: 0.42 };
+const LK = { cx: 50, cz: -33, rx: 10.5, rz: 14, grow: 28, top: 0.85 };   // (at its height it is up against the back of the house)
 const SLUICE = { x: 50, y: 0.7, z: -49.6 };
 const GRASS = { x: -46, z: 22, max: 30, rate: 0.17, n: 40 };
 const BEATER = { x: -47.5, y: 0.9, z: 2.32 };
@@ -13616,7 +13619,7 @@ BM.updateEndWorld = function (game, dt) {
       else say(game, 'Even down here a light comes, from nowhere, white as a photographer\'s flash — and the house goes utterly silent.', 7);
     });
     if (t > 252) once('blast', () => { blast(game, 1); E.saved.lodge = game.grid.lodge; game.grid.setLodge(false); say(game, 'Then the blast: a long freight-train roar overhead, the whole house heaving. Glass bursting in every room upstairs. Doors slamming. Then dust, falling, and a terrible quiet.', 9); });
-    if (t > 262) { setFall(game, 0x9a948a, 0.7, 0.12); E.tint = 0x6a5a48; E.tintK = Math.min(0.85, (t - 262) / 40); E.dim = 0.5;
+    if (t > 262) { setFall(game, 0x9a948a, 0.7, 0.12); E.tint = t < 300 ? 0xb04820 : 0x6a3a28; E.tintK = Math.max(0.8, Math.min(0.9, (t - 262) / 40)); E.dim = 0.5;   // a red-orange sky, going brown
       once('wbs', () => say(game, 'The radio crackles back: "This is the Wartime Broadcasting Service. This country has been attacked with nuclear weapons. Communications have been severely disrupted. Stay in your fall-out room. Do not go outside. Water must not be wasted."', 12));
       if (below(game)) E.shelterT += dt; else if (t - (E.warnT || 0) > 15) { E.warnT = t; say(game, 'Get back below ground — what is coming down outside is fallout.', 4); }
       if (E.shelterT > 180 && !E.ended) card(game, key);
@@ -13627,12 +13630,12 @@ BM.updateEndWorld = function (game, dt) {
     else once('flash', () => { E.rock.visible = false; flash(game, 0.9); E.tint = 0xffb070; E.tintK = 0.7; say(game, 'It goes down behind the hills to the west — and the whole horizon flashes white, brighter than noon. Then nothing. No sound at all.', 7); });
     if (t > 12 && t < 68) { E.tintK = Math.max(0.3, 0.7 - (t - 12) / 80); once('wait', () => say(game, 'The sound has not come yet. It is crossing the country at the speed of sound. Get indoors and away from the windows.', 6)); }
     if (t > 68) once('blast', () => { blast(game, 0.85); say(game, 'It arrives: a crack like the sky splitting, a gale out of nowhere bending every tree on the estate flat, every window on the west side bursting inwards.', 8); });
-    if (t > 75) { E.tint = t < 120 ? 0xc06030 : 0x4a3a30; E.tintK = 0.85; E.dim = Math.max(0.35, 1 - (t - 75) / 70); setFall(game, 0x7a746c, 0.5, 0.11); if (indoors(game)) E.shelterT += dt; if (E.shelterT > 150 && !E.ended) card(game, key); }
+    if (t > 75) { E.tint = t < 120 ? 0xc06030 : 0x141010; E.tintK = t < 120 ? 0.85 : 0.95; E.dim = t < 120 ? Math.max(0.35, 1 - (t - 75) / 70) : 0.15; setFall(game, 0x7a746c, 0.5, 0.11); if (indoors(game)) E.shelterT += dt; if (E.shelterT > 150 && !E.ended) card(game, key); }
   }
   else if (key === 'volcano') {
     const k = Math.min(1, t / 60);
     setFall(game, 0xa09c94, 0.3 + 0.6 * k, 0.13); E.ash.visible = true; E.ash.material.opacity = Math.min(0.88, t / 160);
-    E.tint = t % 120 < 20 ? 0x9a3020 : 0x6a5e50; E.tintK = 0.75 * k; E.dim = 1 - 0.55 * k;
+    E.tint = t % 120 < 20 ? 0x9a3020 : 0x5a5248; E.tintK = 0.8 * k; E.dim = 1 - 0.85 * k;
     if (A.ctx && indoors(game) && Math.random() < dt * 0.15 && A.creakBoard) A.creakBoard(0.7, (Math.random() - 0.5) * 2);
     if (t > 50) once('creak', () => say(game, 'Overhead, the roof creaks under the weight of the ash. It lies on the sills like grey snow and it does not melt.', 6));
     if (indoors(game)) E.shelterT += dt; else if (t - (E.warnT || 0) > 20) { E.warnT = t; say(game, 'The ash catches in your throat and stings your eyes. Get back inside.', 4); }
@@ -13695,8 +13698,8 @@ BM.updateEndWorld = function (game, dt) {
     if (t > 150 && !E.ended) card(game, key);
   }
   else if (key === 'sun') {
-    const dark = t < 30 ? t / 30 * 0.4 : t < 120 ? 0.4 + (t - 30) / 90 * 0.6 : t < 260 ? 1 : Math.max(0, 1 - (t - 260) / 30);
-    E.tint = dark < 0.5 ? 0xa86a3a : 0x0a0c14; E.tintK = Math.min(0.95, dark); E.dim = 1 - 0.95 * dark;
+    const dark = t < 30 ? t / 30 * 0.4 : t < 38 ? 0.4 + (t - 30) / 8 * 0.6 : t < 260 ? 1 : Math.max(0, 1 - (t - 260) / 30);   // copper, then a sudden plunge
+    E.tint = dark < 0.5 ? 0xa86a3a : 0x050608; E.tintK = Math.min(0.98, dark); E.dim = 1 - 0.97 * dark;
     if (game.weather && game.weather.stars && dark > 0.7) { game.weather.stars.visible = true; game.weather.starMat.opacity = (dark - 0.7) / 0.3; }
     if (t > 60) once('birds', () => say(game, 'The birds have stopped. Every one. It is so quiet you can hear the house ticking as it cools.', 6));
     if (t > 120) once('stars', () => say(game, 'Noon, and it is night. The stars are out over the estate. Only your lamps are left.', 6));
@@ -13747,6 +13750,556 @@ if (BM.panelToggle) {
     if (k && k.indexOf('more:end:') === 0 && game.endw) { const id = k.slice(9); if (game.endw.key === id) BM.endWorldStop(game); else BM.endWorldStart(game, id); return true; }
     return tog0.apply(this, arguments);
   };
+}
+})();
+</script>
+<script id="bm-49zj-fxmax">
+/* ==========================================================================
+   BLACKTHORN MANOR — DISASTERS AT FULL STRENGTH
+   The look and the sound of the disasters turned all the way up, layered on
+   the working parts in 49zg/49zh/49zi:
+   - Two pools of particles shared by everything: a glowing one (sparks,
+     embers, burning debris) and a dull one (dust, smoke, spray, leaves, ash).
+   - The house fire: twice the flames, flames up the walls and curtains,
+     showers of sparks, smoke boiling out, a roar, windows cracking in the
+     heat, rooms that burn charred black.
+   - Lightning on the tower: a real bolt down out of the cloud onto the
+     spire, sparks pouring down the tower, the house jumping.
+   - Gas: a shimmer low over the floor; when it goes, a ball of fire that
+     fills the room and blows the windows out.
+   - Burst pipes: water pouring in streams, spray off the floor, every
+     unprotected ceiling coming down.
+   - The gale: every tree and every blade of grass thrashing, leaves and
+     twigs streaming past, branches tumbling across the lawns, a chimney
+     stack coming apart, slates by the dozen.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const G = BM.G;
+
+/* ------------------------------------------------------- the particles */
+let SOFT = null;   // a soft round spot, so particles are glowing points and puffs, not squares
+function softTex() {
+  if (SOFT) return SOFT;
+  try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); SOFT = new THREE.CanvasTexture(c); } catch (e) { SOFT = null; }
+  return SOFT;
+}
+function pool(game, name, n, size, additive) {
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) pos[i * 3 + 1] = -999;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.userData.canonical = 'fitting:fx-' + name;
+  const m = new THREE.PointsMaterial({ size, map: softTex(), vertexColors: true, transparent: true, opacity: additive ? 0.95 : 0.7, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.visible = false; pts.userData.dynamic = true; game.scene.add(pts);
+  return { pts, pos, col, n, v: new Float32Array(n * 3), life: new Float32Array(n), grav: new Float32Array(n), drag: new Float32Array(n), next: 0, live: 0 };
+}
+const _c = new THREE.Color();
+BM.fxEmit = function (game, which, x, y, z, n, o) {
+  const F = game.fxm; if (!F) return;
+  const P = F[which]; o = o || {};
+  _c.setHex(o.color === undefined ? 0xffa040 : o.color);
+  const sp = o.spread === undefined ? 0.5 : o.spread, sv = o.speed === undefined ? 1 : o.speed;
+  for (let k = 0; k < n; k++) {
+    const i = P.next; P.next = (P.next + 1) % P.n;
+    P.pos[i * 3] = x + (Math.random() - 0.5) * sp; P.pos[i * 3 + 1] = y + (Math.random() - 0.5) * sp * (o.flat ? 0.2 : 1); P.pos[i * 3 + 2] = z + (Math.random() - 0.5) * sp;
+    P.v[i * 3] = (o.vx || 0) + (Math.random() - 0.5) * sv; P.v[i * 3 + 1] = (o.vy || 0) + (Math.random() - 0.5) * sv; P.v[i * 3 + 2] = (o.vz || 0) + (Math.random() - 0.5) * sv;
+    P.life[i] = (o.life || 1.5) * (0.6 + Math.random() * 0.8); P.grav[i] = o.gravity === undefined ? 0 : o.gravity; P.drag[i] = o.drag || 0;
+    const j = o.jitter === undefined ? 0.15 : o.jitter;
+    P.col[i * 3] = Math.min(1, _c.r * (1 - j + Math.random() * j * 2)); P.col[i * 3 + 1] = Math.min(1, _c.g * (1 - j + Math.random() * j * 2)); P.col[i * 3 + 2] = Math.min(1, _c.b * (1 - j + Math.random() * j * 2));
+  }
+  P.live = 2;
+};
+function stepPool(P, dt) {
+  if (P.live <= 0) { P.pts.visible = false; return; }
+  let any = false;
+  for (let i = 0; i < P.n; i++) {
+    if (P.life[i] <= 0) continue;
+    P.life[i] -= dt; if (P.life[i] <= 0) { P.pos[i * 3 + 1] = -999; continue; }
+    any = true;
+    const d = Math.max(0, 1 - P.drag[i] * dt);
+    P.v[i * 3] *= d; P.v[i * 3 + 2] *= d; P.v[i * 3 + 1] = P.v[i * 3 + 1] * d - P.grav[i] * dt;
+    P.pos[i * 3] += P.v[i * 3] * dt; P.pos[i * 3 + 1] += P.v[i * 3 + 1] * dt; P.pos[i * 3 + 2] += P.v[i * 3 + 2] * dt;
+  }
+  P.pts.visible = any; if (!any) P.live = 0;
+  P.pts.geometry.attributes.position.needsUpdate = true; P.pts.geometry.attributes.color.needsUpdate = true;
+}
+
+/* A white (or coloured) flash over the whole view. */
+BM.fxFlash = function (game, k, hex) {
+  const F = game.fxm; if (!F || !F.flashEl) return;
+  F.flashEl.style.background = '#' + new THREE.Color(hex || 0xfff8ee).getHexString();
+  F.flashV = Math.max(F.flashV || 0, k);
+};
+
+/* ------------------------------------------------------------------ build */
+BM.buildFxMax = function (B, game) {
+  const F = game.fxm = { glow: pool(game, 'glow', 2400, 0.14, true), dust: pool(game, 'dust', 2400, 0.35, false), flashV: 0 };
+  try { const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:7;background:#fff8ee'; (document.body || document.documentElement).appendChild(el); F.flashEl = el; } catch (e) { F.flashEl = null; }
+  const D = game.dis; if (!D) return;
+  const rnd = BM.mulberry32(4242);
+  const hide = o => { o.visible = false; o.traverse(c => { c.userData.dynamic = c.userData.noInstance = true; }); return o; };
+  const orange = new THREE.MeshBasicMaterial({ color: 0xc8300c, transparent: true, opacity: 0.9, depthWrite: false });
+  const yellow = new THREE.MeshBasicMaterial({ color: 0xff9a20, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  F.orange = orange; F.yellow = yellow;
+
+  /* the fire: tall tongues of flame up each wall, and char on the walls once a room has gone */
+  for (const R of D.rooms) {
+    R.wallFlames = [];
+    const sides = [['x', R.x0 + 0.15], ['x', R.x1 - 0.15], ['z', R.z0 + 0.15], ['z', R.z1 - 0.15]];
+    for (let i = 0; i < 8; i++) {
+      const [ax, c] = sides[i % 4], u = 0.15 + rnd() * 0.7, x = ax === 'x' ? c : R.x0 + u * (R.x1 - R.x0), z = ax === 'z' ? c : R.z0 + u * (R.z1 - R.z0);
+      const f = new THREE.Mesh(G.cone, orange); f.position.set(x, R.y0, z); const core = new THREE.Mesh(G.cone, yellow); core.scale.set(0.5, 0.6, 0.5); core.position.y = -0.15; f.add(core);
+      f.userData.h = 0.6 + rnd() * 0.6; B.root.add(hide(f)); R.wallFlames.push(f);
+    }
+    const char = new THREE.MeshBasicMaterial({ color: 0x0c0907, transparent: true, opacity: 0, depthWrite: false });
+    R.char = new THREE.Group(); B.root.add(R.char);
+    const h = R.y1 - R.y0, cy = R.y0 + h / 2;
+    for (const [x, z, sx, sz] of [[R.x0 + 0.04, (R.z0 + R.z1) / 2, 0.01, R.z1 - R.z0], [R.x1 - 0.04, (R.z0 + R.z1) / 2, 0.01, R.z1 - R.z0], [(R.x0 + R.x1) / 2, R.z0 + 0.04, R.x1 - R.x0, 0.01], [(R.x0 + R.x1) / 2, R.z1 - 0.04, R.x1 - R.x0, 0.01]]) {
+      const w = new THREE.Mesh(G.box, char); w.position.set(x, cy + h * 0.15, z); w.scale.set(sx, h * 0.7, sz); R.char.add(w);
+    }
+    R.charMat = char; hide(R.char);
+  }
+
+  /* lightning: a jagged bolt of thin bright segments, made fresh for each strike */
+  F.bolt = new THREE.Group(); F.boltMat = new THREE.MeshBasicMaterial({ color: 0xf4f0ff, fog: false });
+  for (let i = 0; i < 22; i++) { const s = new THREE.Mesh(G.box, F.boltMat); F.bolt.add(s); }
+  game.scene.add(hide(F.bolt));
+
+  /* the gas: a ball of fire that swells to fill the room */
+  F.ball = new THREE.Mesh(G.lowSphere, new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  game.scene.add(hide(F.ball)); F.ballT = -1;
+
+  /* burst pipes: a stream of water from each leak to the floor */
+  for (const L of D.leaks || []) {
+    L.stream = new THREE.Mesh(G.cyl, BM.M('water')); L.stream.position.set(L.x, (L.top + L.room.y0) / 2, L.z); L.stream.scale.set(0.05, L.top - L.room.y0, 0.05);
+    B.root.add(hide(L.stream));
+  }
+
+  /* the gale: branches torn off, tumbling over the grass; a chimney stack coming apart */
+  F.branches = [];
+  for (let i = 0; i < 6; i++) { const g = new THREE.Group(); const b = new THREE.Mesh(G.post, BM.M('bark')); b.scale.set(0.1, 1.6 + rnd(), 0.1); b.rotation.z = Math.PI / 2; g.add(b); for (let k = 0; k < 3; k++) { const t = new THREE.Mesh(G.post, BM.M('deadTwig')); t.scale.set(0.03, 0.6, 0.03); t.position.set((k - 1) * 0.5, 0.2, 0); t.rotation.z = 0.6 * (k - 1); g.add(t); } const l = new THREE.Mesh(G.lowSphere, BM.M('leaves')); l.scale.set(0.8, 0.5, 0.7); l.position.x = 0.7; g.add(l); game.scene.add(hide(g)); F.branches.push({ g, on: false }); }
+  F.bricks = [];
+  for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(G.box, BM.M('brick')); m.scale.set(0.32, 0.16, 0.22); game.scene.add(hide(m)); F.bricks.push({ m, on: false }); }
+
+  /* hooks into the disasters */
+  if (BM.strikeTower) { const s0 = BM.strikeTower; BM.strikeTower = function (g) { const r = s0.apply(this, arguments); bolt(g, 0, 25.5, 9.4); BM.fxEmit(g, 'glow', 0, 25, 9.4, 260, { color: 0xffe0a0, speed: 9, vy: 2, gravity: 9, life: 2.4, spread: 1 }); g.camShake = 0.18; g.fxm.shakeT = 1.2; return r; }; }
+  BM.onWhoomph = function (g, R) {
+    const F = g.fxm; F.ball.position.set((R.x0 + R.x1) / 2, R.y0 + 1.3, (R.z0 + R.z1) / 2); F.ballR = Math.max(R.x1 - R.x0, R.z1 - R.z0) * 0.6; F.ballT = 0; F.ball.visible = true;
+    BM.fxEmit(g, 'glow', F.ball.position.x, F.ball.position.y, F.ball.position.z, 400, { color: 0xff8a30, speed: 10, gravity: 3, life: 1.4, spread: 2 });
+    BM.fxFlash(g, 0.85, 0xffb060); g.camShake = 0.22; F.shakeT = 1.0;
+    // the blast takes the windows out of the room
+    const ws = (g.houseWindows ? g.houseWindows() : []).filter(w => w.x > R.x0 - 0.5 && w.x < R.x1 + 0.5 && w.z > R.z0 - 0.5 && w.z < R.z1 + 0.5 && w.y > R.y0 && w.y < R.y1);
+    for (const w of ws) { w.open = true; if (g.openWindows.indexOf(w) < 0) g.openWindows.push(w); }
+    if (ws.length) for (let i = 0; i < 10; i++) g.audio.tone && g.audio.tone('sine', 2600 + Math.random() * 3000, 1800 + Math.random() * 2000, 0.06, 0.001, 0.45, 0.04 * i);
+  };
+  BM.onCeilingDown = function (g, L) {
+    BM.fxEmit(g, 'dust', L.x, L.top - 0.3, L.z, 220, { color: 0xc8c0b0, speed: 2.2, vy: -1, gravity: 1.2, drag: 1.5, life: 3.5, spread: 1.4 });
+    BM.fxEmit(g, 'dust', L.x, L.room.y0 + 0.2, L.z, 120, { color: 0x8a9aa0, speed: 3, vy: 1.5, gravity: 6, life: 1.2, spread: 0.8 });   // the water it brings down
+    g.camShake = Math.max(g.camShake || 0, Math.hypot(g.player.x - L.x, g.player.z - L.z) < 8 ? 0.1 : 0); g.fxm.shakeT = 0.6;
+  };
+};
+
+/* the bolt, jagged, from high in the cloud down onto (x, y, z) */
+function bolt(game, x, y, z) {
+  const F = game.fxm, segs = F.bolt.children;
+  let px = x + (Math.random() - 0.5) * 30, py = y + 110, pz = z + (Math.random() - 0.5) * 30;
+  for (let i = 0; i < segs.length; i++) {
+    const u = (i + 1) / segs.length, nx = (i === segs.length - 1) ? x : x + (px - x) * 0.5 * (1 - u) + (Math.random() - 0.5) * 6 * (1 - u), ny = y + 110 * (1 - u), nz = (i === segs.length - 1) ? z : z + (pz - z) * 0.5 * (1 - u) + (Math.random() - 0.5) * 6 * (1 - u);
+    const s = segs[i], dx = nx - px, dy = ny - py, dz = nz - pz, len = Math.hypot(dx, dy, dz);
+    s.position.set((px + nx) / 2, (py + ny) / 2, (pz + nz) / 2); s.scale.set(0.6 * (1 - u * 0.4), len, 0.6 * (1 - u * 0.4));
+    s.lookAt(nx, ny, nz); s.rotateX(Math.PI / 2);
+    px = nx; py = ny; pz = nz;
+  }
+  F.bolt.visible = true; F.boltT = 0;
+  BM.fxFlash(game, 0.45, 0xf4f2ff);
+}
+BM.fxBolt = bolt;
+
+/* ------------------------------------------------------------- update */
+BM.updateFxMax = function (game, dt) {
+  const F = game.fxm; if (!F) return;
+  const p = game.player, t = game.time, A = game.audio, D = game.dis;
+  stepPool(F.glow, dt); stepPool(F.dust, dt);
+  if (F.flashEl) { F.flashEl.style.opacity = Math.max(0, F.flashV).toFixed(2); }
+  F.flashV = Math.max(0, F.flashV - dt / 1.2);
+  if (F.shakeT > 0) { F.shakeT -= dt; game.camShake = Math.max(0, (game.camShake || 0) - dt * 0.15); if (F.shakeT <= 0) game.camShake = 0; }
+  if (F.bolt.visible) { F.boltT += dt; F.bolt.visible = F.boltT < 0.45 && (Math.floor(F.boltT * 22) % 3 !== 1); if (F.boltT > 0.45) F.bolt.visible = false; }
+  if (F.ballT >= 0) { F.ballT += dt; const u = F.ballT / 0.8; F.ball.scale.setScalar(Math.max(0.1, F.ballR * 2 * Math.min(1, u * 1.6))); F.ball.material.opacity = Math.max(0, 0.9 * (1 - u)); F.ball.matrixAutoUpdate = true; if (u >= 1) { F.ballT = -1; F.ball.visible = false; } }
+  if (!D || game.world === 'modern') return;
+
+  /* ---- the fire ---- */
+  let roarV = 0;
+  for (const R of D.rooms) {
+    const lit = R.burn > 0.01, d = Math.hypot((R.x0 + R.x1) / 2 - p.x, (R.y0 + 1) - p.y, (R.z0 + R.z1) / 2 - p.z);
+    for (let i = 0; i < R.wallFlames.length; i++) {
+      const f = R.wallFlames[i], on = lit && R.burn > 0.25 && i < Math.floor(R.burn * 9);
+      f.visible = on; if (!on) continue;
+      const h = f.userData.h * (1 + R.burn * 2.4) * (0.85 + 0.2 * Math.sin(t * 7 + i * 1.7));
+      f.scale.set(h * 0.45, h * 1.6, h * 0.45); f.position.y = R.y0 + h * 0.8; f.matrixAutoUpdate = true;
+    }
+    if (R.scorched) { R.char.visible = true; R.charMat.opacity = Math.min(0.8, R.charMat.opacity + dt * 0.06); }
+    if (!lit) continue;
+    roarV = Math.max(roarV, Math.max(0, 1 - d / 24) * R.burn);
+    if (d < 45 && Math.random() < dt * 30 * R.burn) {   // sparks and embers whirling up; smoke boiling off
+      const x = R.x0 + 0.5 + Math.random() * (R.x1 - R.x0 - 1), z = R.z0 + 0.5 + Math.random() * (R.z1 - R.z0 - 1);
+      BM.fxEmit(game, 'glow', x, R.y0 + 0.3, z, 6, { color: Math.random() < 0.5 ? 0xffb040 : 0xff6a20, speed: 1.2, vy: 2.4, gravity: -0.3, drag: 0.6, life: 2.2, spread: 0.6 });
+      if (Math.random() < 0.5) BM.fxEmit(game, 'dust', x, R.y0 + 1.2, z, 3, { color: 0x2a2622, speed: 0.6, vy: 1.4, drag: 0.4, life: 3.5, spread: 0.8 });
+    }
+    // the heat cracks the windows in a well-alight room
+    if (R.burn > 0.8 && !R.windowsGone) { R.windowsGone = true; const ws = (game.houseWindows ? game.houseWindows() : []).filter(w => w.x > R.x0 - 0.5 && w.x < R.x1 + 0.5 && w.z > R.z0 - 0.5 && w.z < R.z1 + 0.5 && w.y > R.y0 && w.y < R.y1);
+      if (ws.length) { for (const w of ws) { w.open = true; if (game.openWindows.indexOf(w) < 0) game.openWindows.push(w); } if (d < 30) { for (let i = 0; i < 6; i++) A.tone && A.tone('sine', 2200 + Math.random() * 3000, 1600 + Math.random() * 1500, 0.05, 0.001, 0.4, i * 0.07); if (d < 14) game.ui.say('With a sharp crack the windows in the ' + R.name + ' burst in the heat, and the fire roars up as the air gets to it.', 5); } } }
+  }
+  if (roarV > 0.02 && A.ctx && Math.random() < dt * 2.5) { const v = roarV * (0.4 + 0.6 * (A.exposure === undefined ? 1 : Math.max(0.4, A.exposure))); A.burst(A.brown, 'lowpass', 140, 1, 0.55 * v, 0.2, 1.2); if (Math.random() < 0.5) A.burst(A.white, 'highpass', 2600, 1, 0.1 * v, 0.002, 0.05); }
+
+  /* ---- gas: a faint shimmer low over the floor of a room full of it ---- */
+  for (const R of D.rooms) if (R.gas > 0.05 && Math.hypot((R.x0 + R.x1) / 2 - p.x, (R.z0 + R.z1) / 2 - p.z) < 14 && Math.random() < dt * 10 * R.gas) BM.fxEmit(game, 'dust', R.x0 + Math.random() * (R.x1 - R.x0), R.y0 + 0.2 + Math.random() * 0.4, R.z0 + Math.random() * (R.z1 - R.z0), 1, { color: 0xb4bc98, speed: 0.15, drag: 0.5, life: 3, spread: 0.3, jitter: 0.05 });
+
+  /* ---- burst pipes: streams and spray ---- */
+  const Pp = D.pipes;
+  for (const L of D.leaks || []) {
+    const run = Pp && Pp.on && !Pp.off && (L.fallen || Pp.t > 25);
+    L.stream.visible = !!run; if (!run) continue;
+    const w = L.fallen ? 0.22 : 0.05 + Math.min(0.06, Pp.t / 1500); L.stream.scale.set(w, L.top - L.room.y0, w); L.stream.matrixAutoUpdate = true;
+    if (L.drops) L.drops.forEach(dr => dr.visible = false);
+    if (Math.hypot(L.x - p.x, L.z - p.z) < 18 && Math.random() < dt * 25) BM.fxEmit(game, 'dust', L.x, L.room.y0 + (L.bucket ? 0.32 : 0.05), L.z, 2, { color: 0x9aaab0, speed: 1.6, vy: 1.2, gravity: 7, life: 0.6, spread: 0.15, jitter: 0.08 });
+    L.puddle = Math.min(1.6, L.puddle + (L.bucket ? 0 : dt / 160));   // and the water spreading further across the floor
+    if (L.pool) { L.pool.scale.set(0.2 + L.puddle * 2.2, 0.008, 0.2 + L.puddle * 2.0); L.pool.matrixAutoUpdate = true; }
+  }
+
+  /* ---- the gale ---- */
+  const Ga = D.gale;
+  BM.windAmp.value += ((Ga && Ga.on ? 3.4 : 1) - BM.windAmp.value) * Math.min(1, dt * 0.5);
+  if (Ga && Ga.on) {
+    const out = A.exposure === undefined ? 1 : A.exposure;
+    // leaves and twigs streaming past outside
+    if (out > 0.3 && Math.random() < dt * 40) { const a = 0.6; BM.fxEmit(game, 'dust', p.x - 14 + Math.random() * 6, p.y + 0.3 + Math.random() * 5, p.z - 10 + Math.random() * 20, 1, { color: Math.random() < 0.5 ? 0x3a4a22 : 0x5a4020, vx: 12 * Math.cos(a), vz: 12 * Math.sin(a) * 0.3, vy: 0.5, speed: 2, gravity: 1, life: 2.2, spread: 0.5 }); }
+    // a branch torn off and bowling across the grass now and then
+    if (Math.random() < dt * 0.12) { const b = F.branches.find(b => !b.on); if (b) { b.on = true; b.t = 0; b.x = p.x - 25 + Math.random() * 10; b.z = p.z - 15 + Math.random() * 30; b.g.position.set(b.x, 0.4, b.z); b.g.visible = true; } }
+    // a chimney stack comes apart, brick by brick
+    if (Ga.t > 18 && !F.stackDone) { F.stackDone = true; F.bricks.forEach((br, i) => { br.on = true; br.landed = false; br.m.position.set(15.5 + (Math.random() - 0.5) * 1.2, 19 + i * 0.3, 6 + (Math.random() - 0.5) * 1); br.v = [-(2 + Math.random() * 3), 1 + Math.random() * 2, (Math.random() - 0.2) * 3]; br.m.visible = true; });
+      if (Math.hypot(p.x - 15.5, p.z - 6) < 60) game.ui.say('Up on the roof a whole chimney stack sways — and comes apart, bricks tumbling down the slates and over the edge into the garden.', 6); }
+  } else if (F.stackDone && !(Ga && Ga.on)) { F.stackDone = false; F.bricks.forEach(br => { br.on = false; br.m.visible = false; }); }
+  for (const b of F.branches) { if (!b.on) continue; b.t += dt; b.x += dt * 7; b.g.position.set(b.x, 0.35 + Math.abs(Math.sin(b.t * 5)) * 0.6, b.z); b.g.rotation.z -= dt * 6; b.g.rotation.y = b.t * 0.7; b.g.traverse(o => { o.matrixAutoUpdate = true; }); if (b.t > 6) { b.on = false; b.g.visible = false; } }
+  for (const br of F.bricks) { if (!br.on || br.landed) continue; br.v[1] -= 18 * dt; br.m.position.x += br.v[0] * dt; br.m.position.y += br.v[1] * dt; br.m.position.z += br.v[2] * dt; br.m.rotation.x += dt * 5; br.m.matrixAutoUpdate = true;
+    if (br.m.position.y < 0.1) { br.landed = true; br.m.position.y = 0.08; if (A.burst) { const d = Math.hypot(p.x - br.m.position.x, p.z - br.m.position.z); const v = Math.max(0, 1 - d / 50); if (v > 0.02) A.burst(A.brown, 'lowpass', 500, 1, 0.5 * v, 0.003, 0.25); } } }
+};
+})();
+</script>
+<script id="bm-49zk-fxmax2">
+/* ==========================================================================
+   BLACKTHORN MANOR — DISASTERS AT FULL STRENGTH (2)
+   - Rotten floor: the landing goes with a chair, a side table and a chest
+     on it, all of it coming down into the corridor in a cloud of dust that
+     hangs for a long time; you hit the ground hard.
+   - Earth tremor: the house shakes hard; the lights stutter and swing;
+     books, vases and pictures come off the walls and shelves round you and
+     smash; plaster dust pours from the ceilings.
+   - The lake: higher and wider, right up against the back of the house;
+     waves on it, logs and branches floating, the punt drifting out of the
+     boathouse and away across the lawns.
+   - The grass fire: a wall of flame twice the height, a column of brown
+     smoke climbing into the sky, sparks streaming off it, ash drifting down
+     over the house.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const G = BM.G;
+const emit = (g, w, x, y, z, n, o) => BM.fxEmit && BM.fxEmit(g, w, x, y, z, n, o);
+
+const b0 = BM.buildFxMax, u0 = BM.updateFxMax;
+BM.buildFxMax = function (B, game) {
+  b0.apply(this, arguments);
+  const D = game.dis, F = game.fxm; if (!D || !D.floor) return;
+  const hide = o => { o.visible = false; o.traverse(c => { c.userData.dynamic = c.userData.noInstance = true; }); return o; };
+  const rnd = BM.mulberry32(77);
+
+  /* the furniture that goes through the floor with you: a chair in pieces, a side table on its back, a tin trunk */
+  { const g = F.floorFurn = new THREE.Group(), H = { x: -1.5, z: -6.6 };
+    const add = (mesh, mat, x, y, z, sx, sy, sz, rx, ry, rz) => { const m = new THREE.Mesh(mesh, BM.M(mat)); m.position.set(H.x + x, y, H.z + z); m.scale.set(sx, sy, sz); m.rotation.set(rx || 0, ry || 0, rz || 0); m.userData.y = y; g.add(m); return m; };
+    add(G.box, 'darkWood', -0.3, 0.25, 0.2, 0.45, 0.04, 0.45, 0.3, 0.4, 0.5);                                       // the chair seat
+    for (let i = 0; i < 4; i++) add(G.post, 'darkWood', -0.5 + i * 0.2, 0.06, 0.6 - i * 0.1, 0.035, 0.45, 0.035, Math.PI / 2, i, 0);   // its legs, broken off
+    add(G.box, 'darkWood', 0.4, 0.2, -0.3, 0.5, 0.04, 0.5, Math.PI - 0.2, 0.3, 0); for (let i = 0; i < 4; i++) add(G.post, 'darkWood', 0.4 + (i % 2 ? 0.2 : -0.2), 0.45, -0.3 + (i < 2 ? 0.2 : -0.2), 0.03, 0.5, 0.03);   // the side table, upside down
+    add(G.box, 'metalDark', 0.1, 0.22, 0.7, 0.8, 0.42, 0.5, 0, 0.6, 0.15);                                           // the trunk
+    game.scene.add(hide(g));
+  }
+
+  /* things off the walls and shelves in the tremor */
+  F.falls = [];
+  const kinds = [[G.box, 'fabricRed', 0.16, 0.24, 0.05], [G.cyl, 'porcelain', 0.16, 0.3, 0.16], [G.box, 'frame', 0.6, 0.45, 0.04], [G.box, 'leather', 0.18, 0.26, 0.05], [G.sphere, 'porcelain', 0.2, 0.22, 0.2]];
+  for (let i = 0; i < 12; i++) { const [geo, mat, sx, sy, sz] = kinds[i % kinds.length]; const m = new THREE.Mesh(geo, BM.M(mat)); m.scale.set(sx, sy, sz); game.scene.add(hide(m)); F.falls.push({ m, on: false, kind: mat }); }
+
+  /* the lake's flotsam: logs and branches on the water, and the punt adrift */
+  F.flot = [];
+  for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(G.post, BM.M(i % 2 ? 'bark' : 'deadBark')); m.scale.set(0.22, 1.6 + rnd() * 1.4, 0.22); m.rotation.z = Math.PI / 2; m.rotation.y = rnd() * 3; game.scene.add(hide(m)); F.flot.push({ m, a: rnd() * 6.3, r: 0.4 + rnd() * 0.5, w: (rnd() - 0.5) * 0.05 }); }
+  { const g = F.punt = new THREE.Group(); const hull = new THREE.Mesh(G.box, BM.M('boards')); hull.scale.set(3.2, 0.3, 1.0); g.add(hull); for (const e of [-1, 1]) { const s = new THREE.Mesh(G.box, BM.M('darkWood')); s.scale.set(3.2, 0.12, 0.06); s.position.set(0, 0.2, e * 0.5); g.add(s); } const seat = new THREE.Mesh(G.box, BM.M('darkWood')); seat.scale.set(0.3, 0.06, 0.9); seat.position.y = 0.15; g.add(seat); game.scene.add(hide(g)); }
+
+  /* the grass fire: a second, taller rank of flame behind the first */
+  F.grassBack = [];
+  for (const s of D.grass.segs) { const f = new THREE.Mesh(G.cone, F.orange); const c = new THREE.Mesh(G.cone, F.yellow); c.scale.set(0.5, 0.6, 0.5); c.position.y = -0.15; f.add(c); game.scene.add(hide(f)); F.grassBack.push(f); }
+};
+
+BM.updateFxMax = function (game, dt) {
+  u0.apply(this, arguments);
+  const F = game.fxm, D = game.dis; if (!F || !D || !D.floor || game.world === 'modern') return;
+  const p = game.player, t = game.time, A = game.audio;
+
+  /* ---- the rotten floor ---- */
+  const Fl = D.floor;
+  if (Fl.gone && !F.floorWas) {
+    F.floorWas = true; F.floorT = 0; F.floorFurn.visible = true; F.landed = false;
+    F.floorFurn.children.forEach(m => { m.position.y = m.userData.y + 4.2; m.matrixAutoUpdate = true; });
+    emit(game, 'dust', -1.5, 3.6, -6.6, 500, { color: 0xc4bcae, speed: 3, vy: -0.5, gravity: 0.4, drag: 1.2, life: 6, spread: 2.2 });
+  }
+  if (!Fl.gone && F.floorWas) { F.floorWas = false; F.floorFurn.visible = false; }
+  if (F.floorWas && F.floorT < 8) {
+    F.floorT += dt;
+    F.floorFurn.children.forEach(m => { m.position.y = Math.max(m.userData.y, m.position.y - dt * Math.min(9, 2 + F.floorT * 14)); });
+    if (Math.random() < dt * 20) emit(game, 'dust', -1.5 + (Math.random() - 0.5), 3.9, -6.6 + (Math.random() - 0.5), 3, { color: 0xc8c0b2, speed: 0.3, vy: -0.6, gravity: 0.3, drag: 0.8, life: 4, spread: 0.6 });
+    if (!F.landed && Math.abs(p.x + 1.5) < 1.2 && Math.abs(p.z + 6.6) < 1.4 && p.y < 0.3 && F.floorT < 3) { F.landed = true; game.camShake = 0.32; F.shakeT = 0.5; A.burst && A.burst(A.brown, 'lowpass', 200, 1, 0.9, 0.003, 0.4); }
+  }
+
+  /* ---- the tremor ---- */
+  const T = D.tremor;
+  if (T.on) {
+    const dur = 15, e = T.t < dur ? Math.sin(Math.PI * T.t / dur) * (0.7 + 0.3 * Math.sin(T.t * 7)) : 0;
+    game.camShake = Math.max(game.camShake || 0, 0.15 * e);
+    // the lights stutter and swing
+    if (!F.flick) { F.flick = []; for (const l of game.grid.lights) if (l.zone === 'mansion' && l.kind !== 'fire' && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 30) F.flick.push([l, l.flicker || 0]); }
+    for (const [l] of F.flick) l.flicker = Math.max(l.flicker || 0, 0.7 * e);
+    if (A.ctx && Math.random() < dt * 5 * e) A.tone && A.tone('sine', 3200 + Math.random() * 1500, 3100, 0.025 * e, 0.001, 0.25);   // crystal drops chinking
+    if (A.ctx && Math.random() < dt * 1.2) A.burst(A.brown, 'lowpass', 55, 1, 0.5 * e, 0.3, 2.5);
+    // things coming off the walls and shelves round you
+    const inside = BM.shelterAt && BM.shelterAt(p.x, p.y, p.z);
+    if (inside && e > 0.35 && Math.random() < dt * 1.6) { const f = F.falls.find(f => !f.on); if (f) { f.on = true; f.landed = false; const a = Math.random() * 6.3, r = 1.2 + Math.random() * 2.5; f.m.position.set(p.x + Math.cos(a) * r, p.y + 1.6 + Math.random() * 0.6, p.z + Math.sin(a) * r); f.vy = 0; f.floor = (game.phys.support(f.m.position.x, f.m.position.z, p.y + 0.3) > -100) ? game.phys.support(f.m.position.x, f.m.position.z, p.y + 0.3) : p.y; f.m.visible = true; } }
+    if (Math.random() < dt * 30 * e && inside) emit(game, 'dust', p.x + (Math.random() - 0.5) * 8, p.y + 3.4, p.z + (Math.random() - 0.5) * 8, 4, { color: 0xd0c8b8, speed: 0.3, vy: -1, gravity: 0.5, drag: 0.4, life: 4, spread: 0.5 });
+  } else if (F.flick) { for (const [l, f0] of F.flick) l.flicker = f0; F.flick = null; }
+  for (const f of F.falls) {
+    if (!f.on || f.landed) continue;
+    f.vy -= 18 * dt; f.m.position.y += f.vy * dt; f.m.rotation.x += dt * 4; f.m.matrixAutoUpdate = true;
+    if (f.m.position.y <= f.floor + 0.05) { f.landed = true; f.m.position.y = f.floor + 0.04; f.m.rotation.set(Math.PI / 2, Math.random() * 3, 0);
+      const d = Math.hypot(f.m.position.x - p.x, f.m.position.z - p.z), v = Math.max(0, 1 - d / 15);
+      if (A.ctx && v > 0.02) { if (f.kind === 'porcelain') for (let i = 0; i < 5; i++) A.tone('sine', 2400 + Math.random() * 3000, 1800 + Math.random() * 1500, 0.06 * v, 0.001, 0.3, i * 0.03); else A.burst(A.brown, 'lowpass', 600, 1, 0.3 * v, 0.003, 0.15); }
+      if (f.kind === 'porcelain') emit(game, 'dust', f.m.position.x, f.m.position.y, f.m.position.z, 20, { color: 0xf0ece4, speed: 2, vy: 1, gravity: 9, life: 0.5, spread: 0.1 }); }
+  }
+  if (!T.on && !T.done) for (const f of F.falls) { f.on = false; f.m.visible = false; }
+
+  /* ---- the lake ---- */
+  const W = D.lake;
+  const flood = W && (W.on || W.spread > 0.05);
+  if (W && W.mesh.visible) { W.mesh.position.y += Math.sin(t * 1.3) * 0.03; W.mesh.rotation.y = Math.sin(t * 0.2) * 0.02; W.mesh.matrixAutoUpdate = true; }   // swell
+  for (const fo of F.flot) {
+    fo.m.visible = !!flood && W.spread > 3; if (!fo.m.visible) continue;
+    fo.a += fo.w * dt; const rx = (10.5 + W.spread) * fo.r, rz = (14 + W.spread) * fo.r;
+    fo.m.position.set(50 + Math.cos(fo.a) * rx, 0.04 + W.level + Math.sin(t * 1.6 + fo.a * 3) * 0.06, -33 + Math.sin(fo.a) * rz); fo.m.rotation.y += dt * fo.w * 4; fo.m.matrixAutoUpdate = true;
+  }
+  if (flood && W.spread > 4) {
+    if (F.puntT === undefined) F.puntT = 0; F.puntT += dt; F.punt.visible = true;
+    const u = Math.min(1, F.puntT / 120); F.punt.position.set(49 - u * 20, 0.08 + W.level + Math.sin(t * 1.4) * 0.05, -15 + u * 6); F.punt.rotation.y = u * 1.4 + Math.sin(t * 0.7) * 0.1; F.punt.rotation.z = Math.sin(t * 1.9) * 0.04;
+    F.punt.traverse(o => { o.matrixAutoUpdate = true; });
+    if (Math.random() < dt * 8 && Math.hypot(p.x - 50, p.z + 33) < 70) { const a = Math.random() * 6.3; emit(game, 'dust', 50 + Math.cos(a) * (10.5 + W.spread), W.level + 0.08, -33 + Math.sin(a) * (14 + W.spread), 3, { color: 0xd8dcd4, speed: 0.4, drag: 1, life: 2.5, spread: 0.6, flat: true }); }   // foam at the edge
+  } else if (F.punt.visible && !flood) { F.punt.visible = false; F.puntT = undefined; }
+
+  /* ---- the grass fire ---- */
+  const Gf = D.grass;
+  for (let i = 0; i < Gf.segs.length; i++) {
+    const s = Gf.segs[i], f = F.grassBack[i];
+    f.visible = Gf.on && s.alive; if (!f.visible) continue;
+    // the front rank twice the height, and a taller rank a metre behind it
+    const h = s.h * 2.2 * (0.8 + 0.25 * Math.sin(t * 6 + s.a * 7)), r = Math.max(0.5, Gf.r - 1.1);
+    f.position.set(-46 + Math.cos(s.a) * r, h * 0.6, 22 + Math.sin(s.a) * r); f.scale.set(h * 0.7, h * 1.5, h * 0.7); f.matrixAutoUpdate = true;
+    s.f.scale.multiplyScalar(1.6); s.f.position.y *= 1.6;
+  }
+  if (Gf.on) {
+    const alive = Gf.segs.filter(s => s.alive);
+    if (alive.length && Math.random() < dt * 40) { const s = alive[Math.floor(Math.random() * alive.length)], x = -46 + Math.cos(s.a) * Gf.r, z = 22 + Math.sin(s.a) * Gf.r;
+      emit(game, 'dust', x, 2.5, z, 3, { color: 0x4a3e34, speed: 0.8, vy: 3.5, drag: 0.15, gravity: -0.2, life: 8, spread: 1.5 });   // the smoke column
+      emit(game, 'glow', x, 1.2, z, 3, { color: 0xffa040, speed: 1.5, vy: 3, gravity: -0.4, drag: 0.4, life: 2.5, spread: 1 }); }
+    // ash drifting down over the house and grounds
+    if (Math.hypot(p.x + 46, p.z - 22) < 80 && Math.random() < dt * 12) emit(game, 'dust', p.x + (Math.random() - 0.5) * 16, p.y + 8, p.z + (Math.random() - 0.5) * 16, 2, { color: 0x6a6660, speed: 0.4, vy: -0.6, drag: 0.2, life: 9, spread: 2 });
+  }
+};
+})();
+</script>
+<script id="bm-49zl-fxmax3">
+/* ==========================================================================
+   BLACKTHORN MANOR — THE END OF THE WORLD AT FULL STRENGTH
+   - Four-minute warning: a mushroom cloud rising over the hills, the blast
+     wave you can see coming across the estate, every tree flattened by it,
+     a red-orange sky.
+   - Asteroid: a fireball that lights the whole sky, a shockwave ring racing
+     out from the horizon, then a black sky with burning debris coming down.
+   - Supervolcano: lightning flickering inside the ash cloud overhead, the ash
+     deepening on the ground, near-darkness at midday.
+   - Solar superstorm: aurora round the whole sky, sparks spitting off every
+     outdoor lamp and wire, bulbs bursting one after another.
+   - The great flood: rain twice as heavy, waves, lightning, furniture and
+     timber floating past you through the house.
+   - The big freeze: icicles growing all along the eaves, frost over every
+     pane of glass, your breath smoking, the wind howling.
+   - Meteor storm: many fireballs at once, bigger craters, trees catching
+     fire where they land.
+   - The sun goes out: a black disc in a ring of white fire, and a sudden
+     plunge into near-total dark.
+   - The haunted ending: the dead everywhere, doors slamming by themselves,
+     the lights stuttering, whispering, Eleanor's face at the windows.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const G = BM.G;
+const emit = (g, w, x, y, z, n, o) => BM.fxEmit && BM.fxEmit(g, w, x, y, z, n, o);
+const BLAST = { x: -150, z: -120 };   // where the bomb falls, and the asteroid: beyond the western hills
+
+const b0 = BM.buildFxMax, u0 = BM.updateFxMax;
+BM.buildFxMax = function (B, game) {
+  b0.apply(this, arguments);
+  const F = game.fxm, E = game.endw; if (!E) return;
+  const hide = o => { o.visible = false; o.traverse(c => { c.userData.dynamic = c.userData.noInstance = true; }); return o; };
+  const basic = (hex, add, op) => new THREE.MeshBasicMaterial({ color: hex, fog: false, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
+
+  /* the mushroom cloud: a column, a boiling cap, a skirt round the column */
+  { const g = F.mush = new THREE.Group(); g.position.set(BLAST.x, 0, BLAST.z);
+    F.mushMat = basic(0xff8a3a, false, 0.95);
+    const stem = new THREE.Mesh(G.cyl, F.mushMat); stem.scale.set(14, 60, 14); stem.position.y = 30; g.add(stem);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, c = new THREE.Mesh(G.lowSphere, F.mushMat); c.scale.set(34, 24, 34); c.position.set(Math.cos(a) * 18, 66 + (i % 2) * 6, Math.sin(a) * 18); g.add(c); }
+    const top = new THREE.Mesh(G.lowSphere, F.mushMat); top.scale.set(58, 30, 58); top.position.y = 72; g.add(top);
+    const skirt = new THREE.Mesh(G.ring, F.mushMat); skirt.scale.set(30, 30, 6); skirt.rotation.x = Math.PI / 2; skirt.position.y = 34; g.add(skirt);
+    game.scene.add(hide(g)); }
+  /* a ring of dust and air racing outwards across the ground */
+  F.wave = new THREE.Mesh(G.ring, basic(0xd8c8a8, false, 0.55)); F.wave.rotation.x = Math.PI / 2; game.scene.add(hide(F.wave));
+  /* aurora round the whole sky: a second sheet, facing the first */
+  if (game.sky && game.sky.aurora) { const a = game.sky.aurora, b = F.aurora2 = new THREE.Mesh(a.geometry, a.material); b.position.copy(a.position); b.rotation.y = 0; b.renderOrder = -1; b.frustumCulled = false; game.scene.add(hide(b)); }
+  /* the flood's flotsam inside the house: chairs, a table, crates, timber */
+  F.drift = [];
+  for (let i = 0; i < 8; i++) { const g = new THREE.Group();
+    if (i % 4 === 0) { const s = new THREE.Mesh(G.box, BM.M('darkWood')); s.scale.set(0.5, 0.06, 0.5); g.add(s); const bk = new THREE.Mesh(G.box, BM.M('darkWood')); bk.scale.set(0.5, 0.6, 0.05); bk.position.set(0, 0.3, -0.25); g.add(bk); }
+    else if (i % 4 === 1) { const c = new THREE.Mesh(G.box, BM.M('boards')); c.scale.set(0.7, 0.5, 0.6); g.add(c); }
+    else if (i % 4 === 2) { const l = new THREE.Mesh(G.post, BM.M('bark')); l.scale.set(0.25, 2.4, 0.25); l.rotation.z = Math.PI / 2; g.add(l); }
+    else { const tb = new THREE.Mesh(G.box, BM.M('wood')); tb.scale.set(1.2, 0.05, 0.8); g.add(tb); }
+    game.scene.add(hide(g)); F.drift.push({ g, a: Math.random() * 6.3, r: 3 + Math.random() * 7, w: (Math.random() - 0.5) * 0.2 }); }
+  /* icicles all along the eaves: one instanced mesh, grown as the freeze goes on */
+  { const pts = []; for (let x = -17.6; x <= 17.6; x += 0.45) for (const z of [12.45, -12.45]) pts.push([x, 8.1, z, 0.4 + ((x * 7.3) % 1 + 1) % 1 * 0.9]);
+    for (let z = -12; z <= 12; z += 0.45) for (const x of [18.45, -18.45]) pts.push([x, 8.1, z, 0.4 + ((z * 5.1) % 1 + 1) % 1 * 0.9]);
+    const im = F.icicles = new THREE.InstancedMesh(G.cone, new THREE.MeshPhongMaterial({ color: 0xe4f0f8, shininess: 120, transparent: true, opacity: 0.85 }), pts.length);
+    im.userData.pts = pts; im.frustumCulled = false; im.userData.dynamic = im.userData.noInstance = true; im.visible = false; game.scene.add(im); }
+  /* the eclipse: a black disc in a ring of white fire */
+  { const g = F.eclipse = new THREE.Group(); const d = new THREE.Mesh(G.sphere, basic(0x000000, false, 1)); d.scale.setScalar(14); g.add(d);
+    const ring = new THREE.Mesh(G.ring, basic(0xfff4d8, true, 0.9)); ring.scale.set(8.2, 8.2, 2.2); g.add(ring);
+    const halo = new THREE.Mesh(G.ring, basic(0xffe8c0, true, 0.35)); halo.scale.set(11, 11, 6); g.add(halo); F.eclipseRing = ring; F.eclipseHalo = halo;
+    game.scene.add(hide(g)); }
+  /* the meteors' trees on fire: a few blazes to set in crowns */
+  F.treeFires = [];
+  for (let i = 0; i < 6; i++) { const g = new THREE.Group(); for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(G.cone, F.orange); f.position.set(Math.cos(k * 1.3) * 1.2, 4 + (k % 3) * 1.1, Math.sin(k * 1.3) * 1.2); f.scale.set(1.0, 2.2, 1.0); const c = new THREE.Mesh(G.cone, F.yellow); c.scale.set(0.5, 0.6, 0.5); c.position.y = -0.15; f.add(c); g.add(f); } game.scene.add(hide(g)); F.treeFires.push({ g, t: 0, on: false }); }
+  /* Eleanor's face at a window */
+  { const g = F.face = new THREE.Group(); const m = basic(0xe6ecff, false, 0.55); const head = new THREE.Mesh(G.sphere, m); head.scale.set(0.24, 0.3, 0.24); head.position.y = 1.55; g.add(head); const body = new THREE.Mesh(G.cone, m); body.scale.set(0.55, 1.4, 0.55); body.position.y = 0.7; g.add(body); for (const e of [-1, 1]) { const eye = new THREE.Mesh(G.sphere, basic(0x10141c, false, 0.9)); eye.scale.setScalar(0.04); eye.position.set(e * 0.07, 1.58, 0.11); g.add(eye); } game.scene.add(hide(g)); }
+  /* more of the dead, walking */
+  if (E.ghosts) { const gm = E.ghostMat; for (const [x, y, z, r, w] of [[12, 0, 8, 2.4, 0.3], [-12, 0, 8, 2.6, -0.25], [-12, 4.2, -8, 2.2, 0.28], [12, 4.2, -8, 2.0, -0.3], [-12, 4.2, 8, 2.4, 0.22], [0, 4.2, -6, 3, 0.2], [0, -3.2, -5, 3, -0.25], [40, 0, 37, 5, 0.12], [-30, 0, 40, 6, 0.1], [-12, 0, -8, 2, 0.35]]) {
+    const g = new THREE.Group(); const body = new THREE.Mesh(G.cone, gm); body.scale.set(0.55, 1.5, 0.55); body.position.y = 0.75; g.add(body); const head = new THREE.Mesh(G.sphere, gm); head.scale.setScalar(0.24); head.position.y = 1.62; g.add(head);
+    g.position.set(x, y, z); g.visible = false; game.scene.add(g); E.ghosts.splice(E.ghosts.length - 1, 0, { g, cx: x, cz: z, y, r, w, a: Math.random() * 6 }); } }
+  /* more fireballs at once, and bigger craters */
+  if (E.balls) { const proto = E.balls[0].g; for (let i = 0; i < 5; i++) { const g = proto.clone(); g.visible = false; game.scene.add(g); E.balls.push({ g, on: false }); } }
+  if (E.craters) for (const c of E.craters) c.g.scale.set(1.8, 1.3, 1.8);
+};
+
+BM.updateFxMax = function (game, dt) {
+  u0.apply(this, arguments);
+  const F = game.fxm, E = game.endw; if (!F || !E || game.world === 'modern') return;
+  const key = E.key, t = E.t || 0, p = game.player, A = game.audio, cam = game.camera.position;
+  const on = k => key === k && !E.ended;
+
+  /* ---- the four-minute warning ---- */
+  if (key === 'warning' && t > 240) {
+    const u = Math.min(1, (t - 240) / 50);
+    F.mush.visible = true; F.mush.scale.set(0.3 + u * 0.9, 0.15 + u * 1.0, 0.3 + u * 0.9); F.mush.traverse(o => { o.matrixAutoUpdate = true; });
+    F.mushMat.color.setHex(t < 260 ? 0xffc070 : t < 290 ? 0xd06030 : 0x7a5a48);
+    blastWave(game, t - 244, 26);
+  } else if (key !== 'warning' && key !== 'asteroid') F.mush.visible = false;
+  /* ---- the asteroid ---- */
+  if (key === 'asteroid') {
+    if (t < 9) { E.rock.scale.setScalar(2.4); E.rock.matrixAutoUpdate = true; BM.fxFlash(game, Math.min(0.35, t / 25), 0xffd8a0); }   // its light filling the sky as it comes
+    if (t > 9 && t < 11) BM.fxFlash(game, 1, 0xffe0b0);
+    blastWave(game, t - 9, 190 / 59);   // (crossing the country to arrive about a minute later)
+    if (t > 75 && Math.random() < dt * 25) emit(game, 'glow', p.x + (Math.random() - 0.5) * 60, 40 + Math.random() * 20, p.z + (Math.random() - 0.5) * 60, 1, { color: 0xff7a2a, vy: -9, speed: 1, life: 5, gravity: 2 });   // burning debris coming down
+  }
+  if (key !== 'warning' && key !== 'asteroid') F.wave.visible = false;
+  /* ---- the supervolcano ---- */
+  if (on('volcano')) {
+    if (Math.random() < dt * 0.25) { const a = Math.random() * 6.3; BM.fxBolt && BM.fxBolt(game, cam.x + Math.cos(a) * 90, 70, cam.z + Math.sin(a) * 90); BM.fxFlash(game, 0.12, 0xc0b0ff); if (A.thunder) A.thunder(0.5 + Math.random(), 0.5); }   // dry lightning in the ash cloud
+    E.ash.position.y = 0.03 + Math.min(0.12, t / 2000);
+  }
+  /* ---- the solar superstorm ---- */
+  if (F.aurora2) { const a = game.sky.aurora; F.aurora2.visible = key === 'solar' && a.visible; if (key === 'solar') { a.visible = true; if (game.sky.auroraV !== undefined) game.sky.auroraV = 1; } }
+  if (on('solar')) {
+    if (t > 8 && Math.random() < dt * 6) { const ls = game.grid.lights.filter(l => l.zone !== 'mansion' && l.kind !== 'fire' && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 70); const l = ls[Math.floor(Math.random() * ls.length)];
+      if (l) { emit(game, 'glow', l.pos.x, l.pos.y, l.pos.z, 25, { color: Math.random() < 0.5 ? 0xa8c8ff : 0xffffff, speed: 5, gravity: 9, life: 0.9, spread: 0.2 }); if (A.ctx) { const d = Math.hypot(l.pos.x - p.x, l.pos.z - p.z); A.burst(A.white, 'highpass', 3000, 1, 0.12 * Math.max(0, 1 - d / 70), 0.001, 0.08); } } }
+    if (t > 9.5 && t < 13 && Math.random() < dt * 14) { const ls = game.grid.lights.filter(l => l.zone === 'mansion' && Math.hypot(l.pos.x - p.x, l.pos.y - p.y - 1.5, l.pos.z - p.z) < 18); const l = ls[Math.floor(Math.random() * ls.length)];
+      if (l) { emit(game, 'glow', l.pos.x, l.pos.y, l.pos.z, 30, { color: 0xffffff, speed: 3, gravity: 8, life: 0.7, spread: 0.1 }); A.bang && A.bang(0.25); } }   // the bulbs bursting
+  }
+  /* ---- the great flood ---- */
+  if (on('flood')) {
+    if (game.fx && game.fx.rain) { const u = game.fx.rain.material.uniforms; if (u && u.density) u.density.value = Math.max(u.density.value, 1) * 1.8; }
+    E.water.position.y = E.level + Math.sin(game.time * 1.1) * 0.08; E.water.rotation.y = Math.sin(game.time * 0.15) * 0.03;
+    if (Math.random() < dt * 0.12) { const a = Math.random() * 6.3; BM.fxBolt && BM.fxBolt(game, cam.x + Math.cos(a) * 80, E.level, cam.z + Math.sin(a) * 80); if (A.thunder) A.thunder(0.3, 0.9); }
+    for (const d of F.drift) { const show = E.level > -0.2 && Math.abs(E.level - p.y - 1) < 3; d.g.visible = show; if (!show) continue; d.a += d.w * dt; d.g.position.set(p.x + Math.cos(d.a) * d.r, E.level + 0.05 + Math.sin(game.time * 1.7 + d.r) * 0.06, p.z + Math.sin(d.a) * d.r); d.g.rotation.y += dt * d.w; d.g.traverse(o => { o.matrixAutoUpdate = true; }); }
+  } else F.drift.forEach(d => d.g.visible = false);
+  /* ---- the big freeze ---- */
+  const glass = BM.M('glass');
+  if (on('freeze')) {
+    const u = Math.min(1, t / 120), im = F.icicles, m4 = F._m4 || (F._m4 = new THREE.Matrix4()), q = new THREE.Quaternion();
+    im.visible = true;
+    im.userData.pts.forEach((pt, i) => { const len = pt[3] * u; m4.compose(new THREE.Vector3(pt[0], pt[1] - len / 2, pt[2]), q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI), new THREE.Vector3(0.09, Math.max(0.01, len), 0.09)); im.setMatrixAt(i, m4); });
+    im.instanceMatrix.needsUpdate = true;
+    if (F.glass0 === undefined) F.glass0 = { o: glass.opacity, c: glass.color.getHex() };
+    glass.opacity = F.glass0.o + (0.7 - F.glass0.o) * u; glass.color.setHex(0xe8f2f8);   // frost over every pane
+    const cold = (A.exposure === undefined ? 1 : A.exposure) > 0.4 || E.warmth < 0.7;
+    if (cold && Math.random() < dt * 0.6) { const f = game.forward(); emit(game, 'dust', cam.x + f.x * 0.4, cam.y - 0.1, cam.z + f.z * 0.4, 12, { color: 0xeef2f4, vx: f.x * 0.6, vz: f.z * 0.6, vy: 0.15, speed: 0.15, drag: 1.2, life: 1.4, spread: 0.06 }); }   // your breath
+    if (A.ctx && Math.random() < dt * 0.35 && A.whistle) A.whistle();   // the wind in the eaves
+    BM.windAmp.value = Math.max(BM.windAmp.value, 2.2);
+  } else { if (F.icicles.visible) F.icicles.visible = false; if (F.glass0 !== undefined) { glass.opacity = F.glass0.o; glass.color.setHex(F.glass0.c); F.glass0 = undefined; } }
+  /* ---- the meteor storm ---- */
+  if (on('meteors')) {
+    if (E.nextBall > 2.5) E.nextBall = 0.6 + Math.random() * 1.8;   // far more of them
+    if ((E.impacts || 0) !== F.impSeen) { F.impSeen = E.impacts || 0; const c = E.craters[(F.impSeen - 1 + E.craters.length) % E.craters.length], cx = c.g.position.x, cz = c.g.position.z;
+      emit(game, 'dust', cx, 1, cz, 160, { color: 0x5a4a3a, speed: 8, vy: 6, gravity: 9, life: 2.5, spread: 2 }); emit(game, 'glow', cx, 1, cz, 120, { color: 0xffa040, speed: 10, vy: 5, gravity: 9, life: 1.6, spread: 1.5 });
+      const tree = game.phys.walls.find(w => w.kind === 'tree' && Math.hypot((w.x0 + w.x1) / 2 - cx, (w.z0 + w.z1) / 2 - cz) < 9);
+      if (tree) { const tf = F.treeFires.find(f => !f.on) || F.treeFires[0]; tf.on = true; tf.t = 0; tf.g.position.set((tree.x0 + tree.x1) / 2, 0, (tree.z0 + tree.z1) / 2); tf.g.visible = true; } }
+  }
+  for (const tf of F.treeFires) { if (!tf.on) continue; tf.t += dt; const s = Math.max(0, 1 - tf.t / 60); tf.g.children.forEach((f, i) => { const k = s * (0.85 + 0.25 * Math.sin(game.time * 8 + i)); f.scale.set(k, 2.2 * k, k); f.matrixAutoUpdate = true; }); if (Math.random() < dt * 8 * s) emit(game, 'glow', tf.g.position.x, 6, tf.g.position.z, 2, { color: 0xffa040, vy: 2, speed: 1.2, life: 2, spread: 2 }); if (s <= 0 || key !== 'meteors') { tf.on = false; tf.g.visible = false; } }
+  /* ---- the sun goes out ---- */
+  if (on('sun')) {
+    const d = new THREE.Vector3(0.3, 0.8, 0.35).normalize();
+    F.eclipse.visible = t > 15; F.eclipse.position.copy(cam).addScaledVector(d, 200); F.eclipse.lookAt(cam);
+    const corona = t < 32 ? 0.3 : t < 260 ? 0.9 : 0.5; F.eclipseRing.material.opacity = corona * (0.85 + 0.15 * Math.sin(game.time * 3)); F.eclipseHalo.material.opacity = corona * 0.4;
+    F.eclipse.traverse(o => { o.matrixAutoUpdate = true; });
+  } else F.eclipse.visible = false;
+  /* ---- the haunted ending ---- */
+  if (on('haunted') && !E.freed) {
+    // doors slamming of their own accord
+    F.slamT = (F.slamT === undefined ? 4 : F.slamT) - dt;
+    if (F.slamT <= 0) { F.slamT = 4 + Math.random() * 6; const ds = (game.houseDoors ? game.houseDoors() : []).filter(d => !d.moving && Math.hypot(d.at - p.x, d.c - p.z) + Math.hypot(d.c - p.x, d.at - p.z) < 40 && !(game.inDoorway && game.inDoorway(d)));
+      const d = ds[Math.floor(Math.random() * ds.length)]; if (d) { const c0 = A.doorCreak, g0 = A.groan; A.doorCreak = A.groan = () => {}; try { game.toggleDoor(d); } finally { A.doorCreak = c0; A.groan = g0; } A.bang && A.bang(0.5); } }
+    // the lights stuttering
+    if (Math.random() < dt * 2) for (const l of game.grid.lights) if (l.zone === 'mansion' && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 14) l.flicker = Math.max(l.flicker || 0, 0.5);
+    // whispering, just behind you
+    if (A.ctx && Math.random() < dt * 0.4) for (let i = 0; i < 6; i++) A.burst(A.white, 'bandpass', 2400 + Math.random() * 2400, 6, 0.03, 0.02, 0.15 + Math.random() * 0.15, i * 0.17, (Math.random() - 0.5) * 2);
+    // her face at a window near you, for a moment
+    F.faceT = (F.faceT === undefined ? 6 : F.faceT) - dt;
+    if (F.faceT <= 0) { F.faceT = 9 + Math.random() * 8; const ws = (game.houseWindows ? game.houseWindows() : []).filter(w => Math.hypot(w.x - p.x, w.z - p.z) < 12 && Math.hypot(w.x - p.x, w.z - p.z) > 2.5);
+      const w = ws[Math.floor(Math.random() * ws.length)]; if (w) { F.face.position.set(w.x + w.nx * 0.5, w.sill - 0.9, w.z + w.nz * 0.5); F.face.rotation.y = Math.atan2(-w.nx, -w.nz); F.face.visible = true; F.faceShow = 1.6; F.face.traverse(o => { o.matrixAutoUpdate = true; }); } }
+  }
+  if (F.faceShow > 0) { F.faceShow -= dt; if (F.faceShow <= 0 || key !== 'haunted') F.face.visible = false; }
+};
+
+/* a ring of dust and air racing outwards from the blast, and the trees going flat as it passes */
+function blastWave(game, s, speed) {
+  const F = game.fxm, p = game.player; if (s < 0) { F.wave.visible = false; return; }
+  const r = s * speed, dp = Math.hypot(p.x - BLAST.x, p.z - BLAST.z);
+  F.wave.visible = r < dp + 60; F.wave.position.set(BLAST.x, 2, BLAST.z); F.wave.scale.set(r, r, 6 + r * 0.04); F.wave.matrixAutoUpdate = true;
+  F.wave.material.opacity = Math.max(0, 0.6 - Math.max(0, r - dp) / 100);
+  if (Math.abs(r - dp) < 30) BM.windAmp.value = Math.max(BM.windAmp.value, 8 * (1 - Math.abs(r - dp) / 30));   // everything bent flat
+  if (Math.abs(r - dp) < 12 && Math.random() < 0.6) emit(game, 'dust', p.x - 8 + Math.random() * 16, p.y + Math.random() * 3, p.z - 8 + Math.random() * 16, 6, { color: 0xa89878, vx: (p.x - BLAST.x) / dp * 25, vz: (p.z - BLAST.z) / dp * 25, speed: 3, life: 1.5, spread: 1 });
 }
 })();
 </script>
@@ -16190,6 +16743,7 @@ class Game {
     BM.buildDisasters(this.B, this);
     BM.buildDisasters2(this.B, this);
     BM.buildEndWorld(this.B, this);
+    BM.buildFxMax(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -16719,6 +17273,7 @@ class Game {
     this.fx.update(dt, ctx);
     BM.updateWild(this, dt, this.time);   // after the effects: weather and time of day add their light on top
     BM.updateEndWorld(this, dt);           // and the end of the world over that (49zi)
+    BM.updateFxMax(this, dt);              // and every disaster at full strength (49zj)
     BM.floodAfterFx(this, dt);            // and under the flood, murk
     BM.snowAfterFx(this);                 // and snow on the ground throws the light back
     BM.fireworksAfterFx(this);            // and a big burst colours the sky

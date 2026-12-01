@@ -317,6 +317,7 @@ class Game {
     BM.buildDisasters(this.B, this);
     BM.buildDisasters2(this.B, this);
     BM.buildEndWorld(this.B, this);
+    BM.buildFxMax(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -846,6 +847,7 @@ class Game {
     this.fx.update(dt, ctx);
     BM.updateWild(this, dt, this.time);   // after the effects: weather and time of day add their light on top
     BM.updateEndWorld(this, dt);           // and the end of the world over that (49zi)
+    BM.updateFxMax(this, dt);              // and every disaster at full strength (49zj)
     BM.floodAfterFx(this, dt);            // and under the flood, murk
     BM.snowAfterFx(this);                 // and snow on the ground throws the light back
     BM.fireworksAfterFx(this);            // and a big burst colours the sky

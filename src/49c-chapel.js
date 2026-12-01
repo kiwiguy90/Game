@@ -169,7 +169,7 @@ BM.buildChapel = function (B, game) {
   B.lightSwitch('sw-chapel', 'Chapel lights', [ix0 + 0.03, 1.4, CH.doorZ + 1.1], [1, 0], [corona.id, sanctuary.id]);
 
   /* ---- the door, and a way up to it ---- */
-  game.chapelDoor = B.hingedDoor({ id: 'chapel-door', axis: 'z', at: CH.doorZ, c: x0 + t / 2, w: 1.4, h: 2.55, hinge: 'low', swing: 1, outside: -1, mat: 'darkWood', panelMat: 'boards', dur: 1.8, sound: 'creak', label: 'the chapel door', wallT: t });
+  game.chapelDoor = B.hingedDoor({ id: 'chapel-door', axis: 'z', at: CH.doorZ, c: x0 + t / 2, w: 1.4, h: 2.55, hinge: 'low', swing: 1, outside: -1, style: 'ledged', mat: 'darkWood', dur: 1.8, sound: 'creak', label: 'the chapel door', wallT: t });
   B.box('stone', x0 - 0.5, 0.04, CH.doorZ, 1.0, 0.08, 1.8); // the step
   game.chapel = { glass, flames, corona, sanctuary, lit: 0 };
   B.room = 'grounds';

@@ -339,7 +339,7 @@ BM.buildFurnishings = function (B, game) {
   P.rect(BR.x0 - 0.3, BR.x1, BR.z0 - 0.3, BR.z1 + 0.3, BR.h + 0.2, BR.h, 'lodge-back-roof');
   B.boxE('plaster', BR.x0, BR.x1 - 0.2, BR.h, BR.h + 0.15, BR.z0, BR.z1);
   { const r = B.box('roof', (BR.x0 + BR.x1) / 2 - 0.1, BR.h + 0.45, (BR.z0 + BR.z1) / 2, 3.8, 0.16, 6.1); r.rotation.z = 0.22; r.updateMatrix(); }
-  game.lodgeBackDoor = B.hingedDoor({ id: 'lodge-back-door', axis: 'z', at: 83.05, c: -14, w: 0.9, h: 2.05, hinge: 'high', swing: -1, outside: 1, mat: 'shutter', panelMat: 'boards', dur: 1.2, sound: 'creak', label: 'the back room door', wallT: 0.4 });
+  game.lodgeBackDoor = B.hingedDoor({ id: 'lodge-back-door', axis: 'z', at: 83.05, c: -14, w: 0.9, h: 2.05, hinge: 'high', swing: -1, outside: 1, style: 'ledged', mat: 'ledgeBoards', dur: 1.2, sound: 'creak', label: 'the back room door', wallT: 0.4 });
   game.lodgeBackDoor.open = true; game.lodgeBackDoor.opened = true; game.lodgeBackDoor.t = 1; game.lodgeBackDoor.wall.enabled = false; game.lodgeBackDoor.angle(game.lodgeBackDoor.maxAngle);
   B.room = 'lodge back room';
   B.furniture('iron', -16.1, 85.7, 0, 1.85, 0.5, 0.85, 'camp bed');

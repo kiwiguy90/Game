@@ -46,8 +46,8 @@ BM.buildMansion = function (B, game) {
 
   /* ---- the front doors: two leaves that open inwards together on a long groan, and can be shut again ---- */
   // the kitchen door and the back door open onto the courtyard; the side door onto the east lawn
-  game.kitchenDoor = B.hingedDoor({ id: 'kitchen-door', axis: 'x', at: -7.5, c: -12, w: 1.2, h: 2.1, hinge: 'low', swing: 1, outside: -1, mat: 'shutter', panelMat: 'boards', dur: 1.4, sound: 'creak', label: 'the kitchen door', wallT: 0.4 });
-  game.yardDoor = B.hingedDoor({ id: 'yard-door', axis: 'x', at: -4.5, c: -12, w: 1.2, h: 2.1, hinge: 'high', swing: 1, outside: -1, mat: 'shutter', panelMat: 'boards', dur: 1.4, sound: 'creak', label: 'the back door', wallT: 0.4 });
+  game.kitchenDoor = B.hingedDoor({ id: 'kitchen-door', axis: 'x', at: -7.5, c: -12, w: 1.2, h: 2.1, hinge: 'low', swing: 1, outside: -1, style: 'glazed', mat: 'doorGreen', dur: 1.4, sound: 'creak', label: 'the kitchen door', wallT: 0.4 });
+  game.yardDoor = B.hingedDoor({ id: 'yard-door', axis: 'x', at: -4.5, c: -12, w: 1.2, h: 2.1, hinge: 'high', swing: 1, outside: -1, style: 'glazed', mat: 'doorGreen', dur: 1.4, sound: 'creak', label: 'the back door', wallT: 0.4 });
   game.sideDoor = B.hingedDoor({ id: 'back-door', axis: 'z', at: -5, c: 18, w: 1.2, h: 2.1, hinge: 'low', swing: -1, outside: 1, mat: 'darkWood', dur: 1.4, sound: 'creak', label: 'the side door', wallT: 0.4 });
   game.frontDoors = B.hingedDoor({ id: 'front-doors', axis: 'x', at: 0, c: 12.0, w: 2.4, h: 3.1, hinge: 'both', swing: -1, mat: 'darkWood', dur: 3.2, sound: 'groan', label: 'the front doors', wallT: 0.4, maxAngle: 1.7 });
   B.mesh(G.ring, 'brass', -0.3, 1.5, 12.26, 0.18, 0.18, 0.18); B.mesh(G.ring, 'brass', 0.3, 1.5, 12.26, 0.18, 0.18, 0.18); // the knockers
@@ -219,6 +219,18 @@ BM.buildMansion = function (B, game) {
   B.furniture('wood', -10, -8.0, 0, 2.6, 0.9, 1.2, 'kitchen table');
   B.furniture('metalDark', -13.5, -9.6, 0, 0.8, 0.95, 3.4, 'range');
   B.furniture('white', -9.7, -11.45, 0, 2.4, 0.9, 0.6, 'sink unit');   // under the window
+  { // a deep white Belfast sink with a dark well, a wooden draining board each side, and two brass taps off the wall
+    const sx = -9.7, sz = -11.45;
+    B.box('porcelain', sx, 0.93, sz - 0.04, 0.8, 0.06, 0.5);
+    B.box('metalDark', sx, 0.962, sz - 0.04, 0.66, 0.004, 0.36);
+    for (const e of [-1, 1]) { const d = B.box('wood', sx + e * 0.8, 0.915, sz - 0.02, 0.78, 0.03, 0.52); d.rotation.z = e * -0.03; d.updateMatrix();
+      for (let k = 0; k < 6; k++) B.box('darkWood', sx + e * (0.5 + k * 0.1), 0.932, sz - 0.02, 0.015, 0.006, 0.46); }
+    for (const e of [-1, 1]) {   // pillar taps standing on the back of the sink, hot and cold, with china caps
+      const tx = sx + e * 0.15, tz = -11.62;
+      B.mesh(G.post, 'brass', tx, 1.03, tz, 0.035, 0.14, 0.035);
+      { const sp = B.mesh(G.post, 'brass', tx, 1.08, tz + 0.05, 0.022, 0.1, 0.022); sp.rotation.x = Math.PI / 2 - 0.3; sp.updateMatrix(); }
+      B.mesh(G.cyl, 'porcelain', tx, 1.12, tz, 0.06, 0.03, 0.06); }
+  }
   B.furniture('wood', -6.45, -9.6, 0, 0.5, 2.0, 2.4, 'dresser');
   for (const dx of [-0.55, 0.55]) B.box('white', -10 + dx, 3.8, -8, 0.02, 0.36, 0.02);   // the tube hangs on two drop-rods
   B.fixture({ id: 'kitchen-tube', name: 'Kitchen tube', circuit: 'ground', kind: 'fluorescent', style: 'tube', pos: [-10, 3.58, -8], colour: 0xeaf4ff, target: 1.8, range: 10, flicker: 0.25 });

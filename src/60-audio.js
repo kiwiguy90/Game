@@ -7,6 +7,30 @@
 'use strict';
 const BM = window.BM;
 
+/* Every building on the estate, as a box you can be inside: [x0, x1, z0, z1, top, glass].
+   Inside one, the weather reaches you only through what is open (Synth.exposure_). */
+const SHELTERS = [
+  [-18.2, 18.2, -12.2, 12.45, 30, false],      // the house, its attic and the clock tower
+  [-17.6, -5.8, 79.8, 88.2, 4.5, false],       // the lodge and its back room
+  [34, 50, -6, 4, 8.5, false],                 // the coach house garage and the flat over it
+  [-58, -40, -4, 2, 5.5, false],               // the stables and the tack room
+  [-31.7, -27.3, -3.7, 1.7, 3.5, false],       // the garden shed
+  [46, 52, -22, -14, 4.8, false],              // the boathouse
+  [53, 61, 31, 37, 7.2, false],                // the chapel
+  [35, 47, 14, 25, 7.8, false],                // the mausoleum
+  [-50.6, -45.4, -46.6, -38.3, 0.5, false],    // the ice house, underground
+  [51.3, 53.9, 71.2, 77.6, 9.0, false],        // the folly tower, below its open top
+  [18.25, 24, 4.6, 11.6, 4.5, true],           // the conservatory
+  [-52, -38, -28, -20, 5.0, true],             // the big glasshouse
+  [12.2, 17.8, -29.8, -23.6, 4.0, true],       // the walled garden's glasshouse
+].map(([x0, x1, z0, z1, top, glass]) => ({ x0, x1, z0, z1, top, glass }));
+BM.SHELTERS = SHELTERS;
+BM.shelterAt = (x, y, z) => {
+  if (y < -1 && x > -18.2 && x < 18.2 && z > -17 && z < 12.2) return SHELTERS[0];   // the cellars, and the storm cellar stair under the yard
+  for (const S of SHELTERS) if (x > S.x0 && x < S.x1 && z > S.z0 && z < S.z1 && y < S.top && y > -1.5) return S;
+  return null;
+};
+
 /* What each kind of fitting sounds like when lit. */
 const HUM = {
   incandescent: { freq: 50, filter: 120, gain: 0.018, reach: 6 },
@@ -133,7 +157,8 @@ class Synth {
 
   thunder(delay, loudness) {
     if (!this.ctx) return;
-    const L = loudness || 0.6;
+    const ex = this.exposure === undefined ? 1 : this.exposure;
+    const L = (loudness || 0.6) * (0.18 + 0.82 * ex);   // shut in, the walls take the crack and leave a faint rumble
     const close = L > 0.85;
     if (close) this.burst(this.white, 'highpass', 1800, 0.5, 0.9, 0.003, 0.25, delay);
     this.burst(this.brown, 'lowpass', close ? 900 : 280 + L * 300, 0.6, 1.3 * L, 0.05, 2.5 + L * 2, delay);
@@ -330,8 +355,9 @@ class Synth {
     if (inHouse && A.creak <= 0) { A.creak = 7 + Math.random() * 14; this.creakBoard(0.5 + Math.random() * 0.5, side()); }
     if (inHouse && A.knock <= 0) { A.knock = 20 + Math.random() * 30; const pn = side(); for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) this.burst(this.brown, 'lowpass', 420, 1.2, 0.18, 0.003, 0.12, i * (0.3 + Math.random() * 0.25), pn); }
     if (cellar && A.drip <= 0) { A.drip = 1.2 + Math.random() * 3.5; this.drip(side()); }
-    if (attic && storm && A.whistle <= 0) { A.whistle = 8 + Math.random() * 10; this.whistle(); }
-    if (zone === 'exterior' && A.owl <= 0) { A.owl = 25 + Math.random() * 35; this.owl(side()); }
+    const ex = this.exposure === undefined ? 1 : this.exposure;
+    if (attic && storm && ex > 0.15 && A.whistle <= 0) { A.whistle = 8 + Math.random() * 10; this.whistle(); }
+    if (ex > 0.5 && A.owl <= 0) { A.owl = 25 + Math.random() * 35; this.owl(side()); }
   }
   creakBoard(v, pn) {
     if (!this.ctx) return;
@@ -480,6 +506,35 @@ class Synth {
     for (let i = 0; i < 3; i++) this.burst(this.white, 'bandpass', 2200 - i * 300, 5, 0.25 * g0, 0.001, 0.25, delay + dur + 0.1 + i * 0.09);
   }
 
+  /* How much of the outdoors reaches you: 1 out in the open; inside a building, only what comes in through an open
+     window, an open outside door, the garage doors or the storm doors, and less the further you are from it.
+     Shut everything and the rain and the wind are gone (glass houses excepted: rain drums on the panes). */
+  exposure_(p, zone) {
+    const game = this.game;
+    const near = (x, y, z, r) => { const dx = x - p.x, dy = (y - p.y) * 1.5, dz = z - p.z; return Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / r); };
+    if (game.world === 'modern') {
+      if (zone === 'exterior') return 1;
+      let e = 0; for (const d of (game.halcyon && game.halcyon.sliders) || []) if (d.t > 0.02) e = Math.max(e, d.t * near(d.axis === 'x' ? d.at : d.c, d.y0 + 1, d.axis === 'x' ? d.c : d.at, 9));
+      return e;
+    }
+    const here = BM.shelterAt(p.x, p.y, p.z);
+    if (!here) return 1;
+    let e = 0;
+    for (const w of game.openWindows || []) e = Math.max(e, 0.7 * near(w.x, w.y, w.z, 8));
+    for (const d of (game.B && game.B.doors) || []) {
+      if (!(d.t > 0.02)) continue;
+      if (d.leadsOut === undefined) {   // once: is there a building on one side of it and not the other?
+        const o = d.wt / 2 + 0.35, y = d.y0 + 1;
+        const a = d.axis === 'x' ? BM.shelterAt(d.at, y, d.c - o) : BM.shelterAt(d.c - o, y, d.at), b = d.axis === 'x' ? BM.shelterAt(d.at, y, d.c + o) : BM.shelterAt(d.c + o, y, d.at);
+        d.leadsOut = !a !== !b;
+      }
+      if (d.leadsOut) e = Math.max(e, Math.min(1, d.t * 1.6) * near(d.axis === 'x' ? d.at : d.c, d.y0 + 1, d.axis === 'x' ? d.c : d.at, 10));
+    }
+    for (const gd of game.garageDoors || []) if (gd.t > 0.02) e = Math.max(e, gd.t * near(gd.pivot.position.x, 1.2, gd.z, 12));
+    const sd = game.stormDoors; if (sd && sd.t > 0.02) e = Math.max(e, sd.t * near(-12, -1.6, -14.4, 9));
+    return Math.min(1, e);
+  }
+
   /* Positional loop levels from the player's position, every frame. */
   update(dt, ctx) {
     if (!this.ctx || !this.enabled) return;
@@ -487,14 +542,12 @@ class Synth {
     const near = (pos, r) => { const dx = pos.x - p.x, dy = (pos.y - p.y) * 1.5, dz = pos.z - p.z; const d = Math.sqrt(dx * dx + dy * dy + dz * dz); return Math.max(0, 1 - d / r); };
     const pan = (pos) => { const dx = pos.x - p.x, dz = pos.z - p.z; const rx = dx * Math.cos(yaw) - dz * Math.sin(yaw); return Math.max(-1, Math.min(1, rx / (Math.abs(rx) + Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw)) + 0.01))); };
     const zone = ctx.zone, storm = game.storm;
-    const out = zone === 'exterior' ? 1 : zone === 'house' ? 0.3 : 0;
-    // an open window lets the weather in
-    let winIn = 0;
-    for (const w of game.openWindows || []) winIn = Math.max(winIn, near({ x: w.x, y: w.y, z: w.z }, 9));
+    // the weather, through whatever is open between you and it (see exposure)
+    const out = this.exposure = this.exposure === undefined ? 1 : this.exposure + (this.exposure_(p, zone) - this.exposure) * Math.min(1, dt * 4);
     const wet = game.weather ? game.weather.rain * (1 - game.weather.clear) : 1;
-    this.set('rain', storm ? wet * 0.2 * out + (zone === 'house' && p.y > 7.5 ? 0.15 : 0) + winIn * 0.22 : 0);
+    this.set('rain', storm ? wet * 0.2 * out : 0);
     this.set('rainLow', storm ? wet * 0.25 * out : 0);
-    { const wk = BM.windK ? BM.windK(game) : 1; this.set('wind', (storm || wk > 1.3 ? 0.12 * out + 0.04 : 0.02) * Math.max(1, Math.min(2.4, wk * 0.8)) + (storm ? winIn * 0.1 : 0)); }
+    { const wk = BM.windK ? BM.windK(game) : 1; this.set('wind', (storm || wk > 1.3 ? 0.16 : 0.02) * out * Math.max(1, Math.min(2.4, wk * 0.8))); }
     this.ambience(dt, p, zone, storm);
     // every lit fitting hums: the nearest ones get the voices
     this.humTargets = this.pickHums(p);
@@ -557,20 +610,20 @@ class Synth {
     const fv = game.fountainFx && game.fountainFx.on ? near(fp, 22) * 0.22 : 0, pv = pf ? near(pf, 24) * 0.3 : 0;
     const pd = game.pond, cv = pd && pd.fallOn && pd.fallPos ? near(pd.fallPos, 20) * 0.24 * pd.fallLevel : 0;   // and the pond's waterfall
     const loud = Math.max(fv, pv, cv);
-    this.set('fountain', loud, pan(loud === cv && cv > 0 ? pd.fallPos : pv > fv ? pf : fp));
+    this.set('fountain', loud * out, pan(loud === cv && cv > 0 ? pd.fallPos : pv > fv ? pf : fp));
     // the lake: water slapping at the shore, the jetty and the boathouse, rising and falling
     const LK = BM.ESTATE_PLACES && BM.ESTATE_PLACES.LK;
     if (LK) {
       const dx = (p.x - LK.cx) / LK.rx, dz = (p.z - LK.cz) / LK.rz, e = Math.abs(Math.sqrt(dx * dx + dz * dz) - 1) * Math.min(LK.rx, LK.rz);
       const swell = 0.6 + 0.4 * Math.sin(game.time * 1.7) * Math.sin(game.time * 0.63 + 1.2);
-      this.set('lap', zone === 'exterior' ? Math.max(0, 1 - e / 10) * 0.16 * swell : 0, pan({ x: LK.cx, z: LK.cz }));
+      this.set('lap', Math.max(0, 1 - e / 10) * 0.16 * swell * out, pan({ x: LK.cx, z: LK.cz }));
       this.loops.lap.f.frequency.setTargetAtTime(380 + swell * 260, this.ctx.currentTime, 0.2);
     }
     // the glass house: inside, the rain drums on the panes overhead; outside, a hiss off the glass
     const GH = BM.ESTATE_PLACES && BM.ESTATE_PLACES.GH;
     if (GH) {
-      const inGlass = p.x > GH.x0 && p.x < GH.x1 && p.z > GH.z0 && p.z < GH.z1 && p.y < GH.ridge;
-      const gv = inGlass ? 0.2 : near({ x: (GH.x0 + GH.x1) / 2, y: p.y, z: (GH.z0 + GH.z1) / 2 }, 16) * 0.05;
+      const sh = BM.shelterAt(p.x, p.y, p.z), inGlass = (p.x > GH.x0 && p.x < GH.x1 && p.z > GH.z0 && p.z < GH.z1 && p.y < GH.ridge) || !!(sh && sh.glass);
+      const gv = inGlass ? 0.2 : near({ x: (GH.x0 + GH.x1) / 2, y: p.y, z: (GH.z0 + GH.z1) / 2 }, 16) * 0.05 * out;
       this.set('glassRain', storm ? gv : gv * 0.3, pan({ x: (GH.x0 + GH.x1) / 2, z: (GH.z0 + GH.z1) / 2 }));
       if (inGlass && storm && Math.random() < dt * 30) this.burst(this.white, 'bandpass', 2500 + Math.random() * 3000, 6, 0.05, 0.001, 0.03);
     }
@@ -585,11 +638,11 @@ class Synth {
     const songLevel = intro ? intro.radio * 7 : (game.outro && game.outro.car ? game.outro.radio * 7 : 0);
     this.set('song', songLevel, 0); this.songUpdate(songLevel);
     if (game.outro && game.outro.car) { this.set('engine', game.outro.engine || 0); this.loops.engine.src.frequency.setTargetAtTime(32 * (game.outro.rev || 1), this.ctx.currentTime, 0.2); }
-    if (zone === 'exterior' && game.crows && game.crows.length && Math.random() < dt * 0.06) {
+    if (out > 0.5 && game.crows && game.crows.length && Math.random() < dt * 0.06) {
       const c = game.crows[Math.floor(Math.random() * game.crows.length)], v = near(c, 60);
       if (v > 0) this.caw(pan(c), 0.4 + v);
     }
-    if (zone === 'exterior' && Math.random() < dt * 0.15 && game.ducks && game.ducks.length) {
+    if (out > 0.5 && Math.random() < dt * 0.15 && game.ducks && game.ducks.length) {
       const d = game.ducks[0].obj.position; if (near(d, 30) > 0) this.quack();
     }
   }

@@ -374,6 +374,8 @@ const MAT_DEFS = {
   slate: [0x9aa0aa, 'slate', 0.45, 30, { bump: 2.5 }],
   shutter: [0x8a8070, 'oldwood', 0.7, 4, { bump: 2 }],
   boards: [0x9a8c76, 'oldwood', 0.5, 4, { bump: 2 }],
+  doorGreen: [0x3b5e48, 'oldwood', 0.55, 14, { bump: 1.2 }],   // a back door in dark Brunswick green, the grain showing through old paint
+  ledgeBoards: [0x7d6a52, 'oldwood', 0.6, 4, { bump: 2.5, weather: true }],
   darkGlass: [0x0b0d10, null, 0, 120],
   candleGlow: [0x5a3410, null, 0, 0, { emissive: 0x6a3a10 }],
   dustSheet: [0xa8a49a, 'plaster', 0.9, 2],
@@ -762,6 +764,55 @@ class Builder {
       const sign = -hs; // the leaf runs from its hinge towards the door's centre
       const lx = axis === 'x' ? sign * leafW / 2 : 0, lz = axis === 'x' ? 0 : sign * leafW / 2;
       const sx = axis === 'x' ? leafW : thick, sz = axis === 'x' ? thick : leafW;
+      // parts of the leaf, placed by distance from the hinge (u), height (y) and offset through the leaf (f)
+      const part = (mat, u, y, f, a, hh, d) => this.box(mat, axis === 'x' ? sign * u : f, y, axis === 'x' ? f : sign * u, axis === 'x' ? a : d, hh, axis === 'x' ? d : a, 0, pivot);
+      const outS = o.outside || 1;
+      if (o.style === 'glazed') {
+        // a Victorian back door: stiles and rails, four raised and fielded panels below the lock rail, six panes of glass above
+        const m = o.mat || 'doorGreen', lockY = 1.0, bot = 0.24, top = 0.12, st = 0.11, mid = 0.1;
+        part(m, st / 2, h / 2, 0, st, h, thick); part(m, leafW - st / 2, h / 2, 0, st, h, thick);
+        part(m, leafW / 2, bot / 2, 0, leafW - 2 * st, bot, thick);
+        part(m, leafW / 2, lockY, 0, leafW - 2 * st, 0.17, thick);
+        part(m, leafW / 2, h - top / 2, 0, leafW - 2 * st, top, thick);
+        const pTop = lockY - 0.085, pH = pTop - bot, pW = (leafW - 2 * st - mid) / 2;
+        part(m, leafW / 2, bot + pH / 2, 0, mid, pH, thick);
+        for (const e of [-1, 1]) {
+          const u = leafW / 2 + e * (mid / 2 + pW / 2);
+          part(m, u, bot + pH / 2, 0, pW, pH, thick * 0.45);                                   // the panel, thinner than the frame
+          for (const face of [-1, 1]) { part(m, u, bot + pH / 2, face * thick * 0.27, pW - 0.07, pH - 0.07, 0.014);  // its raised field
+            for (const [yy, hh2, aa] of [[bot + 0.012, 0.024, pW], [pTop - 0.012, 0.024, pW]]) part('darkWood', u, yy, face * thick * 0.32, aa, hh2, 0.01); }   // a dark line where it meets the rails
+        }
+        const gB = lockY + 0.085, gH = h - top - gB, gW = leafW - 2 * st;
+        const gl = part('glass', leafW / 2, gB + gH / 2, 0, gW, gH, 0.008); gl.userData.glass = true;
+        part(m, leafW / 2, gB + gH / 2, 0, 0.028, gH, 0.04);
+        for (const k of [1, 2]) part(m, leafW / 2, gB + gH * k / 3, 0, gW, 0.028, 0.04);
+        for (const face of [-1, 1]) for (const [yy, aa, hh2] of [[gB + 0.01, gW, 0.02], [h - top - 0.01, gW, 0.02]]) part(m, leafW / 2, yy, face * 0.022, aa, hh2, 0.014);   // the putty beads
+        for (const y of [0.26, h / 2 + 0.1, h - 0.26]) part('brass', 0.004, y, 0, 0.012, 0.1, thick + 0.006);   // three butt hinges
+        part(m, leafW / 2, 0.075, outS * (thick / 2 + 0.025), leafW - 0.02, 0.05, 0.05);   // the weatherboard, throwing rain off the sill
+        part('black', leafW - 0.14, lockY, -outS * (thick / 2 + 0.018), 0.16, 0.11, 0.035);   // the rim lock, on the inside face
+        for (const face of [-1, 1]) { const f0 = face * (thick / 2 + (face === -outS ? 0.05 : 0.02));
+          const [kx, kz] = axis === 'x' ? [sign * (leafW - 0.09), f0] : [f0, sign * (leafW - 0.09)];
+          this.mesh(G.sphere, o.knobMat || 'brass', kx, lockY, kz, 0.055, 0.055, 0.055, 0, pivot);
+          if (face === outS) part('brass', leafW - 0.09, lockY - 0.09, face * (thick / 2 + 0.004), 0.03, 0.05, 0.006); }   // the keyhole escutcheon
+      } else if (o.style === 'ledged') {
+        // a ledged and braced plank door: tongued boards on the outside, ledges and a brace inside, black strap hinges and a thumb latch
+        const m = o.mat || 'ledgeBoards', n = Math.max(4, Math.round(leafW / 0.14)), bw = leafW / n, bt = thick * 0.6;
+        for (let i = 0; i < n; i++) part(m, bw * (i + 0.5), h / 2, outS * (thick / 2 - bt / 2), bw - 0.006, h - 0.01 * (i % 2), bt);
+        for (let i = 1; i < n; i++) part('darkWood', bw * i, h / 2, outS * (thick / 2 - bt / 2), 0.008, h - 0.02, bt + 0.004);   // the dark joints between boards
+        const ledges = [0.28, h / 2, h - 0.28], inF = -outS * (thick / 2 - (thick - bt) / 2);
+        for (const y of ledges) part(m, leafW / 2, y, inF, leafW - 0.05, 0.14, thick - bt);
+        for (const [ya, yb] of [[ledges[0], ledges[1]], [ledges[1], ledges[2]]]) {
+          const du = leafW - 0.2, dy = yb - ya - 0.14, len = Math.hypot(du, dy), ang = Math.atan2(dy, du);
+          const br = part(m, leafW / 2, (ya + yb) / 2, inF, len, 0.11, thick - bt);
+          if (axis === 'x') br.rotation.z = sign * -ang; else br.rotation.x = sign * ang;   // the brace climbs away from the hinge, as it should
+          br.updateMatrix();
+        }
+        for (const y of [ledges[0], ledges[2]]) { part('black', leafW * 0.32, y, outS * (thick / 2 + 0.005), leafW * 0.64, 0.045, 0.008);   // strap hinges along the ledges
+          this.mesh(G.cyl, 'black', axis === 'x' ? 0 : outS * (thick / 2 + 0.01), y, axis === 'x' ? outS * (thick / 2 + 0.01) : 0, 0.035, 0.12, 0.035, 0, pivot); }   // the hinge pins
+        part('black', leafW - 0.1, 1.05, outS * (thick / 2 + 0.008), 0.05, 0.3, 0.012);   // the latch: a back plate and a grip outside
+        part('black', leafW - 0.1, 1.05, outS * (thick / 2 + 0.04), 0.025, 0.2, 0.02);
+        part('black', leafW - 0.16, 1.12, -outS * (thick / 2 + 0.03), 0.22, 0.025, 0.02);   // the bar and its keeper inside
+      } else {
       this.box(o.mat || 'darkWood', lx, h / 2, lz, sx, h, sz, 0, pivot);
       // raised panels on both faces, a rail between, and a knob at the free edge
       for (const face of [-1, 1]) {
@@ -770,7 +821,8 @@ class Builder {
         const pw = leafW - 0.22;
         for (const [py, ph] of [[h * 0.3, h * 0.42], [h * 0.76, h * 0.26]]) this.box(o.panelMat || 'panel', px, py, pz, axis === 'x' ? pw : 0.02, ph, axis === 'x' ? 0.02 : pw, 0, pivot);
         const kx = axis === 'x' ? sign * (leafW - 0.12) : off * 1.6, kz = axis === 'x' ? off * 1.6 : sign * (leafW - 0.12);
-        this.mesh(G.sphere, o.knobMat || 'brass', kx, 1.0, kz, 0.06, 0, pivot);
+        this.mesh(G.sphere, o.knobMat || 'brass', kx, 1.0, kz, 0.06, 0.06, 0.06, 0, pivot);
+      }
       }
       pivot.traverse(m => { m.userData.dynamic = true; });
       leaves.push({ pivot, sign });
@@ -838,7 +890,7 @@ class Builder {
     lever.rotation.order = 'YXZ'; lever.rotation.y = ry;
     const dolly = this.mesh(G.cyl, 'brass', 0, 0, 0.02, 0.016, 0.04, 0.016, 0, lever);
     dolly.rotation.x = Math.PI / 2; dolly.updateMatrix();
-    this.mesh(G.sphere, 'brass', 0, 0, 0.04, 0.011, 0, lever);
+    this.mesh(G.sphere, 'brass', 0, 0, 0.04, 0.011, 0.011, 0.011, 0, lever);
     this.root.add(lever);
     lever.traverse(m => { m.userData.dynamic = true; });
     // an engraved strip above the switch says what it works

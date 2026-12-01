@@ -162,10 +162,11 @@ BM.updateSky = function (game, dt) {
   const S = game.sky; if (!S || game.world === 'modern') return;
   const W = game.weather, p = game.player, A = game.audio, t = game.time, cam = game.camera.position;
   const night = (game.grid.daylight || 0) < 0.3, clear = W ? W.clear : 0, outside = game.ctx && game.ctx.zone === 'exterior';
+  const ex = A && A.exposure !== undefined ? A.exposure : (outside ? 1 : 0.3);   // how much of the outdoors reaches you (60-audio.js)
   const spec = W_SPEC[game.night], wind = BM.windK(game);
   /* the wind: faster sway in the trees, gusts in the audio */
   S.windT = (S.windT || 0) + dt * (0.6 + wind * 0.8); if (BM.wind) BM.wind.value = S.windT;
-  if (A.ctx && A.loops && A.loops.wind && wind > 1.3) { S.gustT -= dt; if (S.gustT <= 0) { S.gustT = 2 + Math.random() * 4; A.burst(A.brown, 'bandpass', 180 + Math.random() * 200, 1.5, 0.06 * wind * (outside ? 1 : 0.35), 0.8, 2.5); } }
+  if (A.ctx && A.loops && A.loops.wind && wind > 1.3) { S.gustT -= dt; if (S.gustT <= 0) { S.gustT = 2 + Math.random() * 4; A.burst(A.brown, 'bandpass', 180 + Math.random() * 200, 1.5, 0.06 * wind * ex, 0.8, 2.5); } }
   /* hail: pellets round you, a rattle on the roofs */
   const hailing = spec && spec.hail && (!W || W.clear < 0.5);
   S.hailMesh.visible = !!hailing && outside;
@@ -178,7 +179,7 @@ BM.updateSky = function (game, dt) {
       v.set(h.x, h.y, h.z); sc.setScalar(0.025); m4.compose(v, q, sc); S.hailMesh.setMatrixAt(i, m4);
     });
     S.hailMesh.instanceMatrix.needsUpdate = true;
-    if (A.ctx) { S.hailT += dt * (outside ? 90 : 35); while (S.hailT > 1) { S.hailT -= 1; A.burst(A.white, 'highpass', 4000 + Math.random() * 4000, 2, (outside ? 0.025 : 0.012), 0.001, 0.02); } }
+    if (A.ctx && ex > 0.02) { S.hailT += dt * 90 * ex; while (S.hailT > 1) { S.hailT -= 1; A.burst(A.white, 'highpass', 4000 + Math.random() * 4000, 2, 0.025 * ex, 0.001, 0.02); } }
   }
   /* the northern lights: by themselves sometimes on a clear night; always when chosen */
   const auroraWant = (S.mode === 'aurora' || (game.night === 'clear' && night && Math.sin(t * 0.0035 - 2.2) > 0.85)) ? (night ? 1 : 0.15) : 0;
@@ -221,7 +222,7 @@ BM.updateSky = function (game, dt) {
   S.vaneG.rotation.y = S.vane;
   /* the wind chimes: a note now and then in a breeze, a jangle in a gale; none when it is still */
   if (A.ctx && wind > 0.4) {
-    const d = Math.hypot(p.x - S.chimes.pos.x, p.z - S.chimes.pos.z), v = Math.max(0, 1 - d / 26) * (outside ? 1 : 0.3);
+    const d = Math.hypot(p.x - S.chimes.pos.x, p.z - S.chimes.pos.z), v = Math.max(0, 1 - d / 26) * (A.exposure === undefined ? (outside ? 1 : 0.3) : A.exposure);   // through shut windows, nothing
     S.chimeT -= dt * wind;
     if (v > 0.01 && S.chimeT <= 0) { S.chimeT = 0.6 + Math.random() * (3 / wind); const notes = [1047, 1175, 1319, 1568, 1760]; const n = notes[Math.floor(Math.random() * notes.length)]; A.tone('sine', n, n, 0.04 * v, 0.002, 2.2); A.tone('sine', n * 2.76, n * 2.76, 0.012 * v, 0.002, 0.8); }
   }

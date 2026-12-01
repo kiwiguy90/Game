@@ -122,7 +122,7 @@ BM.buildGrounds = function (B, game) {
   B.wall('z', L.x1, L.z0, L.z1, { t: 0.4, mat: 'plaster', matOut: 'brick', outSign: 1, y1: L.h });
   B.boxE('stone', L.x0 + 0.2, L.x1 - 0.2, 0, 0.04, L.z0 + 0.2, L.z1 - 0.2);
   // the lodge door: a plain four-panel door, hinged on the left, opening into the room
-  game.lodgeDoor = B.hingedDoor({ id: 'lodge-door', axis: 'x', at: -10, c: 88, w: 1.2, h: 2.1, hinge: 'low', swing: -1, mat: 'shutter', panelMat: 'boards', dur: 1.4, sound: 'creak', label: 'the lodge door', wallT: 0.4 });
+  game.lodgeDoor = B.hingedDoor({ id: 'lodge-door', axis: 'x', at: -10, c: 88, w: 1.2, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.4, sound: 'creak', label: 'the lodge door', wallT: 0.4 });
   P.rect(L.x0 - 0.4, L.x1 + 0.4, L.z0 - 0.4, L.z1 + 0.4, L.h + 0.2, L.h, 'lodge-roof');
   B.boxE('plaster', L.x0, L.x1, L.h, L.h + 0.2, L.z0, L.z1);
   for (const s of [-1, 1]) {
@@ -194,11 +194,11 @@ BM.buildGrounds = function (B, game) {
     B.box('black', bx - 0.005, by, bz, 0.01, 0.5, 0.32);                           // its dark inside
     const door = new THREE.Group(); door.position.set(bx - 0.01, by, bz - 0.21); B.root.add(door);
     B.box('metalDark', -0.01, 0, 0.21, 0.02, 0.62, 0.42, 0, door);
-    B.mesh(G.sphere, 'brass', -0.03, -0.05, 0.36, 0.025, 0, door);
+    B.mesh(G.sphere, 'brass', -0.03, -0.05, 0.36, 0.025, 0.025, 0.025, 0, door);
     door.traverse(o => { o.userData.dynamic = true; });
     const mkLever = (dz, knob) => {
       const lever = new THREE.Group(); lever.position.set(bx - 0.03, by - 0.04, bz + dz); lever.rotation.order = 'YXZ'; B.root.add(lever);
-      B.mesh(G.post, 'iron', 0, 0.11, 0, 0.022, 0.22, 0.022, 0, lever); B.mesh(G.sphere, BM.M(knob), 0, 0.23, 0, 0.035, 0, lever);
+      B.mesh(G.post, 'iron', 0, 0.11, 0, 0.022, 0.22, 0.022, 0, lever); B.mesh(G.sphere, BM.M(knob), 0, 0.23, 0, 0.035, 0.035, 0.035, 0, lever);
       const hub = B.mesh(G.cyl, 'brass', 0, 0, 0, 0.06, 0.03, 0.06, 0, lever); hub.rotation.x = Math.PI / 2; hub.updateMatrix();
       lever.traverse(o => { o.userData.dynamic = true; }); return lever;
     };

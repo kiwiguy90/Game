@@ -86,7 +86,7 @@ BM.buildCoachHouse = function (B, game) {
     { at: G1, w: GW, type: 'door', head: GH, id: 'garage-door', casing: 'iron' }, { at: G2, w: GW, type: 'door', head: GH, id: 'garage-door-2', casing: 'iron' }]);
   B.wall('x', z0, x0, xm, { t: 0.3, mat: 'brick', y1: CH.up }, [win(39.8, 'w-garage-back', { sill: 1.2, head: 2.3 })]);
   B.wall('z', x0, z0, z1, { t: 0.3, mat: 'brick', y1: CH.up }, [{ at: -3.0, w: 1.0, type: 'door', head: 2.1, id: 'garage-side-door' }]);
-  game.garageSideDoor = B.hingedDoor({ id: 'garage-side-door', axis: 'z', at: -3.0, c: x0, w: 1.0, h: 2.1, hinge: 'low', swing: 1, outside: -1, mat: 'shutter', panelMat: 'boards', dur: 1.3, sound: 'creak', label: 'the garage side door', wallT: 0.3 });
+  game.garageSideDoor = B.hingedDoor({ id: 'garage-side-door', axis: 'z', at: -3.0, c: x0, w: 1.0, h: 2.1, hinge: 'low', swing: 1, outside: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.3, sound: 'creak', label: 'the garage side door', wallT: 0.3 });
   B.boxE('concrete', x0 - 1.2, x0 - 0.15, 0, 0.05, -3.8, -2.2);                                         // the step outside it
   B.wall('z', xm, z0 + 0.15, z1 - 0.15, { t: 0.2, mat: 'brick', y1: CH.g }, [{ at: -4, w: 0.9, type: 'door', head: 2.1, id: 'garage-annexe' }]);
   B.boxE('concrete', x0 + 0.15, xm - 0.1, 0, 0.04, z0 + 0.15, z1 - 0.15);
@@ -166,7 +166,7 @@ BM.buildCoachHouse = function (B, game) {
   B.boxE('floor', xm + 0.1, x1 - 0.15, 0, 0.04, z0 + 0.15, z1 - 0.15);
   B.boxE('plaster', xm + 0.1, x1 - 0.15, CH.g - 0.02, CH.g, z0 + 0.15, -2.0);
   B.boxE('plaster', 45.3, x1 - 0.15, CH.g - 0.02, CH.g, -2.0, z1 - 0.15);
-  game.annexeDoor = B.hingedDoor({ id: 'annexe-door', axis: 'x', at: 46.8, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, mat: 'shutter', panelMat: 'boards', dur: 1.3, sound: 'creak', label: 'the annexe door', wallT: 0.3 });
+  game.annexeDoor = B.hingedDoor({ id: 'annexe-door', axis: 'x', at: 46.8, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.3, sound: 'creak', label: 'the annexe door', wallT: 0.3 });
   // the stair: a straight flight up beside the garage wall, from the front door end
   const SX0 = 44.12, SX1 = 45.22, SZ0 = -2.0, SZ1 = 3.0;
   P.ramp(SX0, SX1, SZ0, SZ1, 'z', CH.up, 0, 0, 'annexe stair');

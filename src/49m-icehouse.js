@@ -36,7 +36,7 @@ BM.buildIcehouse = function (B, game) {
   B.wall('x', face, cx - 1.6, cx + 1.6, { t: 0.4, mat: 'brick', y1: 2.6 }, [{ at: cx, w: 1.0, type: 'door', head: 2.0, id: 'icehouse-door', casing: 'gothicTrim' }]);
   B.mesh(G.wedge, 'brick', cx, 2.6, face, 0.4, 0.7, 3.2, Math.PI / 2);
   B.boxE('gothicTrim', cx - 1.7, cx + 1.7, 2.55, 2.65, face - 0.25, face + 0.25);
-  game.icehouseDoor = B.hingedDoor({ id: 'icehouse-door', axis: 'x', at: cx, c: face, w: 1.0, h: 2.0, hinge: 'low', swing: -1, mat: 'boards', panelMat: 'boards', dur: 2.0, sound: 'creak', label: 'the ice house door', wallT: 0.4 });
+  game.icehouseDoor = B.hingedDoor({ id: 'icehouse-door', axis: 'x', at: cx, c: face, w: 1.0, h: 2.0, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 2.0, sound: 'creak', label: 'the ice house door', wallT: 0.4 });
   // the passage: down a slope of worn brick under a vaulted roof
   const PZ0 = cz + r - 0.3, PZ1 = face - 0.2;
   P.ramp(cx - 0.5, cx + 0.5, PZ0, PZ1, 'z', FY, 0, FY - 0.3, 'ice house passage');

@@ -89,10 +89,10 @@ BM.buildHalcyonAmenities = function (B, game) {
   P.addWall(37.75, 38.25, -10.65, -9.35, 0, 0.5, { kind: 'furniture', tag: 'bench' });
   B.box('hChrome', 31.5, 0.3, -8, 0.12, 0.06, 2.2); B.box('hBlackSteel', 31.5, 0.38, -8.4, 0.3, 0.06, 0.35);
   { const fan = B.mesh(G.cyl, 'hBlackSteel', 31.5, 0.45, -9.0, 0.56, 0.26, 0.56); fan.rotation.z = Math.PI / 2; fan.updateMatrix(); }
-  B.box('hBlackSteel', 31.5, 0.15, -6.95, 0.5, 0.06, 0.08); B.box('hBlackSteel', 31.5, 0.75, -8.95, 0.15, 0.45, 0.04); B.box('hBlackGlass', 31.5, 1.0, -8.92, 0.22, 0.16, 0.03);
+  B.box('hBlackSteel', 31.5, 0.03, -6.95, 0.5, 0.06, 0.08); B.box('hBlackSteel', 31.5, 0.75, -8.95, 0.15, 0.45, 0.04); B.box('hBlackGlass', 31.5, 1.0, -8.92, 0.22, 0.16, 0.03);
   P.addWall(31.2, 31.8, -9.3, -6.9, 0, 0.6, { kind: 'furniture', tag: 'rower' });
   const tv = canvasMat(256, 144, (g) => { const gr = g.createLinearGradient(0, 0, 256, 144); gr.addColorStop(0, '#0a1a2a'); gr.addColorStop(1, '#16324a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 144); g.fillStyle = '#5ad0ff'; g.font = 'bold 20px sans-serif'; g.fillText('HIIT · 32:00', 20, 40); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('Heart rate 128', 20, 70); g.fillText('Calories 412', 20, 92); g.fillStyle = '#ff5a8a'; g.fillRect(20, 110, 150, 8); });
-  B.mesh(G.plane, tv, W.x0 + 0.06, 1.8, -10, 2.2, 1.24, 1, Math.PI / 2);
+  B.box('hBlackSteel', W.x0 + 0.03, 1.8, -10, 0.04, 1.3, 2.26); B.mesh(G.plane, tv, W.x0 + 0.052, 1.8, -10, 2.2, 1.24, 1, Math.PI / 2);
   const gymL = roomLights('gym', 'ground', W.x0, W.x1, W.z0, W.split, W.h, 3.4);
   keypad('gym', gymL, [30, 1.3, W.split - 0.12], [0, -1]);
   // the spa
@@ -128,7 +128,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   led({ id: 'plunge-light', name: 'Cold plunge', room: 'spa', pos: [37, 0.5, W.z1 - 1.4], colour: 0x4ab8ff, target: 0.7, range: 3, corona: 0 });
   B.interactable({ id: 'plunge', label: 'Cold plunge: 6°C', pos: [37, 0.95, W.z1 - 2.25], n: [0, -1], act: g => BM.halcyonSay(g, 'The cold plunge is at six degrees. Two minutes, after the sauna.', 3) });
   // a rain shower and two loungers by the glass
-  B.boxE(M.steel, 39.4, 40.6, 2.55, 2.6, W.z1 - 1.8, W.z1 - 0.6); B.boxE(new THREE.MeshPhongMaterial({ color: 0x3a3a3c, shininess: 20 }), 39.2, 40.8, 0.02, 0.04, W.z1 - 2, W.z1 - 0.4);
+  B.boxE(M.steel, 39.4, 40.6, 2.55, 2.6, W.z1 - 1.8, W.z1 - 0.6); B.boxE(M.steel, 39.97, 40.03, 2.6, W.h, W.z1 - 1.23, W.z1 - 1.17);   // the head, on its pipe from the ceiling B.boxE(new THREE.MeshPhongMaterial({ color: 0x3a3a3c, shininess: 20 }), 39.2, 40.8, 0.02, 0.04, W.z1 - 2, W.z1 - 0.4);
   for (const x of [42, 43.2]) K_.lounger(B, x, -0.5, 0.03, Math.PI, { mat: 'hFabricSand' });
   const spaL = roomLights('spa', 'ground', W.x0, W.x1, W.split, W.z1, W.h, 3.4);
   keypad('spa', spaL, [36, 1.3, W.split + 0.12], [0, 1]);
@@ -207,7 +207,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   K_.plant(B, 25.2, -17.0, F1, 'fig', 1.8, { pot: 'hTravertine' });
   // the rain shower: a glass box, a big square head
   B.solid(M.glass, 23.6, 26, F1, ROOF_(), -4.2, -4.17, { kind: 'wall', tag: 'shower glass' });
-  B.boxE(M.steel, 24.3, 25.3, ROOF_() - 0.4, ROOF_() - 0.36, -3.5, -2.5);
+  B.boxE(M.steel, 24.3, 25.3, ROOF_() - 0.4, ROOF_() - 0.36, -3.5, -2.5); B.boxE(M.steel, 24.77, 24.83, ROOF_() - 0.36, ROOF_(), -3.03, -2.97);
   B.boxE(new THREE.MeshPhongMaterial({ color: 0x3a3a3c, shininess: 30 }), 23.6, 26, F1, F1 + 0.02, -4.2, -2);
   // the double vanity on the new wall
   // the double vanity: floating rift oak, a marble top, two basins and wall taps, two backlit mirrors, light in the shadow gap under it

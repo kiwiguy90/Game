@@ -201,15 +201,16 @@ BM.buildHalcyonRooms = function (B, game) {
   K.credenza(B, 7.65, -13, F1, 2.4, -Math.PI / 2, { mat: 'hSmokedOak' }); K.art(B, 7.89, F1 + 1.8, -13, 1.8, 1.1, -Math.PI / 2, 2);
   K.floorLamp(B, -2.6, -9.6, F1);
   led({ id: 'landing-lamp', name: 'Floor lamp', room: 'landing', pos: [-2.6, F1 + 1.5, -9.6], colour: 0xffc890, target: 0.45, range: 4, corona: 0.3, glow: [-2.6, F1 + 1.6, -9.6, 0.43, 0.35, 0.43], glowGeo: 'cyl' });
-  K.plant(B, 6.8, -16.9, F1, 'olive', 2.2);
+  K.plant(B, 6.3, -16.9, F1, 'olive', 2.2);
   B.levelName = 'ground'; B.room = 'house';
 
   /* ================= THE POOL TERRACE: LOUNGERS IN PAIRS, UMBRELLAS ================= */
   B.zone = 'exterior'; B.room = 'grounds';
   for (const s of [-1, 1]) {
-    for (const x of [19, 19.8, 23, 23.8]) K.lounger(B, s * x, -29.5, 0.02, Math.PI);
-    for (const x of [21.4]) { B.mesh(G.cyl, 'hTravertine', s * x, 0.06, -28.2, 0.5, 0.12, 0.5); B.mesh(G.post, 'hBlackSteel', s * x, 1.3, -28.2, 0.05, 2.5, 0.05); B.box('hFabricSand', s * x, 2.5, -28.2, 3, 0.05, 3); B.box('hFabricSand', s * x, 2.45, -28.2, 3.02, 0.12, 3.02); }
-    K.sideTable(B, s * 19.4, -27.8, 0.02); K.sideTable(B, s * 23.4, -27.8, 0.02);
+    const xs = s < 0 ? [19, 19.8, 23, 23.8] : [24.8, 25.6, 28.4, 29.2], ux = s < 0 ? 21.4 : 27.0;   // (the hot tub is east, at x 20–24)
+    for (const x of xs) K.lounger(B, s * Math.abs(x), -29.5, 0.02, Math.PI);
+    for (const x of [ux]) { B.mesh(G.cyl, 'hTravertine', s * x, 0.06, -28.2, 0.5, 0.12, 0.5); B.mesh(G.post, 'hBlackSteel', s * x, 1.3, -28.2, 0.05, 2.5, 0.05); B.box('hFabricSand', s * x, 2.5, -28.2, 3, 0.05, 3); B.box('hFabricSand', s * x, 2.45, -28.2, 3.02, 0.12, 3.02); }
+    K.sideTable(B, s * (s < 0 ? 19.4 : 25.2), -27.8, 0.02); K.sideTable(B, s * (s < 0 ? 23.4 : 28.8), -27.8, 0.02);
   }
   B.zone = 'mansion';
 };

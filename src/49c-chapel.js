@@ -114,7 +114,7 @@ BM.buildChapel = function (B, game) {
     const zc2 = (za + zb) / 2, len = zb - za;
     B.box('darkWood', px, 0.45, zc2, 0.42, 0.06, len);                               // the seat
     B.box('darkWood', px + 0.22, 0.75, zc2, 0.05, 0.62, len);                         // the back
-    B.box('darkWood', px - 0.35, 0.95, zc2, 0.04, 0.12, len);                         // the book ledge of the pew in front
+    B.box('darkWood', px + 0.27, 0.95, zc2, 0.05, 0.03, len); B.box('darkWood', px + 0.3, 0.98, zc2, 0.02, 0.06, len);   // the book ledge on its back, for the row behind
     for (const ez of [za + 0.03, zb - 0.03]) { B.box('darkWood', px, 0.5, ez, 0.55, 1.0, 0.06); B.mesh(G.sphere, 'darkWood', px + 0.15, 1.02, ez, 0.12, 0.08, 0.08); }
     B.box('fabricRed', px - 0.25, 0.08, zc2, 0.2, 0.08, len * 0.85);                   // the kneeler
     P.addWall(px - 0.28, px + 0.28, za, zb, 0, 1.0, { kind: 'furniture', tag: 'pew' });

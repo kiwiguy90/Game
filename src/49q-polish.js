@@ -135,7 +135,7 @@ BM.buildPolish = function (B, game) {
   // stacked clay pots and seed trays under the bench, a coil of hose, sacks
   for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'rust', -31.55, 0.08 + i * 0.07, -1.9, 0.28 - i * 0.01, 0.16, 0.28 - i * 0.01);
   for (let i = 0; i < 4; i++) B.box('wood', -31.5, 0.04 + i * 0.07, -0.6, 0.45, 0.06, 0.32);
-  { const h = B.mesh(G.ring, 'garageGreen', -27.32, 1.3, 0.7, 0.55, 0.55, 0.55); h.rotation.y = Math.PI / 2; h.updateMatrix(); }
+  { const h = B.mesh(G.ring, 'garageGreen', -27.1, 1.3, 0.7, 0.55, 0.55, 0.55); h.rotation.y = Math.PI / 2; h.updateMatrix(); B.box('iron', -27.03, 1.55, 0.7, 0.08, 0.03, 0.03); }   // a hose coiled on a hook
   for (const [x, z] of [[-31.5, 1.4], [-31.0, 1.5]]) B.mesh(G.lowSphere, 'linen', x, 0.28, z, 0.48, 0.56, 0.4);
   P.addWall(-31.8, -30.7, 1.1, 1.8, 0, 0.6, { kind: 'furniture', tag: 'sacks' });
 

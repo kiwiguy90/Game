@@ -74,7 +74,7 @@ BM.buildIslandFolly = function (B, game) {
     B.interactable({ id: 'row-to-jetty', kind: 'ladder', label: 'Row back to the jetty', pos: [cx - r - 0.1, 0.5, cz + 0.5], n: [1, 0], approachDist: 0.95,
       links: [jettyEnd], act: g => { g.climb(jettyEnd, Math.PI / 2, { dur: 3.2, sound: 'oars' }); g.ui.say('You push off in the punt and pole back across to the jetty lanterns.', 4); } });
     // a weeping willow over the water
-    const WX = cx - 1.2, WZ = cz + 2.3;
+    const WX = cx - 1.9, WZ = cz + 3.9;   // (clear of the summerhouse columns)
     B.mesh(G.cyl, 'bark', WX, 1.4, WZ, 0.4, 2.8, 0.4);
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2;
       B.mesh(G.cone, 'leaves', WX + Math.sin(a) * 1.25, 1.75, WZ + Math.cos(a) * 1.25, 0.75, 2.6, 0.75); }

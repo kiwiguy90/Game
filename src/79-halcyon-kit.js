@@ -240,6 +240,7 @@ K.barStool = (B, x, z, y0, ry, o) => {
   f.mesh(G.cyl, 'hBlackSteel', 0, 0.01, 0, 0.42, 0.02, 0.42); f.mesh(G.cyl, 'hBlackSteel', 0, h / 2, 0, 0.05, h - 0.02, 0.05);
   f.mesh(G.ring, 'hBrass', 0, h * 0.4, 0, 0.36, 0.36, 0.36, -Math.PI / 2);
   f.mesh(G.cyl, m, 0, h, 0, 0.42, 0.07, 0.42); f.box(m, 0, h + 0.19, -0.17, 0.36, 0.24, 0.05, -0.12);
+  f.box('hBlackSteel', 0, h + 0.07, -0.16, 0.03, 0.12, 0.02, -0.12);   // the post that holds the back
 };
 /* Tables: a top and its legs (four, a slab pair, or a pedestal) */
 K.table = (B, x, z, y0, w, d, ry, o) => {
@@ -277,12 +278,13 @@ K.rug = (B, x, z, y, w, d, ry, o) => { o = o || {}; const f = frame(B, x, z, y, 
 K.plant = (B, x, z, y0, kind, h, o) => {
   o = o || {}; h = h || 2.2; const pot = o.pot || 'hCeramicDark', rnd = BM.mulberry32(Math.floor(x * 13 + z * 7));
   B.mesh(G.cyl, pot, x, y0 + 0.3, z, 0.62, 0.6, 0.62); B.mesh(G.cyl, 'hSoil', x, y0 + 0.59, z, 0.55, 0.02, 0.55);
+  const twig = (ax, ay, az, bx, by, bz, t) => { const l = Math.hypot(bx - ax, by - ay, bz - az); const m = B.mesh(G.post, 'hBark', (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, t, l, t); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(bx - ax, by - ay, bz - az).normalize()); m.updateMatrix(); };
   if (kind === 'olive') {
     for (let i = 0; i < 3; i++) { const m = B.mesh(G.post, 'hBark', x + (i - 1) * 0.06, y0 + 0.6 + h * 0.25, z, 0.07, h * 0.5, 0.07); m.rotation.set((i - 1) * 0.15, 0, (i - 1) * 0.2); m.updateMatrix(); }
-    for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, r = 0.2 + rnd() * 0.55; B.mesh(G.sphere, 'hOliveLeaf', x + Math.cos(a) * r, y0 + 0.6 + h * 0.55 + rnd() * h * 0.35, z + Math.sin(a) * r, 0.35 + rnd() * 0.25, 0.22 + rnd() * 0.12, 0.35 + rnd() * 0.25); }
+    for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, r = 0.2 + rnd() * 0.55, lx = x + Math.cos(a) * r, ly = y0 + 0.6 + h * 0.55 + rnd() * h * 0.35, lz = z + Math.sin(a) * r; B.mesh(G.sphere, 'hOliveLeaf', lx, ly, lz, 0.35 + rnd() * 0.25, 0.22 + rnd() * 0.12, 0.35 + rnd() * 0.25); twig(x, y0 + 0.6 + h * 0.45, z, lx, ly, lz, 0.025); }
   } else if (kind === 'fig') {
     B.mesh(G.post, 'hBark', x, y0 + 0.6 + h * 0.3, z, 0.05, h * 0.6, 0.05);
-    for (let i = 0; i < 18; i++) { const a = i * 2.4, yy = y0 + 0.9 + (i / 18) * h * 0.8, r = 0.15 + rnd() * 0.25; const m = B.mesh(G.sphere, 'hFigLeaf', x + Math.cos(a) * r, yy, z + Math.sin(a) * r, 0.34, 0.04, 0.26); m.rotation.set(0.4 + rnd() * 0.4, -a, 0, 'YXZ'); m.updateMatrix(); }
+    for (let i = 0; i < 18; i++) { const a = i * 2.4, yy = y0 + 0.9 + (i / 18) * h * 0.8, r = 0.15 + rnd() * 0.25, lx = x + Math.cos(a) * r, lz = z + Math.sin(a) * r; const m = B.mesh(G.sphere, 'hFigLeaf', lx, yy, lz, 0.34, 0.04, 0.26); m.rotation.set(0.4 + rnd() * 0.4, -a, 0, 'YXZ'); m.updateMatrix(); twig(x, yy - 0.12, z, x + Math.cos(a) * (r - 0.12), yy, z + Math.sin(a) * (r - 0.12), 0.012); }
   } else {
     for (let i = 0; i < 14; i++) { const m = B.mesh(G.cone, 'longGrass', x + (rnd() - 0.5) * 0.3, y0 + 0.6 + h * 0.3, z + (rnd() - 0.5) * 0.3, 0.04, h * 0.6, 0.04); m.rotation.set((rnd() - 0.5) * 0.6, 0, (rnd() - 0.5) * 0.6); m.updateMatrix(); }
   }
@@ -406,7 +408,7 @@ K.clothes = (B, axis, c, a0, a1, y, n, o) => {
   if (axis === 'x') B.box('hBrass', (a0 + a1) / 2, y, c, a1 - a0, 0.02, 0.02); else B.box('hBrass', c, y, (a0 + a1) / 2, 0.02, 0.02, a1 - a0);
   for (let a = a0 + 0.05; a < a1 - 0.03; a += 0.05 + rnd() * 0.04) {
     const L = (o.long ? 1.2 : 0.7) + rnd() * 0.25, m = cols[Math.floor(rnd() * cols.length)];
-    if (axis === 'x') B.box(m, a, y - 0.04 - L / 2, c, 0.025, L, 0.48); else B.box(m, c, y - 0.04 - L / 2, a, 0.48, L, 0.025);
+    if (axis === 'x') { B.box(m, a, y - 0.03 - L / 2, c, 0.025, L, 0.48); B.box('hChrome', a, y - 0.02, c, 0.006, 0.04, 0.006); } else { B.box(m, c, y - 0.03 - L / 2, a, 0.48, L, 0.025); B.box('hChrome', c, y - 0.02, a, 0.006, 0.04, 0.006); }
   }
 };
 /* A floating stone vanity with its shadow gap lit, two basins, wall taps, two backlit mirrors */
@@ -436,7 +438,7 @@ K.poolTable = (B, x, z, y0, ry) => {
   const balls = [0xffffff, 0xf0c020, 0x2040c0, 0xd02020, 0x6020a0, 0xff7010, 0x208030, 0x801010, 0x101010, 0xf0c020, 0x2040c0, 0xd02020, 0x6020a0, 0xff7010, 0x208030, 0x801010];
   let i = 0; for (let r = 0; r < 5; r++) for (let k = 0; k <= r; k++) { const c = balls[1 + (i++ % 15)]; f.mesh(G.sphere, BM.Ball ? BM.Ball(c) : new THREE.MeshPhongMaterial({ color: c, shininess: 120 }), 0.6 + r * 0.05, 0.818, (k - r / 2) * 0.058, 0.057, 0.057, 0.057); }
   f.mesh(G.sphere, BM.Ball ? BM.Ball(0xffffff) : new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 120 }), -0.7, 0.818, 0, 0.057, 0.057, 0.057);
-  { const cue = f.box('hOak', 0.1, 0.83, 0.3, 1.45, 0.025, 0.025); }
+  { const cue = f.box('hOak', 0.1, 0.802, 0.3, 1.45, 0.025, 0.025); }
   f.collide(L, W, 0.85, 'pool table');
 };
 const BALLS = {}; BM.Ball = c => BALLS[c] || (BALLS[c] = new THREE.MeshPhongMaterial({ color: c, shininess: 120, specular: 0x888888 }));

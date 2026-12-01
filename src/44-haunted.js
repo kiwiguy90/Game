@@ -238,7 +238,7 @@ BM.buildHauntedGarden = function (B, game) {
       for (let k = 0; k < 6; k++) {
         const a = along + (rnd() - 0.5) * spread * 2, yy = y + (rnd() - 0.5) * 0.4, w = 0.14 + rnd() * 0.16;
         if (!clearOfWindows(face, a, yy)) continue;
-        const out = face[1] === '+' ? 1 : -1, off = plane + out * (0.025 + rnd() * 0.03);
+        const out = face[1] === '+' ? 1 : -1, off = plane + out * (0.017 + rnd() * 0.018);
         const leaf = face[0] === 'z' ? B.box('ivy', a, yy, off, w, w * 0.8, 0.03, 0) : B.box('ivy', off, yy, a, 0.03, w * 0.8, w);
         leaf.rotation[face[0] === 'z' ? 'z' : 'x'] = rnd() * 3; leaf.updateMatrix();
       }

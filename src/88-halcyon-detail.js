@@ -137,14 +137,14 @@ BM.buildHalcyonDetail = function (B, game) {
   B.furniture('hBlackSteel', -19, 13.35, 0, 3.0, 0.9, 0.6, 'counter'); B.boxE('hChrome', -20.5, -17.5, 0.9, 0.93, 13.04, 13.66);
   B.box('hBlackSteel', -19.8, 1.13, 13.4, 0.36, 0.4, 0.34); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'hCeramic', -19.1 + i * 0.14, 0.98, 13.3, 0.08, 0.09, 0.08);
   B.mesh(G.plane, BM.labelMat('ALL SYSTEMS NORMAL · GATE SHUT · 9 CAMERAS · ALARM SET', { w: 512, h: 64, size: 22, bg: '#0a1a14', fg: '#5ad08a' }), -19, 2.2, 13.67, 2.6, 0.32, 1, Math.PI);
-  { const ck = B.mesh(G.cyl, 'hWhite', -14.2, 2.6, 6.5, 0.4, 0.04, 0.4); ck.rotation.z = Math.PI / 2; ck.updateMatrix(); B.box('hBlackSteel', -14.25, 2.64, 6.5, 0.006, 0.14, 0.01); B.box('hBlackSteel', -14.25, 2.6, 6.55, 0.006, 0.01, 0.1); }
+  { const ck = B.mesh(G.cyl, 'hWhite', -14.17, 2.6, 6.5, 0.4, 0.04, 0.4); ck.rotation.z = Math.PI / 2; ck.updateMatrix(); B.box('hBlackSteel', -14.193, 2.64, 6.5, 0.006, 0.14, 0.01); B.box('hBlackSteel', -14.193, 2.6, 6.55, 0.006, 0.01, 0.1); }
   K.plant(B, -14.8, 2.8, 0, 'fig', 1.8);
 
   /* ================= THE CINEMA ================= */
   B.room = 'cinema';
   // tower speakers either side of the screen, a centre speaker under it, a subwoofer
   for (const z of [3.7, 12.3]) { B.solid('hSpeaker', 25.0, 25.5, 0, 1.9, z - 0.3, z + 0.3, { kind: 'furniture', tag: 'speaker' }); for (const [y, d] of [[1.55, 0.18], [1.2, 0.25], [0.8, 0.25], [0.4, 0.25]]) { const c = B.mesh(G.cyl, 'hBlackSteel', 24.995, y, z, d, 0.01, d); c.rotation.z = Math.PI / 2; c.updateMatrix(); } }
-  B.box('hSpeaker', 25.2, 0.25, 8, 0.4, 0.3, 1.2); B.box('hSpeaker', 24.9, 0.3, 11.4, 0.6, 0.6, 0.6);
+  B.box('hSpeaker', 25.2, 0.17, 8, 0.4, 0.3, 1.2); B.box('hSpeaker', 24.9, 0.3, 11.4, 0.6, 0.6, 0.6);
   // sconces on the side walls (they fade with the rest when a film starts)
   for (const [x, z] of [[16.5, 2.16], [20.5, 2.16], [16.5, 13.64], [20.5, 13.64]]) {
     B.box('hBrass', x, 2.2, z, 0.12, 0.4, 0.06);
@@ -155,7 +155,7 @@ BM.buildHalcyonDetail = function (B, game) {
   for (let i = 0; i < 4; i++) { B.mesh(G.cyl, 'hBottleClear', 14.45, 1.1, 9.9 + i * 0.25, 0.16, 0.22, 0.16); B.mesh(G.cyl, ['hRed', 'hPopcorn', 'hFabricBlue', 'hFabricOlive'][i], 14.45, 1.06, 9.9 + i * 0.25, 0.14, 0.12, 0.14); }
   B.box('hRed', 14.45, 1.22, 11.5, 0.42, 0.06, 0.42); B.box('hBottleClear', 14.45, 1.45, 11.5, 0.42, 0.42, 0.42); B.box('hRed', 14.45, 1.69, 11.5, 0.44, 0.06, 0.44);
   for (let i = 0; i < 20; i++) B.mesh(G.lowSphere, 'hPopcorn', 14.3 + (i % 4) * 0.1, 1.28 + Math.floor(i / 8) * 0.04, 11.36 + (i % 5) * 0.07, 0.05);
-  for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'hRed', 14.32 + i * 0.12, 1.06, 12.3, 0.08, 0.14, 0.08);
+  for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'hRed', 14.32 + i * 0.12, 1.06, 11.85, 0.08, 0.14, 0.08);
 
   /* ================= THE CAR GALLERY ================= */
   B.room = 'garage';
@@ -221,7 +221,7 @@ BM.buildHalcyonDetail = function (B, game) {
   K.table(B, 13, -9.4, F1, 1.3, 0.7, 0, { top: 'hTravertine', h: 0.36, legs: 'slab', t: 0.05, tag: 'coffee table' });
   K.vase(B, 12.7, F1 + 0.36, -9.4, 0.7); K.books(B, 13.35, F1 + 0.36, -9.3, 3, 0.3); candle(13.0, F1 + 0.36, -9.6, 0.1);
   K.floorLamp(B, 10.6, -7.5, F1); lampGlow('master-floor-lamp', 'Floor lamp', 'master suite', 10.6, F1 + 1.6, -7.5, 0.43, 0.35);
-  K.plant(B, 8.7, -16.6, F1, 'olive', 2.3, { pot: 'hTravertine' });
+  K.plant(B, 9.3, -16.6, F1, 'olive', 2.3, { pot: 'hTravertine' });
 
   /* ================= THE MAIN BATHROOM ================= */
   // a wall-hung WC behind a frosted screen, a brass towel ladder hung with towels, a teak bath tray, mats, the shower's niche and rain head
@@ -336,7 +336,7 @@ BM.buildHalcyonDetail = function (B, game) {
   { const x = -39, z = -19.6; K.table(B, x, z, 0.02, 2.6, 1.0, 0, { top: 'hTeak', h: 0.75, legs: 'slab', tag: 'outdoor table' });
     for (const lx of [-0.9, -0.3, 0.3, 0.9]) { K.diningChair(B, x + lx, z - 0.72, 0.02, 0, { wood: 'hTeak', mat: 'hFabricSand' }); K.diningChair(B, x + lx, z + 0.72, 0.02, Math.PI, { wood: 'hTeak', mat: 'hFabricSand' }); }
     for (const lx of [-0.6, 0, 0.6]) { B.mesh(G.cyl, 'hBottleClear', x + lx, 0.87, z, 0.12, 0.2, 0.12); candle(x + lx, 0.78, z, 0.1); } }
-  for (const s of [-1, 1]) for (const x of [19, 23.8]) { B.box(s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.4, -29.7, 0.5, 0.02, 0.9); const r = B.mesh(G.cyl, s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.42, -30.3, 0.14, 0.45, 0.14); r.rotation.z = Math.PI / 2; r.updateMatrix(); }
+  for (const s of [-1, 1]) for (const x of (s < 0 ? [19, 23.8] : [24.8, 29.2])) { B.box(s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.355, -29.7, 0.5, 0.02, 0.9); const r = B.mesh(G.cyl, s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.42, -30.3, 0.14, 0.45, 0.14); r.rotation.z = Math.PI / 2; r.updateMatrix(); }
   B.zone = 'mansion'; B.levelName = 'ground'; B.room = 'house';
 };
 

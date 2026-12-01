@@ -25,7 +25,8 @@ BM.buildOvergrown = function (B, game) {
     [-50.5, -21.5, 50.8, 75.2], [-64, 64, 88, 101], [33, 43, 21, 29.5], [52.4, 61.6, 30.4, 37.6], [31.4, 47.4, 13.6, 25.4], [-17.6, 17.6, -51.2, -33.0], [-18, -6, -24, -12], [-6, 18, -15, -12], [-5.3, -3.7, -30, -15], [-6, 16, -22.7, -21.3], [5.3, 6.7, -30, -15], [12, 18, -30, -23.4],
   ];
   const WATER = [[0, 24, 3.4], [37, 63, 10], [50, -24, 8.5], [50, -33, 11.2], [50, -42, 8.5]];
-  const grows = (x, z) => Math.abs(x) < 63.5 && z > -53.5 && z < 87.5 && !NOGO.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]) && !WATER.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]);
+  const nearWall = (x, z) => P.walls.some(w => w.kind === 'wall' && w.y1 > 0.3 && w.y0 < 1 && x > w.x0 - 0.9 && x < w.x1 + 0.9 && z > w.z0 - 0.9 && z < w.z1 + 0.9);
+  const grows = (x, z) => !nearWall(x, z) && Math.abs(x) < 63.5 && z > -53.5 && z < 87.5 && !NOGO.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]) && !WATER.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]);
   const onPath = (x, z, m) => P.paths.some(p => {
     if (p.ring) return Math.abs(Math.hypot(x - p.ring.cx, z - p.ring.cz) - p.ring.r) < p.w / 2 + m;
     if (!p.pts) return false;

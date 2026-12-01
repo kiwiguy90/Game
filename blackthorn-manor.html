@@ -2843,8 +2843,8 @@ BM.buildGrounds = function (B, game) {
   B.room = 'grounds';
   // haunted planting: gnarled dead trees (see 44-haunted); a few black yews
   const tree = (x, z, s) => BM.deadTree(B, x, z, s || 1, game);
-  for (let z = 40; z <= 84; z += 8) { tree(-6.5, z); tree(6.5, z); }
-  for (const [x, z, s] of [[-24, 12, 1.2], [-40, 0, 1.3], [44, 6, 1.2], [-50, 70, 1.1], [52, 52, 1.3], [-52, -20, 1.4], [40, -30, 1.2], [-26, -42, 1.3], [16, 78, 0.9], [-18, 80, 1.0]]) tree(x, z, s);
+  for (let z = 40; z <= 84; z += 8) { if (z < 78) tree(-6.5, z); tree(6.5, z); }   // (the lodge stands where the last west one would)
+  for (const [x, z, s] of [[-24, 12, 1.2], [-43, 7, 1.3], [53, 9, 1.2], [-50, 70, 1.1], [52, 52, 1.3], [-52, -20, 1.4], [40, -30, 1.2], [-26, -42, 1.3], [16, 78, 0.9], [-18, 80, 1.0]]) tree(x, z, s);
   // clipped box along the drive (gaps where the walks cross at z=62)
   for (let z = 34; z <= 86; z += 2) {
     if (z >= 60 && z <= 64) continue;
@@ -2939,11 +2939,11 @@ BM.buildGrounds = function (B, game) {
     B.solid('statue', x - 0.35, x + 0.35, 0, 1.0, z - 0.09, z + 0.09, { kind: 'furniture', tag: 'headstone' });
     B.boxE('grass', x - 0.45, x + 0.45, 0, 0.12, z + 0.1, z + 1.9);
   }
-  B.readable('grave-family', 'The family stone', 'BLACKTHORN\n\nCHARLES 1911–1979\nMARGARET 1915–1983\nEDMUND 1913–1981\n\n"Their works do follow them."\n\nThere are five names carved for the family. There were six of them.', [44.6, 0.95, 35.8], [-1, 0], { plaque: true });
+  B.readable('grave-family', 'The family stone', 'BLACKTHORN\n\nCHARLES 1911–1979\nMARGARET 1915–1983\nEDMUND 1913–1981\n\n"Their works do follow them."\n\nThere are five names carved for the family. There were six of them.', [44.738, 0.95, 35.8], [-1, 0], { plaque: true });
   B.solid('statue', 44.75, 45.3, 0, 1.6, 34.8, 36.8, { kind: 'furniture', tag: 'family stone' });
   // Eleanor's marker: outside the fence line, on the far side
   B.solid('statue', 48.6, 48.8, 0, 0.7, 36.6, 37.4, { kind: 'furniture', tag: 'eleanor marker' });
-  B.readable('eleanor-marker', "A marker outside the fence", 'E.B.\n1949 – 1975\n\nShe would not sign.\n\nThe stone is small and has been set outside the railings, facing away from the family. Somebody keeps the grass round it cut short.', [48.9, 0.55, 37.0], [1, 0], { plaque: true });
+  B.readable('eleanor-marker', "A marker outside the fence", 'E.B.\n1949 – 1975\n\nShe would not sign.\n\nThe stone is small and has been set outside the railings, facing away from the family. Somebody keeps the grass round it cut short.', [48.812, 0.55, 37.0], [1, 0], { plaque: true });
 
   /* the garage is in the coach house (49h) */
 
@@ -2963,7 +2963,7 @@ BM.buildGrounds = function (B, game) {
   B.fixture({ id: 'shed-lantern', name: 'Shed lantern', circuit: 'lodge', on: false, kind: 'incandescent', style: 'lantern', pos: [-30.7, 2.0, 2.15], nz: 1, colour: 0xffb866, target: 0.8, range: 6 });
   game.estateLights.shed.push('shed-bulb', 'shed-lantern');
   B.lightSwitch('shed-switch', 'Shed light', [-28.7, 1.4, 1.9], [0, -1], ['shed-bulb']);
-  B.readable('note-shed', "Gardener's list", 'Box along the drive — clip.\nYew — clip.\nPond — ducks fed, 2 handfuls.\nThe little stone outside the railings — cut round it. Miss E. asked. Told not to. Doing it anyway.\n\n— T.H., Nov 1975', [-27.12, 1.4, -2.5], [-1, 0], { plaque: true });
+  B.readable('note-shed', "Gardener's list", 'Box along the drive — clip.\nYew — clip.\nPond — ducks fed, 2 handfuls.\nThe little stone outside the railings — cut round it. Miss E. asked. Told not to. Doing it anyway.\n\n— T.H., Nov 1975', [-27.082, 1.4, -2.5], [-1, 0], { plaque: true });
 
   return { paths: PATHS };
 };
@@ -3164,7 +3164,7 @@ BM.buildMansion = function (B, game) {
   B.fixture({ id: 'backsitting-lamp', name: 'Table lamp', circuit: 'west', kind: 'lamp', style: 'lamp', pos: [-7.0, 1.3, -3.4], colour: 0xffb870, target: 0.6, range: 5 });
   B.furniture('wood', -7.0, -3.4, 0, 0.5, 0.8, 0.5, 'side table');
   roomSwitch('sw-backsitting', 'Sitting room lights', [-6.25, 1.4, 3.6], [-1, 0], ['backsitting-pendant', 'backsitting-lamp']);
-  B.readable('note-newspaper', 'Newspaper, 22 October 1974', 'THE COUNTY GAZETTE\n\nBLACKTHORN GIRL "TO REST ABROAD"\n\nThe family of Blackthorn Manor confirmed last night that Miss Eleanor Blackthorn, 25, will travel to a private clinic in Switzerland "for her nerves". A spokesman for the family declined to comment on local rumours, describing their daughter as "troubled since childhood" and asking for privacy.', [-15.5, 0.87, -3.3], [0, 1]);
+  B.readable('note-newspaper', 'Newspaper, 22 October 1974', 'THE COUNTY GAZETTE\n\nBLACKTHORN GIRL "TO REST ABROAD"\n\nThe family of Blackthorn Manor confirmed last night that Miss Eleanor Blackthorn, 25, will travel to a private clinic in Switzerland "for her nerves". A spokesman for the family declined to comment on local rumours, describing their daughter as "troubled since childhood" and asking for privacy.', [-15.5, 0.47, -3.15], [0, 1]);
 
   /* ---- THE STAIR HALL (ground circuit): behind the entrance hall, through the arch ---- */
   B.room = 'corridor';
@@ -3860,7 +3860,7 @@ BM.buildHauntedGarden = function (B, game) {
       for (let k = 0; k < 6; k++) {
         const a = along + (rnd() - 0.5) * spread * 2, yy = y + (rnd() - 0.5) * 0.4, w = 0.14 + rnd() * 0.16;
         if (!clearOfWindows(face, a, yy)) continue;
-        const out = face[1] === '+' ? 1 : -1, off = plane + out * (0.025 + rnd() * 0.03);
+        const out = face[1] === '+' ? 1 : -1, off = plane + out * (0.017 + rnd() * 0.018);
         const leaf = face[0] === 'z' ? B.box('ivy', a, yy, off, w, w * 0.8, 0.03, 0) : B.box('ivy', off, yy, a, 0.03, w * 0.8, w);
         leaf.rotation[face[0] === 'z' ? 'z' : 'x'] = rnd() * 3; leaf.updateMatrix();
       }
@@ -3916,7 +3916,8 @@ BM.buildOvergrown = function (B, game) {
     [-50.5, -21.5, 50.8, 75.2], [-64, 64, 88, 101], [33, 43, 21, 29.5], [52.4, 61.6, 30.4, 37.6], [31.4, 47.4, 13.6, 25.4], [-17.6, 17.6, -51.2, -33.0], [-18, -6, -24, -12], [-6, 18, -15, -12], [-5.3, -3.7, -30, -15], [-6, 16, -22.7, -21.3], [5.3, 6.7, -30, -15], [12, 18, -30, -23.4],
   ];
   const WATER = [[0, 24, 3.4], [37, 63, 10], [50, -24, 8.5], [50, -33, 11.2], [50, -42, 8.5]];
-  const grows = (x, z) => Math.abs(x) < 63.5 && z > -53.5 && z < 87.5 && !NOGO.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]) && !WATER.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]);
+  const nearWall = (x, z) => P.walls.some(w => w.kind === 'wall' && w.y1 > 0.3 && w.y0 < 1 && x > w.x0 - 0.9 && x < w.x1 + 0.9 && z > w.z0 - 0.9 && z < w.z1 + 0.9);
+  const grows = (x, z) => !nearWall(x, z) && Math.abs(x) < 63.5 && z > -53.5 && z < 87.5 && !NOGO.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]) && !WATER.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]);
   const onPath = (x, z, m) => P.paths.some(p => {
     if (p.ring) return Math.abs(Math.hypot(x - p.ring.cx, z - p.ring.cz) - p.ring.r) < p.w / 2 + m;
     if (!p.pts) return false;
@@ -4225,7 +4226,9 @@ BM.buildGothic = function (B, game) {
   B.levelName = 'tower'; B.room = 'clock tower';
   const TW = { t: 0.5, mat: 'gothicStone', y0: EAVES, y1: T.top };
   B.wall('x', T.z1 - 0.25, T.x0, T.x1, TW);          // south: carries the dial
-  B.wall('x', T.z0 + 0.25, T.x0, T.x1, TW);          // north
+  // north: open below the base-room floor where the ladder from the attic rises through it
+  B.wall('x', T.z0 + 0.25, T.x0, -0.65, TW); B.wall('x', T.z0 + 0.25, 0.65, T.x1, TW); B.wall('x', T.z0 + 0.25, -0.65, 0.65, Object.assign({}, TW, { y0: T.base }));
+  B.phys.addWall(-0.65, 0.65, T.z0, T.z0 + 0.5, EAVES, T.base, { kind: 'rail', occludes: false, tag: 'tower ladder slot' });
   B.wall('z', T.x0 + 0.25, T.z0, T.z1, TW);          // west
   B.wall('z', T.x1 - 0.25, T.z0, T.z1, TW);          // east
   const IX0 = T.x0 + 0.5, IX1 = T.x1 - 0.5, IZ0 = T.z0 + 0.5, IZ1 = T.z1 - 0.5; // the shaft inside: x -3.5..3.5, z 7..11.95
@@ -4274,7 +4277,7 @@ BM.buildGothic = function (B, game) {
   B.boxE('darkWood', -0.7, 0.7, T.base, T.base + 0.08, IZ0 - 0.1, IZ0 + 1.1);
   B.levelName = 'attic';
   for (let i = 0; i < 7; i++) B.box('wood', 0, 8.45 + i * 0.36, 6.2 + i * 0.17, 0.6, 0.05, 0.08);
-  for (const sx of [-0.32, 0.32]) { const r = B.box('wood', sx, 9.55, 6.75, 0.05, 2.9, 0.08); r.rotation.x = -0.4; r.updateMatrix(); }
+  for (const sx of [-0.32, 0.32]) { const r = B.box('wood', sx, 9.45, 6.72, 0.05, 2.6, 0.08); r.rotation.x = -0.4; r.updateMatrix(); }
   B.interactable({
     id: 'ladder-tower-up', kind: 'ladder', label: 'Climb up into the clock tower', pos: [0, 8.9, 6.1], n: [0, -1], approachDist: 0.85,
     links: [{ x: 0, y: T.base, z: IZ0 + 1.5 }], act: g => g.climb({ x: 0, y: T.base, z: IZ0 + 1.5 }, Math.PI),
@@ -4976,12 +4979,12 @@ BM.buildFurnishings = function (B, game) {
   B.box('brick', -9.6, 5.15, -11.45, 0.7, 0.5, 0.4); { const r = B.mesh(G.wedge, 'slate', -9.6, 5.4, -11.45, 0.74, 0.3, 0.42); }
   for (let i = 0; i < 6; i++) B.box(i === 2 ? 'candleGlow' : 'darkGlass', -9.85 + (i % 3) * 0.25, 5.05 + Math.floor(i / 3) * 0.2, -11.24, 0.08, 0.1, 0.01);
   // the blackboard on its easel, a lesson half rubbed out
-  for (const dx of [-0.3, 0.3]) { const l = B.mesh(G.post, 'wood', -7.4 + dx, 5.0, -8.6, 0.04, 1.6, 0.04); l.rotation.x = -0.15; l.updateMatrix(); }
-  label('Eleanor Blackthorn\n  5  x  7  =  35\n  I must not tell', -7.4, 5.2, -8.55, 0, 0.7, 0.5, { w: 256, h: 180, size: 20, bg: '#1e2420', fg: '#cfd2c8', border: '#4a3a28' });
-  P.addWall(-7.8, -7.0, -8.8, -8.4, 4.2, 5.8, { kind: 'furniture', tag: 'blackboard' });
+  for (const dx of [-0.3, 0.3]) { const l = B.mesh(G.post, 'wood', -7.4 + dx, 5.0, -10.0, 0.04, 1.6, 0.04); l.rotation.x = -0.15; l.updateMatrix(); }
+  label('Eleanor Blackthorn\n  5  x  7  =  35\n  I must not tell', -7.4, 5.2, -9.95, 0, 0.7, 0.5, { w: 256, h: 180, size: 20, bg: '#1e2420', fg: '#cfd2c8', border: '#4a3a28' });
+  P.addWall(-7.8, -7.0, -10.2, -9.8, 4.2, 5.8, { kind: 'furniture', tag: 'blackboard' });   // (clear of the door's swing)
   // the dolls' tea party: four chairs, three dolls, one place empty
   B.furniture('wood', -10.5, -8.0, 4.2, 0.6, 0.45, 0.6, 'tea party table');
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = -10.5 + Math.cos(a) * 0.42, z = -8.0 + Math.sin(a) * 0.42; B.box('wood', x, 4.4, z, 0.2, 0.04, 0.2); if (i < 3) doll(x, 4.42, z, -a + Math.PI / 2, ['dollDress', 'fabricRed', 'flowersWhite'][i]); }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = -10.5 + Math.cos(a) * 0.42, z = -8.0 + Math.sin(a) * 0.42; B.box('wood', x, 4.4, z, 0.2, 0.04, 0.2); for (const [lx, lz] of [[-0.08, -0.08], [0.08, -0.08], [-0.08, 0.08], [0.08, 0.08]]) B.box('wood', x + lx, 4.29, z + lz, 0.025, 0.18, 0.025); { const bx = x + Math.cos(a) * 0.09, bz = z + Math.sin(a) * 0.09; B.box('wood', bx, 4.56, bz, Math.abs(Math.sin(a)) * 0.17 + 0.02, 0.28, Math.abs(Math.cos(a)) * 0.17 + 0.02); } if (i < 3) doll(x, 4.42, z, -a + Math.PI / 2, ['dollDress', 'fabricRed', 'flowersWhite'][i]); }
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'porcelain', -10.5 + Math.cos(i * 1.57) * 0.18, 4.68, -8.0 + Math.sin(i * 1.57) * 0.18, 0.06, 0.04, 0.06);
   // her drawings pinned at child height along the wall, the dates rising to 1974
   for (let i = 0; i < 9; i++) B.box('paper', -6.12, 5.0 + (i % 2) * 0.32, -11.4 + i * 0.32, 0.004, 0.26, 0.28, 0);
@@ -7076,7 +7079,7 @@ BM.buildChapel = function (B, game) {
     const zc2 = (za + zb) / 2, len = zb - za;
     B.box('darkWood', px, 0.45, zc2, 0.42, 0.06, len);                               // the seat
     B.box('darkWood', px + 0.22, 0.75, zc2, 0.05, 0.62, len);                         // the back
-    B.box('darkWood', px - 0.35, 0.95, zc2, 0.04, 0.12, len);                         // the book ledge of the pew in front
+    B.box('darkWood', px + 0.27, 0.95, zc2, 0.05, 0.03, len); B.box('darkWood', px + 0.3, 0.98, zc2, 0.02, 0.06, len);   // the book ledge on its back, for the row behind
     for (const ez of [za + 0.03, zb - 0.03]) { B.box('darkWood', px, 0.5, ez, 0.55, 1.0, 0.06); B.mesh(G.sphere, 'darkWood', px + 0.15, 1.02, ez, 0.12, 0.08, 0.08); }
     B.box('fabricRed', px - 0.25, 0.08, zc2, 0.2, 0.08, len * 0.85);                   // the kneeler
     P.addWall(px - 0.28, px + 0.28, za, zb, 0, 1.0, { kind: 'furniture', tag: 'pew' });
@@ -7314,11 +7317,11 @@ BM.buildMausoleum = function (B, game) {
   B.box('iron', 41.1, (eaves + 3.1) / 2, cz, 0.02, eaves - 3.1, 0.02);
   estate({ id: 'crypt-lamp', name: 'Mausoleum lamp', kind: 'incandescent', style: 'lantern', pos: [41.1, 2.9, cz], colour: 0xffa040, target: 1.0, range: 8, flicker: 0.12, lightType: 'flicker' });
   for (const zf of [iz0 + 0.4, iz1 - 0.4]) for (const x of [38.0, 43.0]) {
-    B.box('metalDark', x, 0.6, zf, 0.3, 0.06, 0.16);
+    B.box('metalDark', x, 0.03, zf + (zf < cz ? -0.26 : 0.26), 0.3, 0.06, 0.16);   // an uplight on the floor at the foot of the wall
     estate({ id: 'crypt-wash-' + x + (zf < cz ? 'n' : 's'), name: 'Niche light', kind: 'incandescent', style: 'none', pos: [x, 0.7, zf], spot: true, dir: [0, 1, zf < cz ? -0.25 : 0.25], colour: 0x8fa8ff, target: 0.6, range: 5, corona: 0 });
   }
   // the old plaque at the doors, rewritten
-  B.readable('plaque-mausoleum', 'The mausoleum doors', 'BLACKTHORN\nMDCCLXXI\n\nThe bronze doors have gone green. They are not locked: the chain hangs loose through one handle, and the doors open on their own weight once they are moving.\n\nThe family has come in here for two hundred years. Five names on the stone in the cemetery; sixty-odd plates on the walls inside.', [x0 - 0.2, 1.5, MZ.doorZ - 1.45], [-1, 0], { plaque: true });
+  B.readable('plaque-mausoleum', 'The mausoleum doors', 'BLACKTHORN\nMDCCLXXI\n\nThe bronze doors have gone green. They are not locked: the chain hangs loose through one handle, and the doors open on their own weight once they are moving.\n\nThe family has come in here for two hundred years. Five names on the stone in the cemetery; sixty-odd plates on the walls inside.', [x0 - 0.012, 1.5, MZ.doorZ - 1.45], [-1, 0], { plaque: true });
 
   game.mausoleum = { glass, votives, lamp: () => game.grid.light('crypt-lamp'), lit: -1 };
   B.room = 'grounds';
@@ -8009,7 +8012,7 @@ BM.buildCoachHouse = function (B, game) {
     B.box(BM.Basic(0xd8c040), 0, 0.14, 0.086, 0.18, 0.06, 0.003, 0, bat);
     bat.traverse(o => { o.userData.dynamic = true; });
     game.battery = { mesh: bat, carried: false, fitted: false };
-    B.box('metalDark', 37.9, 1.42, -5.8, 0.26, 0.3, 0.14); B.box('iron', 37.84, 1.18, -5.6, 0.012, 0.5, 0.012); B.box('iron', 37.96, 1.18, -5.6, 0.012, 0.5, 0.012); // the charger on the wall and its leads
+    B.box('metalDark', 37.9, 1.42, -5.8, 0.26, 0.3, 0.14); for (const lx of [37.84, 37.96]) { const r = B.box('iron', lx, 1.21, -5.605, 0.012, 0.32, 0.012); r.rotation.x = Math.atan2(0.27, -0.18) - Math.PI; r.updateMatrix(); } // the charger on the wall and its leads
     B.interactable({
       id: 'car-battery', label: 'Take the car battery', pos: [37.9, 1.0, -5.45], n: [0, 1], approachDist: 0.85, enabled: () => !game.battery.carried && !game.battery.fitted,
       act: g => { if (g.carry) { g.ui.say('Your hands are full with the ' + g.carry + '.'); return; } g.battery.carried = true; g.carry = 'battery'; g.battery.mesh.visible = false; g.audio.clunk(0.7); g.ui.say('Heavy, and the terminals are clean. The charger\'s needle was still over on the right: it has been trickle-charging for fifty years. Get it to the car.', 6); },
@@ -8545,7 +8548,7 @@ BM.buildIslandFolly = function (B, game) {
     B.interactable({ id: 'row-to-jetty', kind: 'ladder', label: 'Row back to the jetty', pos: [cx - r - 0.1, 0.5, cz + 0.5], n: [1, 0], approachDist: 0.95,
       links: [jettyEnd], act: g => { g.climb(jettyEnd, Math.PI / 2, { dur: 3.2, sound: 'oars' }); g.ui.say('You push off in the punt and pole back across to the jetty lanterns.', 4); } });
     // a weeping willow over the water
-    const WX = cx - 1.2, WZ = cz + 2.3;
+    const WX = cx - 1.9, WZ = cz + 3.9;   // (clear of the summerhouse columns)
     B.mesh(G.cyl, 'bark', WX, 1.4, WZ, 0.4, 2.8, 0.4);
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2;
       B.mesh(G.cone, 'leaves', WX + Math.sin(a) * 1.25, 1.75, WZ + Math.cos(a) * 1.25, 0.75, 2.6, 0.75); }
@@ -9642,7 +9645,7 @@ BM.buildPolish = function (B, game) {
   // stacked clay pots and seed trays under the bench, a coil of hose, sacks
   for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'rust', -31.55, 0.08 + i * 0.07, -1.9, 0.28 - i * 0.01, 0.16, 0.28 - i * 0.01);
   for (let i = 0; i < 4; i++) B.box('wood', -31.5, 0.04 + i * 0.07, -0.6, 0.45, 0.06, 0.32);
-  { const h = B.mesh(G.ring, 'garageGreen', -27.32, 1.3, 0.7, 0.55, 0.55, 0.55); h.rotation.y = Math.PI / 2; h.updateMatrix(); }
+  { const h = B.mesh(G.ring, 'garageGreen', -27.1, 1.3, 0.7, 0.55, 0.55, 0.55); h.rotation.y = Math.PI / 2; h.updateMatrix(); B.box('iron', -27.03, 1.55, 0.7, 0.08, 0.03, 0.03); }   // a hose coiled on a hook
   for (const [x, z] of [[-31.5, 1.4], [-31.0, 1.5]]) B.mesh(G.lowSphere, 'linen', x, 0.28, z, 0.48, 0.56, 0.4);
   P.addWall(-31.8, -30.7, 1.1, 1.8, 0, 0.6, { kind: 'furniture', tag: 'sacks' });
 
@@ -9678,7 +9681,8 @@ BM.buildSideGate = function (B, game) {
     B.box('gothicTrim', x, 2.66, 88, 0.4, 0.12, 0.6); B.mesh(G.pyramid, 'stone', x, 2.86, 88, 0.3, 0.3, 0.3);
   }
   B.box('iron', cx, 2.55, 88, w + 0.3, 0.05, 0.05);
-  for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI, x = cx - Math.cos(a) * w * 0.5; B.box('iron', x, 2.55 + Math.sin(a) * 0.32, 88, 0.05, 0.05, 0.05); }
+  { const pts = []; for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI; pts.push([cx - Math.cos(a) * w * 0.5, 2.55 + Math.sin(a) * 0.32]); }
+    pts.forEach(([x, y], i) => { B.box('iron', x, y, 88, 0.05, 0.05, 0.05); if (i) { const [px, py] = pts[i - 1], l = Math.hypot(x - px, y - py); const r = B.box('iron', (x + px) / 2, (y + py) / 2, 88, l, 0.025, 0.025); r.rotation.z = Math.atan2(y - py, x - px); r.updateMatrix(); } }); }
   B.box('iron', cx, 2.87, 88, 0.05, 0.05, 0.05);
   // the leaf: a hinged door whose panels are swapped for iron bars and a scroll
   const door = B.hingedDoor({ id: 'side-gate-leaf', axis: 'x', at: cx, c: SG.z, w, h: SG.h, y0: 0, hinge: 'low', swing: 1, mat: 'iron', panelMat: 'iron', dur: 1.3, sound: 'creak', label: 'the side gate', wallT: 0.2, interact: false });
@@ -9851,7 +9855,7 @@ BM.buildPond = function (B, game) {
   B.boxE('limestone', tx - 3, tx + 3, 0.02, 0.06, tz - 1.6, tz + 0.6);
   for (let i = 0; i < 6; i++) B.boxE('gothicTrim', tx - 3 + i, tx - 3 + i + 0.02, 0.06, 0.065, tz - 1.6, tz + 0.6);
   B.furniture('wood', tx, tz - 0.9, 0, 1.8, 0.48, 0.5, 'garden bench');
-  B.box('wood', tx, 0.8, tz - 1.16, 1.8, 0.5, 0.06);
+  B.box('wood', tx, 0.78, tz - 1.13, 1.8, 0.6, 0.06);
   for (const s of [-1, 1]) {
     estate({ id: 'pond-terrace-' + (s < 0 ? 'w' : 'e'), name: 'Terrace lamp', kind: 'incandescent', style: 'street', pos: [tx + s * 2.6, 2.4, tz - 1.2], colour: 0xffc27a, target: 0.75, range: 8 });
     P.addWall(tx + s * 2.6 - 0.12, tx + s * 2.6 + 0.12, tz - 1.32, tz - 1.08, 0, 2.4, { kind: 'tree', occludes: false, tag: 'lamp post' });
@@ -9994,7 +9998,7 @@ BM.buildDoorbells = function (B, game) {
   B.mesh(G.plane, BM.labelMat('LODGE', { w: 128, h: 40, size: 22, bg: '#8a7034', fg: '#2a1e0a' }), gx, 1.29, gz + 0.012, 0.1, 0.03, 1);
   // the bell itself, on the lodge wall inside, by the door
   B.room = 'lodge';
-  B.mesh(G.sphere, 'brass', -8.6, 2.3, 87.72, 0.16, 0.16, 0.08); B.box('metalDark', -8.6, 2.12, 87.75, 0.08, 0.1, 0.04);
+  B.box('metalDark', -8.6, 2.2, 87.78, 0.08, 0.3, 0.04); B.mesh(G.sphere, 'brass', -8.6, 2.3, 87.73, 0.16, 0.16, 0.08);
   B.room = 'grounds';
   B.interactable({
     id: 'gate-bell', label: 'Ring the bell', pos: [gx, 1.38, gz + 0.02], n: [0, 1], approachDist: 0.8,
@@ -11621,7 +11625,7 @@ BM.buildSecrets = function (B, game) {
     B.boxE('plaster', x - d / 2, x + d / 2, ty, ty + h, z - w / 2, z + w / 2);
     B.boxE('brick', x - d / 2 - 0.005, x - d / 2, ty, ty + 0.06, z - w / 2, z + w / 2);
     { const r = B.mesh(G.wedge, 'slate', x, ty + h, z, d + 0.06, 0.32, w + 0.06); r.rotation.y = Math.PI / 2; r.updateMatrix(); }
-    for (const dz of [-0.45, 0.45]) B.box('brick', x + 0.05, ty + h + 0.3, z + dz, 0.08, 0.22, 0.08);
+    for (const dz of [-0.45, 0.45]) B.box('brick', x + 0.05, ty + h + 0.12, z + dz, 0.08, 0.3, 0.08);   // (rising out of the roof)
     B.box('darkWood', x - d / 2 - 0.008, ty + 0.11, z, 0.01, 0.2, 0.12);   // the front door
     const rows = [[ty + 0.2, ['dining', 'hall', 'drawing']], [ty + 0.48, ['bedroom1', 'upper corridor', 'bedroom2']], [ty + 0.74, ["eleanor's attic"]]];
     S.doll = { windows: [], t: 0, ghost: null, done: false };
@@ -12012,6 +12016,11 @@ BM.buildPeriod = function (B, game) {
   const solid = (mat, x0, x1, y0, y1, z0, z1, tag) => B.solid(mat, x0, x1, y0, y1, z0, z1, { kind: 'wall', tag: tag || 'wall' });
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'conservatory';
   const { x0, x1, z0, z1, eave, top } = CV;
+  /* clear the weeds and twigs that grew here before the glass went up (they would poke through the panes) */
+  { const veg = /deadTwig|deadBark|deadStalk|sapLeaves|leavesDark|thorn|tuft|grass|weed|nettle|bramble|flowers|longGrass|beardMoss/i, kill = [];
+    for (const m of B.zones.exterior.children) { if (!m.isMesh) continue; const n = (m.material && m.material.name) || ''; const p = m.position;
+      if (veg.test(n) && p.x > x0 - 0.6 && p.x < x1 + 0.6 && p.z > z0 - 0.6 && p.z < z1 + 0.6) kill.push(m); }
+    for (const m of kill) m.parent.remove(m); }
   /* the floor, and the iron gratings over the heating pipes round its edge */
   B.boxE('geoTile', x0, x1, 0, 0.03, z0, z1);
   for (const [a0, a1, b0, b1] of [[x0, x1, z0, z0 + 0.3], [x0, x1, z1 - 0.3, z1], [x1 - 0.3, x1, z0 + 0.3, z1 - 0.3]]) {
@@ -12075,11 +12084,11 @@ BM.buildPeriod = function (B, game) {
     for (let i = 0; i < 3; i++) { const m = B.mesh(G.post, 'bark', x + (i - 1) * 0.12, 0.6 + h * 0.45, z, 0.06, h * 0.9, 0.06); m.rotation.z = (i - 1) * 0.12; m.updateMatrix(); }
     for (let i = 0; i < 12; i++) {
       const a = i * 0.52, fx = x + Math.cos(a) * 0.55, fz = z + Math.sin(a) * 0.55, fy = 0.6 + h * (0.8 + (i % 3) * 0.06);
-      const m = B.mesh(G.box, dead && i % 2 ? 'deadFrond' : 'palmFrond', fx, fy, fz, 1.3, 0.01, 0.22); m.rotation.set(0, -a, -0.45 - (i % 3) * 0.15, 'YXZ'); m.updateMatrix();
+      const m = B.mesh(G.box, dead && i % 2 ? 'deadFrond' : 'palmFrond', fx, fy, fz, 1.1, 0.01, 0.22); m.rotation.set(0, -a, -0.45 - (i % 3) * 0.15, 'YXZ'); m.updateMatrix();
     }
     P.addWall(x - 0.36, x + 0.36, z - 0.36, z + 0.36, 0, 0.6, { kind: 'furniture', tag: 'palm' });
   };
-  palm(x0 + 1.2, z1 - 1.3, 2.9, false); palm(x0 + 3.3, z1 - 0.9, 2.2, true);
+  palm(x0 + 1.2, z1 - 1.75, 2.9, false); palm(x0 + 3.4, z1 - 1.6, 2.2, true);
   // the tree fern: a thick fibrous trunk and a crown of long fronds
   { const x = x0 + 2.75, z = 8.9; B.mesh(G.post, 'bark', x, 0.9, z, 0.32, 1.8, 0.32);
     for (let i = 0; i < 10; i++) { const a = i * 0.63, m = B.mesh(G.box, 'fernGreen', x + Math.cos(a) * 0.6, 1.85, z + Math.sin(a) * 0.6, 1.4, 0.01, 0.3); m.rotation.set(0, -a, -0.35, 'YXZ'); m.updateMatrix(); }
@@ -12296,9 +12305,14 @@ BM.buildSky = function (B, game) {
     const ck = new THREE.Group(); ck.position.set(0, 0.25, 0); v.add(ck); B.mesh(G.sphere, 'iron', 0, 0, 0, 0.32, 0.22, 0.06, 0, ck); B.mesh(G.sphere, 'iron', 0.15, 0.14, 0, 0.1, 0.12, 0.05, 0, ck); B.box('iron', -0.18, 0.12, 0, 0.12, 0.22, 0.03, 0, ck);
     for (const [dx, dz, t] of [[0.5, 0, 'E'], [-0.5, 0, 'W'], [0, 0.5, 'S'], [0, -0.5, 'N']]) { B.box('iron', dx / 2, -0.25, dz / 2, Math.abs(dx) || 0.02, 0.02, Math.abs(dz) || 0.02); }
     v.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
-    S.chimes = { pos: { x: 1.4, y: 2.6, z: 12.9 } };
-    for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'brass', 1.4 + Math.cos(i * 1.26) * 0.08, 2.35 - i * 0.04, 12.9 + Math.sin(i * 1.26) * 0.08, 0.02, 0.3 + i * 0.05, 0.02);
-    B.mesh(G.cyl, 'darkWood', 1.4, 2.6, 12.9, 0.22, 0.03, 0.22);
+    // the wind chimes: a wrought-iron bracket off the front wall, a wooden disc on a chain, five tubes on their strings
+    const cx = 1.9, cz = 12.75;
+    S.chimes = { pos: { x: cx, y: 2.5, z: cz } };
+    B.box('iron', cx, 2.8, (12.22 + cz) / 2, 0.03, 0.03, cz - 12.2); B.box('iron', cx, 2.8, 12.23, 0.1, 0.14, 0.02);
+    B.box('iron', cx, 2.73, cz, 0.008, 0.13, 0.008);
+    B.mesh(G.cyl, 'darkWood', cx, 2.65, cz, 0.22, 0.03, 0.22);
+    for (let i = 0; i < 5; i++) { const tx = cx + Math.cos(i * 1.26) * 0.08, tz = cz + Math.sin(i * 1.26) * 0.08, h = 0.3 + i * 0.05, top = 2.55 - i * 0.02;
+      B.box('linen', tx, (2.635 + top) / 2, tz, 0.004, 2.635 - top, 0.004); B.mesh(G.cyl, 'brass', tx, top - h / 2, tz, 0.02, h, 0.02); }
   }
 };
 
@@ -13250,6 +13264,92 @@ BM.updateGlimpses = function (g, dt) {
   }
 };
 function setTimeoutSafe(fn, ms) { if (typeof setTimeout !== 'undefined') setTimeout(fn, ms); }
+})();
+</script>
+<script id="bm-54b-coplanar">
+/* ==========================================================================
+   BLACKTHORN MANOR — NO FLICKERING SURFACES
+   Wherever two different surfaces lie in exactly the same plane, facing the
+   same way and overlapping (a sill flush with the wall top under it, a rug
+   level with the floor, an architrave flush with the panelling), the GPU
+   cannot tell which is in front and they flicker as you move. At start-up,
+   before the meshes are merged, every visible pair like that is found and
+   the smaller piece (by volume) — the detail — is lifted 2 mm proud of the larger, so it
+   always sits cleanly on top. Faces hidden by something lying flat against
+   them (a foot on the floor, a back against a wall) are left alone.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const EPS = 0.002;
+
+BM.resolveCoplanar = function (game) {
+  const G = BM.G, items = [], box = new THREE.Box3();
+  const aligned = e => [[e[0], e[1], e[2]], [e[4], e[5], e[6]], [e[8], e[9], e[10]]].every(c => c.filter(v => Math.abs(v) > 1e-4).length === 1);
+  for (const root of Object.values(game.B.zones)) {
+    root.updateMatrixWorld(true);
+    const rootIdentity = root.matrixWorld.equals(new THREE.Matrix4());
+    if (!rootIdentity) continue;
+    for (const m of root.children) {
+      if (!m.isMesh || m.isInstancedMesh || m.userData.dynamic) continue;
+      const geo = m.geometry, canon = geo.userData && geo.userData.canonical;
+      if (canon !== 'box' && canon !== 'plane') continue;
+      const mat = m.material; if (!mat || mat.transparent || mat.isShaderMaterial) continue;
+      if (!aligned(m.matrixWorld.elements)) continue;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      box.copy(geo.boundingBox).applyMatrix4(m.matrixWorld);
+      items.push({ m, b: box.clone(), mat, isBox: canon === 'box' });
+    }
+  }
+  /* every face, bucketed by its plane */
+  const faces = new Map(), key = (axis, dir, v) => axis + (dir > 0 ? '+' : '-') + Math.round(v * 500);
+  const add = (it, axis, dir, v) => { const k = key(axis, dir, v); (faces.get(k) || faces.set(k, []).get(k)).push({ it, axis, dir, v }); };
+  for (const it of items) {
+    const b = it.b;
+    for (const a of ['x', 'y', 'z']) {
+      if (it.isBox) { add(it, a, -1, b.min[a]); add(it, a, 1, b.max[a]); }
+      else if (b.max[a] - b.min[a] < 1e-4) { add(it, a, 1, b.min[a]); add(it, a, -1, b.min[a]); }   // a plane covers both ways
+    }
+  }
+  const others = a => ['x', 'y', 'z'].filter(q => q !== a);
+  const area = (p, q, a) => { let s = 1; for (const k of others(a)) { const d = Math.min(p.b.max[k], q.b.max[k]) - Math.max(p.b.min[k], q.b.min[k]); if (d <= 0.01) return 0; s *= d; } return s; };
+  const vol = p => (p.b.max.x - p.b.min.x + 0.001) * (p.b.max.y - p.b.min.y + 0.001) * (p.b.max.z - p.b.min.z + 0.001);
+  const lift = new Map();   // mesh -> [[axis, dir]]
+  const done = new Set();
+  for (const [k, list0] of faces) {
+    const list = list0.concat(faces.get(k.replace(/-?\d+$/, m => String(+m + 1))) || []);
+    if (list.length < 2) continue;
+    for (let i = 0; i < list0.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const A = list[i], C = list[j]; if (A.it === C.it || A.it.mat === C.it.mat || Math.abs(A.v - C.v) > 0.0011) continue;
+      if (!A.it.isBox && !C.it.isBox) continue;
+      const ar = area(A.it, C.it, A.axis); if (ar <= 0.0004) continue;
+      // hidden if something solid lies flat against this face, facing it
+      const R = { min: {}, max: {} }; for (const q of ['x', 'y', 'z']) { R.min[q] = Math.max(A.it.b.min[q], C.it.b.min[q]); R.max[q] = Math.min(A.it.b.max[q], C.it.b.max[q]); }
+      const opp = faces.get(key(A.axis, -A.dir, A.v)) || [];
+      if (opp.some(f => f.it !== A.it && f.it !== C.it && others(A.axis).every(q => f.it.b.min[q] <= R.min[q] + 0.01 && f.it.b.max[q] >= R.max[q] - 0.01))) continue;
+      if (A.axis === 'y' && A.dir < 0 && A.v < 0.06) continue;
+      // lift the smaller face's box (a plane cannot be lifted: lift the box against it)
+      let small = vol(A.it) <= vol(C.it) ? A : C;
+      if (!small.it.isBox) small = small === A ? C : A;
+      const l = lift.get(small.it) || lift.set(small.it, []).get(small.it);
+      if (!l.some(x => x[0] === small.axis && x[1] === small.dir)) l.push([small.axis, small.dir]);
+    }
+  }
+  let n = 0;
+  for (const [it, dirs] of lift) {
+    const m = it.m, e = m.matrixWorld.elements;
+    for (const [axis, dir] of dirs) {
+      const ai = axis === 'x' ? 0 : axis === 'y' ? 1 : 2;
+      // which local axis of the box maps onto this world axis
+      const col = [0, 1, 2].find(c => Math.abs(e[c * 4 + ai]) > 1e-4);
+      const sc = ['x', 'y', 'z'][col], world = Math.abs(e[col * 4 + ai]);
+      m.scale[sc] += EPS / (world / m.scale[sc]);
+      m.position[axis] += dir * EPS / 2;
+    }
+    m.updateMatrix(); n++;
+  }
+  return n;
+};
 })();
 </script>
 <script id="bm-55-optimize">
@@ -14625,6 +14725,7 @@ class Game {
     this.fx.look = new BM.LightLook(this.fx, this);
     this.clock_ = this.towerClock ? new BM.TowerClock(this) : null;
     this.ui = new UI(this);
+    this.coplanarFixed = BM.resolveCoplanar ? BM.resolveCoplanar(this) : 0;   // (no two surfaces in one plane: no flicker)
     this.optStats = BM.optimize(this);
     this.quality = new BM.Quality(s => this.applyQuality(s), this.opts.quality !== undefined ? this.opts.quality : 2);
     this.applyQuality(this.quality.settings);
@@ -15915,6 +16016,7 @@ K.barStool = (B, x, z, y0, ry, o) => {
   f.mesh(G.cyl, 'hBlackSteel', 0, 0.01, 0, 0.42, 0.02, 0.42); f.mesh(G.cyl, 'hBlackSteel', 0, h / 2, 0, 0.05, h - 0.02, 0.05);
   f.mesh(G.ring, 'hBrass', 0, h * 0.4, 0, 0.36, 0.36, 0.36, -Math.PI / 2);
   f.mesh(G.cyl, m, 0, h, 0, 0.42, 0.07, 0.42); f.box(m, 0, h + 0.19, -0.17, 0.36, 0.24, 0.05, -0.12);
+  f.box('hBlackSteel', 0, h + 0.07, -0.16, 0.03, 0.12, 0.02, -0.12);   // the post that holds the back
 };
 /* Tables: a top and its legs (four, a slab pair, or a pedestal) */
 K.table = (B, x, z, y0, w, d, ry, o) => {
@@ -15952,12 +16054,13 @@ K.rug = (B, x, z, y, w, d, ry, o) => { o = o || {}; const f = frame(B, x, z, y, 
 K.plant = (B, x, z, y0, kind, h, o) => {
   o = o || {}; h = h || 2.2; const pot = o.pot || 'hCeramicDark', rnd = BM.mulberry32(Math.floor(x * 13 + z * 7));
   B.mesh(G.cyl, pot, x, y0 + 0.3, z, 0.62, 0.6, 0.62); B.mesh(G.cyl, 'hSoil', x, y0 + 0.59, z, 0.55, 0.02, 0.55);
+  const twig = (ax, ay, az, bx, by, bz, t) => { const l = Math.hypot(bx - ax, by - ay, bz - az); const m = B.mesh(G.post, 'hBark', (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, t, l, t); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(bx - ax, by - ay, bz - az).normalize()); m.updateMatrix(); };
   if (kind === 'olive') {
     for (let i = 0; i < 3; i++) { const m = B.mesh(G.post, 'hBark', x + (i - 1) * 0.06, y0 + 0.6 + h * 0.25, z, 0.07, h * 0.5, 0.07); m.rotation.set((i - 1) * 0.15, 0, (i - 1) * 0.2); m.updateMatrix(); }
-    for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, r = 0.2 + rnd() * 0.55; B.mesh(G.sphere, 'hOliveLeaf', x + Math.cos(a) * r, y0 + 0.6 + h * 0.55 + rnd() * h * 0.35, z + Math.sin(a) * r, 0.35 + rnd() * 0.25, 0.22 + rnd() * 0.12, 0.35 + rnd() * 0.25); }
+    for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, r = 0.2 + rnd() * 0.55, lx = x + Math.cos(a) * r, ly = y0 + 0.6 + h * 0.55 + rnd() * h * 0.35, lz = z + Math.sin(a) * r; B.mesh(G.sphere, 'hOliveLeaf', lx, ly, lz, 0.35 + rnd() * 0.25, 0.22 + rnd() * 0.12, 0.35 + rnd() * 0.25); twig(x, y0 + 0.6 + h * 0.45, z, lx, ly, lz, 0.025); }
   } else if (kind === 'fig') {
     B.mesh(G.post, 'hBark', x, y0 + 0.6 + h * 0.3, z, 0.05, h * 0.6, 0.05);
-    for (let i = 0; i < 18; i++) { const a = i * 2.4, yy = y0 + 0.9 + (i / 18) * h * 0.8, r = 0.15 + rnd() * 0.25; const m = B.mesh(G.sphere, 'hFigLeaf', x + Math.cos(a) * r, yy, z + Math.sin(a) * r, 0.34, 0.04, 0.26); m.rotation.set(0.4 + rnd() * 0.4, -a, 0, 'YXZ'); m.updateMatrix(); }
+    for (let i = 0; i < 18; i++) { const a = i * 2.4, yy = y0 + 0.9 + (i / 18) * h * 0.8, r = 0.15 + rnd() * 0.25, lx = x + Math.cos(a) * r, lz = z + Math.sin(a) * r; const m = B.mesh(G.sphere, 'hFigLeaf', lx, yy, lz, 0.34, 0.04, 0.26); m.rotation.set(0.4 + rnd() * 0.4, -a, 0, 'YXZ'); m.updateMatrix(); twig(x, yy - 0.12, z, x + Math.cos(a) * (r - 0.12), yy, z + Math.sin(a) * (r - 0.12), 0.012); }
   } else {
     for (let i = 0; i < 14; i++) { const m = B.mesh(G.cone, 'longGrass', x + (rnd() - 0.5) * 0.3, y0 + 0.6 + h * 0.3, z + (rnd() - 0.5) * 0.3, 0.04, h * 0.6, 0.04); m.rotation.set((rnd() - 0.5) * 0.6, 0, (rnd() - 0.5) * 0.6); m.updateMatrix(); }
   }
@@ -16081,7 +16184,7 @@ K.clothes = (B, axis, c, a0, a1, y, n, o) => {
   if (axis === 'x') B.box('hBrass', (a0 + a1) / 2, y, c, a1 - a0, 0.02, 0.02); else B.box('hBrass', c, y, (a0 + a1) / 2, 0.02, 0.02, a1 - a0);
   for (let a = a0 + 0.05; a < a1 - 0.03; a += 0.05 + rnd() * 0.04) {
     const L = (o.long ? 1.2 : 0.7) + rnd() * 0.25, m = cols[Math.floor(rnd() * cols.length)];
-    if (axis === 'x') B.box(m, a, y - 0.04 - L / 2, c, 0.025, L, 0.48); else B.box(m, c, y - 0.04 - L / 2, a, 0.48, L, 0.025);
+    if (axis === 'x') { B.box(m, a, y - 0.03 - L / 2, c, 0.025, L, 0.48); B.box('hChrome', a, y - 0.02, c, 0.006, 0.04, 0.006); } else { B.box(m, c, y - 0.03 - L / 2, a, 0.48, L, 0.025); B.box('hChrome', c, y - 0.02, a, 0.006, 0.04, 0.006); }
   }
 };
 /* A floating stone vanity with its shadow gap lit, two basins, wall taps, two backlit mirrors */
@@ -16111,7 +16214,7 @@ K.poolTable = (B, x, z, y0, ry) => {
   const balls = [0xffffff, 0xf0c020, 0x2040c0, 0xd02020, 0x6020a0, 0xff7010, 0x208030, 0x801010, 0x101010, 0xf0c020, 0x2040c0, 0xd02020, 0x6020a0, 0xff7010, 0x208030, 0x801010];
   let i = 0; for (let r = 0; r < 5; r++) for (let k = 0; k <= r; k++) { const c = balls[1 + (i++ % 15)]; f.mesh(G.sphere, BM.Ball ? BM.Ball(c) : new THREE.MeshPhongMaterial({ color: c, shininess: 120 }), 0.6 + r * 0.05, 0.818, (k - r / 2) * 0.058, 0.057, 0.057, 0.057); }
   f.mesh(G.sphere, BM.Ball ? BM.Ball(0xffffff) : new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 120 }), -0.7, 0.818, 0, 0.057, 0.057, 0.057);
-  { const cue = f.box('hOak', 0.1, 0.83, 0.3, 1.45, 0.025, 0.025); }
+  { const cue = f.box('hOak', 0.1, 0.802, 0.3, 1.45, 0.025, 0.025); }
   f.collide(L, W, 0.85, 'pool table');
 };
 const BALLS = {}; BM.Ball = c => BALLS[c] || (BALLS[c] = new THREE.MeshPhongMaterial({ color: c, shininess: 120, specular: 0x888888 }));
@@ -17651,10 +17754,10 @@ BM.buildHalcyonAmenities = function (B, game) {
   P.addWall(37.75, 38.25, -10.65, -9.35, 0, 0.5, { kind: 'furniture', tag: 'bench' });
   B.box('hChrome', 31.5, 0.3, -8, 0.12, 0.06, 2.2); B.box('hBlackSteel', 31.5, 0.38, -8.4, 0.3, 0.06, 0.35);
   { const fan = B.mesh(G.cyl, 'hBlackSteel', 31.5, 0.45, -9.0, 0.56, 0.26, 0.56); fan.rotation.z = Math.PI / 2; fan.updateMatrix(); }
-  B.box('hBlackSteel', 31.5, 0.15, -6.95, 0.5, 0.06, 0.08); B.box('hBlackSteel', 31.5, 0.75, -8.95, 0.15, 0.45, 0.04); B.box('hBlackGlass', 31.5, 1.0, -8.92, 0.22, 0.16, 0.03);
+  B.box('hBlackSteel', 31.5, 0.03, -6.95, 0.5, 0.06, 0.08); B.box('hBlackSteel', 31.5, 0.75, -8.95, 0.15, 0.45, 0.04); B.box('hBlackGlass', 31.5, 1.0, -8.92, 0.22, 0.16, 0.03);
   P.addWall(31.2, 31.8, -9.3, -6.9, 0, 0.6, { kind: 'furniture', tag: 'rower' });
   const tv = canvasMat(256, 144, (g) => { const gr = g.createLinearGradient(0, 0, 256, 144); gr.addColorStop(0, '#0a1a2a'); gr.addColorStop(1, '#16324a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 144); g.fillStyle = '#5ad0ff'; g.font = 'bold 20px sans-serif'; g.fillText('HIIT · 32:00', 20, 40); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('Heart rate 128', 20, 70); g.fillText('Calories 412', 20, 92); g.fillStyle = '#ff5a8a'; g.fillRect(20, 110, 150, 8); });
-  B.mesh(G.plane, tv, W.x0 + 0.06, 1.8, -10, 2.2, 1.24, 1, Math.PI / 2);
+  B.box('hBlackSteel', W.x0 + 0.03, 1.8, -10, 0.04, 1.3, 2.26); B.mesh(G.plane, tv, W.x0 + 0.052, 1.8, -10, 2.2, 1.24, 1, Math.PI / 2);
   const gymL = roomLights('gym', 'ground', W.x0, W.x1, W.z0, W.split, W.h, 3.4);
   keypad('gym', gymL, [30, 1.3, W.split - 0.12], [0, -1]);
   // the spa
@@ -17690,7 +17793,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   led({ id: 'plunge-light', name: 'Cold plunge', room: 'spa', pos: [37, 0.5, W.z1 - 1.4], colour: 0x4ab8ff, target: 0.7, range: 3, corona: 0 });
   B.interactable({ id: 'plunge', label: 'Cold plunge: 6°C', pos: [37, 0.95, W.z1 - 2.25], n: [0, -1], act: g => BM.halcyonSay(g, 'The cold plunge is at six degrees. Two minutes, after the sauna.', 3) });
   // a rain shower and two loungers by the glass
-  B.boxE(M.steel, 39.4, 40.6, 2.55, 2.6, W.z1 - 1.8, W.z1 - 0.6); B.boxE(new THREE.MeshPhongMaterial({ color: 0x3a3a3c, shininess: 20 }), 39.2, 40.8, 0.02, 0.04, W.z1 - 2, W.z1 - 0.4);
+  B.boxE(M.steel, 39.4, 40.6, 2.55, 2.6, W.z1 - 1.8, W.z1 - 0.6); B.boxE(M.steel, 39.97, 40.03, 2.6, W.h, W.z1 - 1.23, W.z1 - 1.17);   // the head, on its pipe from the ceiling B.boxE(new THREE.MeshPhongMaterial({ color: 0x3a3a3c, shininess: 20 }), 39.2, 40.8, 0.02, 0.04, W.z1 - 2, W.z1 - 0.4);
   for (const x of [42, 43.2]) K_.lounger(B, x, -0.5, 0.03, Math.PI, { mat: 'hFabricSand' });
   const spaL = roomLights('spa', 'ground', W.x0, W.x1, W.split, W.z1, W.h, 3.4);
   keypad('spa', spaL, [36, 1.3, W.split + 0.12], [0, 1]);
@@ -17769,7 +17872,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   K_.plant(B, 25.2, -17.0, F1, 'fig', 1.8, { pot: 'hTravertine' });
   // the rain shower: a glass box, a big square head
   B.solid(M.glass, 23.6, 26, F1, ROOF_(), -4.2, -4.17, { kind: 'wall', tag: 'shower glass' });
-  B.boxE(M.steel, 24.3, 25.3, ROOF_() - 0.4, ROOF_() - 0.36, -3.5, -2.5);
+  B.boxE(M.steel, 24.3, 25.3, ROOF_() - 0.4, ROOF_() - 0.36, -3.5, -2.5); B.boxE(M.steel, 24.77, 24.83, ROOF_() - 0.36, ROOF_(), -3.03, -2.97);
   B.boxE(new THREE.MeshPhongMaterial({ color: 0x3a3a3c, shininess: 30 }), 23.6, 26, F1, F1 + 0.02, -4.2, -2);
   // the double vanity on the new wall
   // the double vanity: floating rift oak, a marble top, two basins and wall taps, two backlit mirrors, light in the shadow gap under it
@@ -18046,6 +18149,7 @@ BM.buildHalcyonGrounds = function (B, game) {
   for (let z = SC.z0; z <= SC.z1; z += 3) for (const x of [SC.x0, SC.x1]) B.box(M.charcoal, x, 1.5, z, 0.06, 3, 0.06);
   // a basketball hoop on the north end
   B.box(M.charcoal, cx, 1.6, SC.z1 - 0.3, 0.12, 3.2, 0.12); B.box(M.white, cx, 3.35, SC.z1 - 0.65, 1.8, 1.05, 0.04);
+  B.box(M.charcoal, cx, 3.35, SC.z1 - 0.51, 0.08, 0.08, 0.3); B.box(M.charcoal, cx, 3.05, SC.z1 - 0.7, 0.06, 0.04, 0.06);   // the arm out to the board, the rim's bracket
   { const rim = B.mesh(G.ring, new THREE.MeshPhongMaterial({ color: 0xff5a10 }), cx, 3.05, SC.z1 - 0.95, 0.46, 0.46, 0.46); rim.rotation.x = -Math.PI / 2; rim.updateMatrix(); }
   // floodlights on four masts
   for (const [x, z] of [[SC.x0 + 0.5, SC.z0 + 6], [SC.x1 - 0.5, SC.z0 + 6], [SC.x0 + 0.5, SC.z1 - 6], [SC.x1 - 0.5, SC.z1 - 6]]) {
@@ -18107,7 +18211,7 @@ BM.buildHalcyonGrounds = function (B, game) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
       const k = rnd();
       if (k < 0.55) { for (let j = 0; j < 4; j++) { const b = B.mesh(G.cone, rnd() < 0.5 ? 'longGrass' : 'dryGrass', x + (rnd() - 0.5) * 0.4, 0.45, z + (rnd() - 0.5) * 0.4, 0.05, 0.9 + rnd() * 0.5, 0.05); b.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5); b.updateMatrix(); } }
-      else B.mesh(G.lowSphere, ['flowersWhite', 'flowersPurple', 'flowersRed'][Math.floor(rnd() * 3)], x, 0.25, z, 0.4 + rnd() * 0.3, 0.35, 0.4 + rnd() * 0.3);
+      else B.mesh(G.lowSphere, ['flowersWhite', 'flowersPurple', 'flowersRed'][Math.floor(rnd() * 3)], x, 0.15, z, 0.4 + rnd() * 0.3, 0.35, 0.4 + rnd() * 0.3);
     }
   };
   // along both sides of the drive, round the forecourt, along the boundary, round the pavilion
@@ -18407,15 +18511,16 @@ BM.buildHalcyonRooms = function (B, game) {
   K.credenza(B, 7.65, -13, F1, 2.4, -Math.PI / 2, { mat: 'hSmokedOak' }); K.art(B, 7.89, F1 + 1.8, -13, 1.8, 1.1, -Math.PI / 2, 2);
   K.floorLamp(B, -2.6, -9.6, F1);
   led({ id: 'landing-lamp', name: 'Floor lamp', room: 'landing', pos: [-2.6, F1 + 1.5, -9.6], colour: 0xffc890, target: 0.45, range: 4, corona: 0.3, glow: [-2.6, F1 + 1.6, -9.6, 0.43, 0.35, 0.43], glowGeo: 'cyl' });
-  K.plant(B, 6.8, -16.9, F1, 'olive', 2.2);
+  K.plant(B, 6.3, -16.9, F1, 'olive', 2.2);
   B.levelName = 'ground'; B.room = 'house';
 
   /* ================= THE POOL TERRACE: LOUNGERS IN PAIRS, UMBRELLAS ================= */
   B.zone = 'exterior'; B.room = 'grounds';
   for (const s of [-1, 1]) {
-    for (const x of [19, 19.8, 23, 23.8]) K.lounger(B, s * x, -29.5, 0.02, Math.PI);
-    for (const x of [21.4]) { B.mesh(G.cyl, 'hTravertine', s * x, 0.06, -28.2, 0.5, 0.12, 0.5); B.mesh(G.post, 'hBlackSteel', s * x, 1.3, -28.2, 0.05, 2.5, 0.05); B.box('hFabricSand', s * x, 2.5, -28.2, 3, 0.05, 3); B.box('hFabricSand', s * x, 2.45, -28.2, 3.02, 0.12, 3.02); }
-    K.sideTable(B, s * 19.4, -27.8, 0.02); K.sideTable(B, s * 23.4, -27.8, 0.02);
+    const xs = s < 0 ? [19, 19.8, 23, 23.8] : [24.8, 25.6, 28.4, 29.2], ux = s < 0 ? 21.4 : 27.0;   // (the hot tub is east, at x 20–24)
+    for (const x of xs) K.lounger(B, s * Math.abs(x), -29.5, 0.02, Math.PI);
+    for (const x of [ux]) { B.mesh(G.cyl, 'hTravertine', s * x, 0.06, -28.2, 0.5, 0.12, 0.5); B.mesh(G.post, 'hBlackSteel', s * x, 1.3, -28.2, 0.05, 2.5, 0.05); B.box('hFabricSand', s * x, 2.5, -28.2, 3, 0.05, 3); B.box('hFabricSand', s * x, 2.45, -28.2, 3.02, 0.12, 3.02); }
+    K.sideTable(B, s * (s < 0 ? 19.4 : 25.2), -27.8, 0.02); K.sideTable(B, s * (s < 0 ? 23.4 : 28.8), -27.8, 0.02);
   }
   B.zone = 'mansion';
 };
@@ -18575,14 +18680,14 @@ BM.buildHalcyonDetail = function (B, game) {
   B.furniture('hBlackSteel', -19, 13.35, 0, 3.0, 0.9, 0.6, 'counter'); B.boxE('hChrome', -20.5, -17.5, 0.9, 0.93, 13.04, 13.66);
   B.box('hBlackSteel', -19.8, 1.13, 13.4, 0.36, 0.4, 0.34); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'hCeramic', -19.1 + i * 0.14, 0.98, 13.3, 0.08, 0.09, 0.08);
   B.mesh(G.plane, BM.labelMat('ALL SYSTEMS NORMAL · GATE SHUT · 9 CAMERAS · ALARM SET', { w: 512, h: 64, size: 22, bg: '#0a1a14', fg: '#5ad08a' }), -19, 2.2, 13.67, 2.6, 0.32, 1, Math.PI);
-  { const ck = B.mesh(G.cyl, 'hWhite', -14.2, 2.6, 6.5, 0.4, 0.04, 0.4); ck.rotation.z = Math.PI / 2; ck.updateMatrix(); B.box('hBlackSteel', -14.25, 2.64, 6.5, 0.006, 0.14, 0.01); B.box('hBlackSteel', -14.25, 2.6, 6.55, 0.006, 0.01, 0.1); }
+  { const ck = B.mesh(G.cyl, 'hWhite', -14.17, 2.6, 6.5, 0.4, 0.04, 0.4); ck.rotation.z = Math.PI / 2; ck.updateMatrix(); B.box('hBlackSteel', -14.193, 2.64, 6.5, 0.006, 0.14, 0.01); B.box('hBlackSteel', -14.193, 2.6, 6.55, 0.006, 0.01, 0.1); }
   K.plant(B, -14.8, 2.8, 0, 'fig', 1.8);
 
   /* ================= THE CINEMA ================= */
   B.room = 'cinema';
   // tower speakers either side of the screen, a centre speaker under it, a subwoofer
   for (const z of [3.7, 12.3]) { B.solid('hSpeaker', 25.0, 25.5, 0, 1.9, z - 0.3, z + 0.3, { kind: 'furniture', tag: 'speaker' }); for (const [y, d] of [[1.55, 0.18], [1.2, 0.25], [0.8, 0.25], [0.4, 0.25]]) { const c = B.mesh(G.cyl, 'hBlackSteel', 24.995, y, z, d, 0.01, d); c.rotation.z = Math.PI / 2; c.updateMatrix(); } }
-  B.box('hSpeaker', 25.2, 0.25, 8, 0.4, 0.3, 1.2); B.box('hSpeaker', 24.9, 0.3, 11.4, 0.6, 0.6, 0.6);
+  B.box('hSpeaker', 25.2, 0.17, 8, 0.4, 0.3, 1.2); B.box('hSpeaker', 24.9, 0.3, 11.4, 0.6, 0.6, 0.6);
   // sconces on the side walls (they fade with the rest when a film starts)
   for (const [x, z] of [[16.5, 2.16], [20.5, 2.16], [16.5, 13.64], [20.5, 13.64]]) {
     B.box('hBrass', x, 2.2, z, 0.12, 0.4, 0.06);
@@ -18593,7 +18698,7 @@ BM.buildHalcyonDetail = function (B, game) {
   for (let i = 0; i < 4; i++) { B.mesh(G.cyl, 'hBottleClear', 14.45, 1.1, 9.9 + i * 0.25, 0.16, 0.22, 0.16); B.mesh(G.cyl, ['hRed', 'hPopcorn', 'hFabricBlue', 'hFabricOlive'][i], 14.45, 1.06, 9.9 + i * 0.25, 0.14, 0.12, 0.14); }
   B.box('hRed', 14.45, 1.22, 11.5, 0.42, 0.06, 0.42); B.box('hBottleClear', 14.45, 1.45, 11.5, 0.42, 0.42, 0.42); B.box('hRed', 14.45, 1.69, 11.5, 0.44, 0.06, 0.44);
   for (let i = 0; i < 20; i++) B.mesh(G.lowSphere, 'hPopcorn', 14.3 + (i % 4) * 0.1, 1.28 + Math.floor(i / 8) * 0.04, 11.36 + (i % 5) * 0.07, 0.05);
-  for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'hRed', 14.32 + i * 0.12, 1.06, 12.3, 0.08, 0.14, 0.08);
+  for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'hRed', 14.32 + i * 0.12, 1.06, 11.85, 0.08, 0.14, 0.08);
 
   /* ================= THE CAR GALLERY ================= */
   B.room = 'garage';
@@ -18659,7 +18764,7 @@ BM.buildHalcyonDetail = function (B, game) {
   K.table(B, 13, -9.4, F1, 1.3, 0.7, 0, { top: 'hTravertine', h: 0.36, legs: 'slab', t: 0.05, tag: 'coffee table' });
   K.vase(B, 12.7, F1 + 0.36, -9.4, 0.7); K.books(B, 13.35, F1 + 0.36, -9.3, 3, 0.3); candle(13.0, F1 + 0.36, -9.6, 0.1);
   K.floorLamp(B, 10.6, -7.5, F1); lampGlow('master-floor-lamp', 'Floor lamp', 'master suite', 10.6, F1 + 1.6, -7.5, 0.43, 0.35);
-  K.plant(B, 8.7, -16.6, F1, 'olive', 2.3, { pot: 'hTravertine' });
+  K.plant(B, 9.3, -16.6, F1, 'olive', 2.3, { pot: 'hTravertine' });
 
   /* ================= THE MAIN BATHROOM ================= */
   // a wall-hung WC behind a frosted screen, a brass towel ladder hung with towels, a teak bath tray, mats, the shower's niche and rain head
@@ -18774,7 +18879,7 @@ BM.buildHalcyonDetail = function (B, game) {
   { const x = -39, z = -19.6; K.table(B, x, z, 0.02, 2.6, 1.0, 0, { top: 'hTeak', h: 0.75, legs: 'slab', tag: 'outdoor table' });
     for (const lx of [-0.9, -0.3, 0.3, 0.9]) { K.diningChair(B, x + lx, z - 0.72, 0.02, 0, { wood: 'hTeak', mat: 'hFabricSand' }); K.diningChair(B, x + lx, z + 0.72, 0.02, Math.PI, { wood: 'hTeak', mat: 'hFabricSand' }); }
     for (const lx of [-0.6, 0, 0.6]) { B.mesh(G.cyl, 'hBottleClear', x + lx, 0.87, z, 0.12, 0.2, 0.12); candle(x + lx, 0.78, z, 0.1); } }
-  for (const s of [-1, 1]) for (const x of [19, 23.8]) { B.box(s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.4, -29.7, 0.5, 0.02, 0.9); const r = B.mesh(G.cyl, s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.42, -30.3, 0.14, 0.45, 0.14); r.rotation.z = Math.PI / 2; r.updateMatrix(); }
+  for (const s of [-1, 1]) for (const x of (s < 0 ? [19, 23.8] : [24.8, 29.2])) { B.box(s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.355, -29.7, 0.5, 0.02, 0.9); const r = B.mesh(G.cyl, s < 0 ? 'hFabricBlue' : 'hTowel', s * x, 0.42, -30.3, 0.14, 0.45, 0.14); r.rotation.z = Math.PI / 2; r.updateMatrix(); }
   B.zone = 'mansion'; B.levelName = 'ground'; B.room = 'house';
 };
 

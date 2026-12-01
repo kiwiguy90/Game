@@ -31,7 +31,7 @@ BM.buildDoorbells = function (B, game) {
   B.mesh(G.plane, BM.labelMat('LODGE', { w: 128, h: 40, size: 22, bg: '#8a7034', fg: '#2a1e0a' }), gx, 1.29, gz + 0.012, 0.1, 0.03, 1);
   // the bell itself, on the lodge wall inside, by the door
   B.room = 'lodge';
-  B.mesh(G.sphere, 'brass', -8.6, 2.3, 87.72, 0.16, 0.16, 0.08); B.box('metalDark', -8.6, 2.12, 87.75, 0.08, 0.1, 0.04);
+  B.box('metalDark', -8.6, 2.2, 87.78, 0.08, 0.3, 0.04); B.mesh(G.sphere, 'brass', -8.6, 2.3, 87.73, 0.16, 0.16, 0.08);
   B.room = 'grounds';
   B.interactable({
     id: 'gate-bell', label: 'Ring the bell', pos: [gx, 1.38, gz + 0.02], n: [0, 1], approachDist: 0.8,

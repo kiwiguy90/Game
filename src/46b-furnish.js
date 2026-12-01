@@ -264,12 +264,12 @@ BM.buildFurnishings = function (B, game) {
   B.box('brick', -9.6, 5.15, -11.45, 0.7, 0.5, 0.4); { const r = B.mesh(G.wedge, 'slate', -9.6, 5.4, -11.45, 0.74, 0.3, 0.42); }
   for (let i = 0; i < 6; i++) B.box(i === 2 ? 'candleGlow' : 'darkGlass', -9.85 + (i % 3) * 0.25, 5.05 + Math.floor(i / 3) * 0.2, -11.24, 0.08, 0.1, 0.01);
   // the blackboard on its easel, a lesson half rubbed out
-  for (const dx of [-0.3, 0.3]) { const l = B.mesh(G.post, 'wood', -7.4 + dx, 5.0, -8.6, 0.04, 1.6, 0.04); l.rotation.x = -0.15; l.updateMatrix(); }
-  label('Eleanor Blackthorn\n  5  x  7  =  35\n  I must not tell', -7.4, 5.2, -8.55, 0, 0.7, 0.5, { w: 256, h: 180, size: 20, bg: '#1e2420', fg: '#cfd2c8', border: '#4a3a28' });
-  P.addWall(-7.8, -7.0, -8.8, -8.4, 4.2, 5.8, { kind: 'furniture', tag: 'blackboard' });
+  for (const dx of [-0.3, 0.3]) { const l = B.mesh(G.post, 'wood', -7.4 + dx, 5.0, -10.0, 0.04, 1.6, 0.04); l.rotation.x = -0.15; l.updateMatrix(); }
+  label('Eleanor Blackthorn\n  5  x  7  =  35\n  I must not tell', -7.4, 5.2, -9.95, 0, 0.7, 0.5, { w: 256, h: 180, size: 20, bg: '#1e2420', fg: '#cfd2c8', border: '#4a3a28' });
+  P.addWall(-7.8, -7.0, -10.2, -9.8, 4.2, 5.8, { kind: 'furniture', tag: 'blackboard' });   // (clear of the door's swing)
   // the dolls' tea party: four chairs, three dolls, one place empty
   B.furniture('wood', -10.5, -8.0, 4.2, 0.6, 0.45, 0.6, 'tea party table');
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = -10.5 + Math.cos(a) * 0.42, z = -8.0 + Math.sin(a) * 0.42; B.box('wood', x, 4.4, z, 0.2, 0.04, 0.2); if (i < 3) doll(x, 4.42, z, -a + Math.PI / 2, ['dollDress', 'fabricRed', 'flowersWhite'][i]); }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = -10.5 + Math.cos(a) * 0.42, z = -8.0 + Math.sin(a) * 0.42; B.box('wood', x, 4.4, z, 0.2, 0.04, 0.2); for (const [lx, lz] of [[-0.08, -0.08], [0.08, -0.08], [-0.08, 0.08], [0.08, 0.08]]) B.box('wood', x + lx, 4.29, z + lz, 0.025, 0.18, 0.025); { const bx = x + Math.cos(a) * 0.09, bz = z + Math.sin(a) * 0.09; B.box('wood', bx, 4.56, bz, Math.abs(Math.sin(a)) * 0.17 + 0.02, 0.28, Math.abs(Math.cos(a)) * 0.17 + 0.02); } if (i < 3) doll(x, 4.42, z, -a + Math.PI / 2, ['dollDress', 'fabricRed', 'flowersWhite'][i]); }
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'porcelain', -10.5 + Math.cos(i * 1.57) * 0.18, 4.68, -8.0 + Math.sin(i * 1.57) * 0.18, 0.06, 0.04, 0.06);
   // her drawings pinned at child height along the wall, the dates rising to 1974
   for (let i = 0; i < 9; i++) B.box('paper', -6.12, 5.0 + (i % 2) * 0.32, -11.4 + i * 0.32, 0.004, 0.26, 0.28, 0);

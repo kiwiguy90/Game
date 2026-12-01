@@ -164,11 +164,11 @@ BM.buildMausoleum = function (B, game) {
   B.box('iron', 41.1, (eaves + 3.1) / 2, cz, 0.02, eaves - 3.1, 0.02);
   estate({ id: 'crypt-lamp', name: 'Mausoleum lamp', kind: 'incandescent', style: 'lantern', pos: [41.1, 2.9, cz], colour: 0xffa040, target: 1.0, range: 8, flicker: 0.12, lightType: 'flicker' });
   for (const zf of [iz0 + 0.4, iz1 - 0.4]) for (const x of [38.0, 43.0]) {
-    B.box('metalDark', x, 0.6, zf, 0.3, 0.06, 0.16);
+    B.box('metalDark', x, 0.03, zf + (zf < cz ? -0.26 : 0.26), 0.3, 0.06, 0.16);   // an uplight on the floor at the foot of the wall
     estate({ id: 'crypt-wash-' + x + (zf < cz ? 'n' : 's'), name: 'Niche light', kind: 'incandescent', style: 'none', pos: [x, 0.7, zf], spot: true, dir: [0, 1, zf < cz ? -0.25 : 0.25], colour: 0x8fa8ff, target: 0.6, range: 5, corona: 0 });
   }
   // the old plaque at the doors, rewritten
-  B.readable('plaque-mausoleum', 'The mausoleum doors', 'BLACKTHORN\nMDCCLXXI\n\nThe bronze doors have gone green. They are not locked: the chain hangs loose through one handle, and the doors open on their own weight once they are moving.\n\nThe family has come in here for two hundred years. Five names on the stone in the cemetery; sixty-odd plates on the walls inside.', [x0 - 0.2, 1.5, MZ.doorZ - 1.45], [-1, 0], { plaque: true });
+  B.readable('plaque-mausoleum', 'The mausoleum doors', 'BLACKTHORN\nMDCCLXXI\n\nThe bronze doors have gone green. They are not locked: the chain hangs loose through one handle, and the doors open on their own weight once they are moving.\n\nThe family has come in here for two hundred years. Five names on the stone in the cemetery; sixty-odd plates on the walls inside.', [x0 - 0.012, 1.5, MZ.doorZ - 1.45], [-1, 0], { plaque: true });
 
   game.mausoleum = { glass, votives, lamp: () => game.grid.light('crypt-lamp'), lit: -1 };
   B.room = 'grounds';

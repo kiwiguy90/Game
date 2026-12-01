@@ -247,6 +247,7 @@ class Game {
     this.fx.look = new BM.LightLook(this.fx, this);
     this.clock_ = this.towerClock ? new BM.TowerClock(this) : null;
     this.ui = new UI(this);
+    this.coplanarFixed = BM.resolveCoplanar ? BM.resolveCoplanar(this) : 0;   // (no two surfaces in one plane: no flicker)
     this.optStats = BM.optimize(this);
     this.quality = new BM.Quality(s => this.applyQuality(s), this.opts.quality !== undefined ? this.opts.quality : 2);
     this.applyQuality(this.quality.settings);

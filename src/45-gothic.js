@@ -149,7 +149,9 @@ BM.buildGothic = function (B, game) {
   B.levelName = 'tower'; B.room = 'clock tower';
   const TW = { t: 0.5, mat: 'gothicStone', y0: EAVES, y1: T.top };
   B.wall('x', T.z1 - 0.25, T.x0, T.x1, TW);          // south: carries the dial
-  B.wall('x', T.z0 + 0.25, T.x0, T.x1, TW);          // north
+  // north: open below the base-room floor where the ladder from the attic rises through it
+  B.wall('x', T.z0 + 0.25, T.x0, -0.65, TW); B.wall('x', T.z0 + 0.25, 0.65, T.x1, TW); B.wall('x', T.z0 + 0.25, -0.65, 0.65, Object.assign({}, TW, { y0: T.base }));
+  B.phys.addWall(-0.65, 0.65, T.z0, T.z0 + 0.5, EAVES, T.base, { kind: 'rail', occludes: false, tag: 'tower ladder slot' });
   B.wall('z', T.x0 + 0.25, T.z0, T.z1, TW);          // west
   B.wall('z', T.x1 - 0.25, T.z0, T.z1, TW);          // east
   const IX0 = T.x0 + 0.5, IX1 = T.x1 - 0.5, IZ0 = T.z0 + 0.5, IZ1 = T.z1 - 0.5; // the shaft inside: x -3.5..3.5, z 7..11.95
@@ -198,7 +200,7 @@ BM.buildGothic = function (B, game) {
   B.boxE('darkWood', -0.7, 0.7, T.base, T.base + 0.08, IZ0 - 0.1, IZ0 + 1.1);
   B.levelName = 'attic';
   for (let i = 0; i < 7; i++) B.box('wood', 0, 8.45 + i * 0.36, 6.2 + i * 0.17, 0.6, 0.05, 0.08);
-  for (const sx of [-0.32, 0.32]) { const r = B.box('wood', sx, 9.55, 6.75, 0.05, 2.9, 0.08); r.rotation.x = -0.4; r.updateMatrix(); }
+  for (const sx of [-0.32, 0.32]) { const r = B.box('wood', sx, 9.45, 6.72, 0.05, 2.6, 0.08); r.rotation.x = -0.4; r.updateMatrix(); }
   B.interactable({
     id: 'ladder-tower-up', kind: 'ladder', label: 'Climb up into the clock tower', pos: [0, 8.9, 6.1], n: [0, -1], approachDist: 0.85,
     links: [{ x: 0, y: T.base, z: IZ0 + 1.5 }], act: g => g.climb({ x: 0, y: T.base, z: IZ0 + 1.5 }, Math.PI),

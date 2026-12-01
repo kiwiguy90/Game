@@ -25,7 +25,8 @@ BM.buildSideGate = function (B, game) {
     B.box('gothicTrim', x, 2.66, 88, 0.4, 0.12, 0.6); B.mesh(G.pyramid, 'stone', x, 2.86, 88, 0.3, 0.3, 0.3);
   }
   B.box('iron', cx, 2.55, 88, w + 0.3, 0.05, 0.05);
-  for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI, x = cx - Math.cos(a) * w * 0.5; B.box('iron', x, 2.55 + Math.sin(a) * 0.32, 88, 0.05, 0.05, 0.05); }
+  { const pts = []; for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI; pts.push([cx - Math.cos(a) * w * 0.5, 2.55 + Math.sin(a) * 0.32]); }
+    pts.forEach(([x, y], i) => { B.box('iron', x, y, 88, 0.05, 0.05, 0.05); if (i) { const [px, py] = pts[i - 1], l = Math.hypot(x - px, y - py); const r = B.box('iron', (x + px) / 2, (y + py) / 2, 88, l, 0.025, 0.025); r.rotation.z = Math.atan2(y - py, x - px); r.updateMatrix(); } }); }
   B.box('iron', cx, 2.87, 88, 0.05, 0.05, 0.05);
   // the leaf: a hinged door whose panels are swapped for iron bars and a scroll
   const door = B.hingedDoor({ id: 'side-gate-leaf', axis: 'x', at: cx, c: SG.z, w, h: SG.h, y0: 0, hinge: 'low', swing: 1, mat: 'iron', panelMat: 'iron', dur: 1.3, sound: 'creak', label: 'the side gate', wallT: 0.2, interact: false });

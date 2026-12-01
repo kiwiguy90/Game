@@ -192,7 +192,7 @@ BM.buildMansion = function (B, game) {
   B.fixture({ id: 'backsitting-lamp', name: 'Table lamp', circuit: 'west', kind: 'lamp', style: 'lamp', pos: [-7.0, 1.3, -3.4], colour: 0xffb870, target: 0.6, range: 5 });
   B.furniture('wood', -7.0, -3.4, 0, 0.5, 0.8, 0.5, 'side table');
   roomSwitch('sw-backsitting', 'Sitting room lights', [-6.25, 1.4, 3.6], [-1, 0], ['backsitting-pendant', 'backsitting-lamp']);
-  B.readable('note-newspaper', 'Newspaper, 22 October 1974', 'THE COUNTY GAZETTE\n\nBLACKTHORN GIRL "TO REST ABROAD"\n\nThe family of Blackthorn Manor confirmed last night that Miss Eleanor Blackthorn, 25, will travel to a private clinic in Switzerland "for her nerves". A spokesman for the family declined to comment on local rumours, describing their daughter as "troubled since childhood" and asking for privacy.', [-15.5, 0.87, -3.3], [0, 1]);
+  B.readable('note-newspaper', 'Newspaper, 22 October 1974', 'THE COUNTY GAZETTE\n\nBLACKTHORN GIRL "TO REST ABROAD"\n\nThe family of Blackthorn Manor confirmed last night that Miss Eleanor Blackthorn, 25, will travel to a private clinic in Switzerland "for her nerves". A spokesman for the family declined to comment on local rumours, describing their daughter as "troubled since childhood" and asking for privacy.', [-15.5, 0.47, -3.15], [0, 1]);
 
   /* ---- THE STAIR HALL (ground circuit): behind the entrance hall, through the arch ---- */
   B.room = 'corridor';

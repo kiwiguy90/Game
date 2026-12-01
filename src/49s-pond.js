@@ -115,7 +115,7 @@ BM.buildPond = function (B, game) {
   B.boxE('limestone', tx - 3, tx + 3, 0.02, 0.06, tz - 1.6, tz + 0.6);
   for (let i = 0; i < 6; i++) B.boxE('gothicTrim', tx - 3 + i, tx - 3 + i + 0.02, 0.06, 0.065, tz - 1.6, tz + 0.6);
   B.furniture('wood', tx, tz - 0.9, 0, 1.8, 0.48, 0.5, 'garden bench');
-  B.box('wood', tx, 0.8, tz - 1.16, 1.8, 0.5, 0.06);
+  B.box('wood', tx, 0.78, tz - 1.13, 1.8, 0.6, 0.06);
   for (const s of [-1, 1]) {
     estate({ id: 'pond-terrace-' + (s < 0 ? 'w' : 'e'), name: 'Terrace lamp', kind: 'incandescent', style: 'street', pos: [tx + s * 2.6, 2.4, tz - 1.2], colour: 0xffc27a, target: 0.75, range: 8 });
     P.addWall(tx + s * 2.6 - 0.12, tx + s * 2.6 + 0.12, tz - 1.32, tz - 1.08, 0, 2.4, { kind: 'tree', occludes: false, tag: 'lamp post' });

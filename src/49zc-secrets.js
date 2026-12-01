@@ -44,7 +44,7 @@ BM.buildSecrets = function (B, game) {
     B.boxE('plaster', x - d / 2, x + d / 2, ty, ty + h, z - w / 2, z + w / 2);
     B.boxE('brick', x - d / 2 - 0.005, x - d / 2, ty, ty + 0.06, z - w / 2, z + w / 2);
     { const r = B.mesh(G.wedge, 'slate', x, ty + h, z, d + 0.06, 0.32, w + 0.06); r.rotation.y = Math.PI / 2; r.updateMatrix(); }
-    for (const dz of [-0.45, 0.45]) B.box('brick', x + 0.05, ty + h + 0.3, z + dz, 0.08, 0.22, 0.08);
+    for (const dz of [-0.45, 0.45]) B.box('brick', x + 0.05, ty + h + 0.12, z + dz, 0.08, 0.3, 0.08);   // (rising out of the roof)
     B.box('darkWood', x - d / 2 - 0.008, ty + 0.11, z, 0.01, 0.2, 0.12);   // the front door
     const rows = [[ty + 0.2, ['dining', 'hall', 'drawing']], [ty + 0.48, ['bedroom1', 'upper corridor', 'bedroom2']], [ty + 0.74, ["eleanor's attic"]]];
     S.doll = { windows: [], t: 0, ghost: null, done: false };

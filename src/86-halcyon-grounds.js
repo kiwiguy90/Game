@@ -88,6 +88,7 @@ BM.buildHalcyonGrounds = function (B, game) {
   for (let z = SC.z0; z <= SC.z1; z += 3) for (const x of [SC.x0, SC.x1]) B.box(M.charcoal, x, 1.5, z, 0.06, 3, 0.06);
   // a basketball hoop on the north end
   B.box(M.charcoal, cx, 1.6, SC.z1 - 0.3, 0.12, 3.2, 0.12); B.box(M.white, cx, 3.35, SC.z1 - 0.65, 1.8, 1.05, 0.04);
+  B.box(M.charcoal, cx, 3.35, SC.z1 - 0.51, 0.08, 0.08, 0.3); B.box(M.charcoal, cx, 3.05, SC.z1 - 0.7, 0.06, 0.04, 0.06);   // the arm out to the board, the rim's bracket
   { const rim = B.mesh(G.ring, new THREE.MeshPhongMaterial({ color: 0xff5a10 }), cx, 3.05, SC.z1 - 0.95, 0.46, 0.46, 0.46); rim.rotation.x = -Math.PI / 2; rim.updateMatrix(); }
   // floodlights on four masts
   for (const [x, z] of [[SC.x0 + 0.5, SC.z0 + 6], [SC.x1 - 0.5, SC.z0 + 6], [SC.x0 + 0.5, SC.z1 - 6], [SC.x1 - 0.5, SC.z1 - 6]]) {
@@ -149,7 +150,7 @@ BM.buildHalcyonGrounds = function (B, game) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
       const k = rnd();
       if (k < 0.55) { for (let j = 0; j < 4; j++) { const b = B.mesh(G.cone, rnd() < 0.5 ? 'longGrass' : 'dryGrass', x + (rnd() - 0.5) * 0.4, 0.45, z + (rnd() - 0.5) * 0.4, 0.05, 0.9 + rnd() * 0.5, 0.05); b.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5); b.updateMatrix(); } }
-      else B.mesh(G.lowSphere, ['flowersWhite', 'flowersPurple', 'flowersRed'][Math.floor(rnd() * 3)], x, 0.25, z, 0.4 + rnd() * 0.3, 0.35, 0.4 + rnd() * 0.3);
+      else B.mesh(G.lowSphere, ['flowersWhite', 'flowersPurple', 'flowersRed'][Math.floor(rnd() * 3)], x, 0.15, z, 0.4 + rnd() * 0.3, 0.35, 0.4 + rnd() * 0.3);
     }
   };
   // along both sides of the drive, round the forecourt, along the boundary, round the pavilion

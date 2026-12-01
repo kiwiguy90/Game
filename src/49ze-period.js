@@ -52,6 +52,11 @@ BM.buildPeriod = function (B, game) {
   const solid = (mat, x0, x1, y0, y1, z0, z1, tag) => B.solid(mat, x0, x1, y0, y1, z0, z1, { kind: 'wall', tag: tag || 'wall' });
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'conservatory';
   const { x0, x1, z0, z1, eave, top } = CV;
+  /* clear the weeds and twigs that grew here before the glass went up (they would poke through the panes) */
+  { const veg = /deadTwig|deadBark|deadStalk|sapLeaves|leavesDark|thorn|tuft|grass|weed|nettle|bramble|flowers|longGrass|beardMoss/i, kill = [];
+    for (const m of B.zones.exterior.children) { if (!m.isMesh) continue; const n = (m.material && m.material.name) || ''; const p = m.position;
+      if (veg.test(n) && p.x > x0 - 0.6 && p.x < x1 + 0.6 && p.z > z0 - 0.6 && p.z < z1 + 0.6) kill.push(m); }
+    for (const m of kill) m.parent.remove(m); }
   /* the floor, and the iron gratings over the heating pipes round its edge */
   B.boxE('geoTile', x0, x1, 0, 0.03, z0, z1);
   for (const [a0, a1, b0, b1] of [[x0, x1, z0, z0 + 0.3], [x0, x1, z1 - 0.3, z1], [x1 - 0.3, x1, z0 + 0.3, z1 - 0.3]]) {
@@ -115,11 +120,11 @@ BM.buildPeriod = function (B, game) {
     for (let i = 0; i < 3; i++) { const m = B.mesh(G.post, 'bark', x + (i - 1) * 0.12, 0.6 + h * 0.45, z, 0.06, h * 0.9, 0.06); m.rotation.z = (i - 1) * 0.12; m.updateMatrix(); }
     for (let i = 0; i < 12; i++) {
       const a = i * 0.52, fx = x + Math.cos(a) * 0.55, fz = z + Math.sin(a) * 0.55, fy = 0.6 + h * (0.8 + (i % 3) * 0.06);
-      const m = B.mesh(G.box, dead && i % 2 ? 'deadFrond' : 'palmFrond', fx, fy, fz, 1.3, 0.01, 0.22); m.rotation.set(0, -a, -0.45 - (i % 3) * 0.15, 'YXZ'); m.updateMatrix();
+      const m = B.mesh(G.box, dead && i % 2 ? 'deadFrond' : 'palmFrond', fx, fy, fz, 1.1, 0.01, 0.22); m.rotation.set(0, -a, -0.45 - (i % 3) * 0.15, 'YXZ'); m.updateMatrix();
     }
     P.addWall(x - 0.36, x + 0.36, z - 0.36, z + 0.36, 0, 0.6, { kind: 'furniture', tag: 'palm' });
   };
-  palm(x0 + 1.2, z1 - 1.3, 2.9, false); palm(x0 + 3.3, z1 - 0.9, 2.2, true);
+  palm(x0 + 1.2, z1 - 1.75, 2.9, false); palm(x0 + 3.4, z1 - 1.6, 2.2, true);
   // the tree fern: a thick fibrous trunk and a crown of long fronds
   { const x = x0 + 2.75, z = 8.9; B.mesh(G.post, 'bark', x, 0.9, z, 0.32, 1.8, 0.32);
     for (let i = 0; i < 10; i++) { const a = i * 0.63, m = B.mesh(G.box, 'fernGreen', x + Math.cos(a) * 0.6, 1.85, z + Math.sin(a) * 0.6, 1.4, 0.01, 0.3); m.rotation.set(0, -a, -0.35, 'YXZ'); m.updateMatrix(); }

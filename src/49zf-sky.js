@@ -128,9 +128,14 @@ BM.buildSky = function (B, game) {
     const ck = new THREE.Group(); ck.position.set(0, 0.25, 0); v.add(ck); B.mesh(G.sphere, 'iron', 0, 0, 0, 0.32, 0.22, 0.06, 0, ck); B.mesh(G.sphere, 'iron', 0.15, 0.14, 0, 0.1, 0.12, 0.05, 0, ck); B.box('iron', -0.18, 0.12, 0, 0.12, 0.22, 0.03, 0, ck);
     for (const [dx, dz, t] of [[0.5, 0, 'E'], [-0.5, 0, 'W'], [0, 0.5, 'S'], [0, -0.5, 'N']]) { B.box('iron', dx / 2, -0.25, dz / 2, Math.abs(dx) || 0.02, 0.02, Math.abs(dz) || 0.02); }
     v.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
-    S.chimes = { pos: { x: 1.4, y: 2.6, z: 12.9 } };
-    for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'brass', 1.4 + Math.cos(i * 1.26) * 0.08, 2.35 - i * 0.04, 12.9 + Math.sin(i * 1.26) * 0.08, 0.02, 0.3 + i * 0.05, 0.02);
-    B.mesh(G.cyl, 'darkWood', 1.4, 2.6, 12.9, 0.22, 0.03, 0.22);
+    // the wind chimes: a wrought-iron bracket off the front wall, a wooden disc on a chain, five tubes on their strings
+    const cx = 1.9, cz = 12.75;
+    S.chimes = { pos: { x: cx, y: 2.5, z: cz } };
+    B.box('iron', cx, 2.8, (12.22 + cz) / 2, 0.03, 0.03, cz - 12.2); B.box('iron', cx, 2.8, 12.23, 0.1, 0.14, 0.02);
+    B.box('iron', cx, 2.73, cz, 0.008, 0.13, 0.008);
+    B.mesh(G.cyl, 'darkWood', cx, 2.65, cz, 0.22, 0.03, 0.22);
+    for (let i = 0; i < 5; i++) { const tx = cx + Math.cos(i * 1.26) * 0.08, tz = cz + Math.sin(i * 1.26) * 0.08, h = 0.3 + i * 0.05, top = 2.55 - i * 0.02;
+      B.box('linen', tx, (2.635 + top) / 2, tz, 0.004, 2.635 - top, 0.004); B.mesh(G.cyl, 'brass', tx, top - h / 2, tz, 0.02, h, 0.02); }
   }
 };
 

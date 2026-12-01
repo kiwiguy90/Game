@@ -130,7 +130,7 @@ BM.buildCoachHouse = function (B, game) {
     B.box(BM.Basic(0xd8c040), 0, 0.14, 0.086, 0.18, 0.06, 0.003, 0, bat);
     bat.traverse(o => { o.userData.dynamic = true; });
     game.battery = { mesh: bat, carried: false, fitted: false };
-    B.box('metalDark', 37.9, 1.42, -5.8, 0.26, 0.3, 0.14); B.box('iron', 37.84, 1.18, -5.6, 0.012, 0.5, 0.012); B.box('iron', 37.96, 1.18, -5.6, 0.012, 0.5, 0.012); // the charger on the wall and its leads
+    B.box('metalDark', 37.9, 1.42, -5.8, 0.26, 0.3, 0.14); for (const lx of [37.84, 37.96]) { const r = B.box('iron', lx, 1.21, -5.605, 0.012, 0.32, 0.012); r.rotation.x = Math.atan2(0.27, -0.18) - Math.PI; r.updateMatrix(); } // the charger on the wall and its leads
     B.interactable({
       id: 'car-battery', label: 'Take the car battery', pos: [37.9, 1.0, -5.45], n: [0, 1], approachDist: 0.85, enabled: () => !game.battery.carried && !game.battery.fitted,
       act: g => { if (g.carry) { g.ui.say('Your hands are full with the ' + g.carry + '.'); return; } g.battery.carried = true; g.carry = 'battery'; g.battery.mesh.visible = false; g.audio.clunk(0.7); g.ui.say('Heavy, and the terminals are clean. The charger\'s needle was still over on the right: it has been trickle-charging for fifty years. Get it to the car.', 6); },

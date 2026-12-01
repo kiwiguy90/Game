@@ -237,8 +237,8 @@ BM.buildGrounds = function (B, game) {
   B.room = 'grounds';
   // haunted planting: gnarled dead trees (see 44-haunted); a few black yews
   const tree = (x, z, s) => BM.deadTree(B, x, z, s || 1, game);
-  for (let z = 40; z <= 84; z += 8) { tree(-6.5, z); tree(6.5, z); }
-  for (const [x, z, s] of [[-24, 12, 1.2], [-40, 0, 1.3], [44, 6, 1.2], [-50, 70, 1.1], [52, 52, 1.3], [-52, -20, 1.4], [40, -30, 1.2], [-26, -42, 1.3], [16, 78, 0.9], [-18, 80, 1.0]]) tree(x, z, s);
+  for (let z = 40; z <= 84; z += 8) { if (z < 78) tree(-6.5, z); tree(6.5, z); }   // (the lodge stands where the last west one would)
+  for (const [x, z, s] of [[-24, 12, 1.2], [-43, 7, 1.3], [53, 9, 1.2], [-50, 70, 1.1], [52, 52, 1.3], [-52, -20, 1.4], [40, -30, 1.2], [-26, -42, 1.3], [16, 78, 0.9], [-18, 80, 1.0]]) tree(x, z, s);
   // clipped box along the drive (gaps where the walks cross at z=62)
   for (let z = 34; z <= 86; z += 2) {
     if (z >= 60 && z <= 64) continue;
@@ -333,11 +333,11 @@ BM.buildGrounds = function (B, game) {
     B.solid('statue', x - 0.35, x + 0.35, 0, 1.0, z - 0.09, z + 0.09, { kind: 'furniture', tag: 'headstone' });
     B.boxE('grass', x - 0.45, x + 0.45, 0, 0.12, z + 0.1, z + 1.9);
   }
-  B.readable('grave-family', 'The family stone', 'BLACKTHORN\n\nCHARLES 1911–1979\nMARGARET 1915–1983\nEDMUND 1913–1981\n\n"Their works do follow them."\n\nThere are five names carved for the family. There were six of them.', [44.6, 0.95, 35.8], [-1, 0], { plaque: true });
+  B.readable('grave-family', 'The family stone', 'BLACKTHORN\n\nCHARLES 1911–1979\nMARGARET 1915–1983\nEDMUND 1913–1981\n\n"Their works do follow them."\n\nThere are five names carved for the family. There were six of them.', [44.738, 0.95, 35.8], [-1, 0], { plaque: true });
   B.solid('statue', 44.75, 45.3, 0, 1.6, 34.8, 36.8, { kind: 'furniture', tag: 'family stone' });
   // Eleanor's marker: outside the fence line, on the far side
   B.solid('statue', 48.6, 48.8, 0, 0.7, 36.6, 37.4, { kind: 'furniture', tag: 'eleanor marker' });
-  B.readable('eleanor-marker', "A marker outside the fence", 'E.B.\n1949 – 1975\n\nShe would not sign.\n\nThe stone is small and has been set outside the railings, facing away from the family. Somebody keeps the grass round it cut short.', [48.9, 0.55, 37.0], [1, 0], { plaque: true });
+  B.readable('eleanor-marker', "A marker outside the fence", 'E.B.\n1949 – 1975\n\nShe would not sign.\n\nThe stone is small and has been set outside the railings, facing away from the family. Somebody keeps the grass round it cut short.', [48.812, 0.55, 37.0], [1, 0], { plaque: true });
 
   /* the garage is in the coach house (49h) */
 
@@ -357,7 +357,7 @@ BM.buildGrounds = function (B, game) {
   B.fixture({ id: 'shed-lantern', name: 'Shed lantern', circuit: 'lodge', on: false, kind: 'incandescent', style: 'lantern', pos: [-30.7, 2.0, 2.15], nz: 1, colour: 0xffb866, target: 0.8, range: 6 });
   game.estateLights.shed.push('shed-bulb', 'shed-lantern');
   B.lightSwitch('shed-switch', 'Shed light', [-28.7, 1.4, 1.9], [0, -1], ['shed-bulb']);
-  B.readable('note-shed', "Gardener's list", 'Box along the drive — clip.\nYew — clip.\nPond — ducks fed, 2 handfuls.\nThe little stone outside the railings — cut round it. Miss E. asked. Told not to. Doing it anyway.\n\n— T.H., Nov 1975', [-27.12, 1.4, -2.5], [-1, 0], { plaque: true });
+  B.readable('note-shed', "Gardener's list", 'Box along the drive — clip.\nYew — clip.\nPond — ducks fed, 2 handfuls.\nThe little stone outside the railings — cut round it. Miss E. asked. Told not to. Doing it anyway.\n\n— T.H., Nov 1975', [-27.082, 1.4, -2.5], [-1, 0], { plaque: true });
 
   return { paths: PATHS };
 };

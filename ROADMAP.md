@@ -108,6 +108,15 @@ The game should not get too hard. For anything we add:
 - [x] **Sky events**: northern lights, shooting stars, a lightning-struck tree,
       a rainbow after the storm, a weathervane and wind chimes.
 - [x] **Coloured floodlights** on the panel (from "maybe later").
+- [x] **The whole game checked from photographs**: every room, building and
+      corner of both houses; overlaps, floating things, blocked windows and
+      doors fixed; real furniture where there were boxes; better back doors;
+      the weather heard only through what is open.
+- [x] **Disasters**: house fire, lightning on the tower, gas leak, burst
+      pipes, gale damage, rotten floor, earth tremor, the lake in flood, a
+      grass fire — each with a clue for Eleanor's story; random disasters.
+- [x] **The end of the world**: nine scenarios, from the four-minute warning
+      to the haunted ending.
 
 ## Maybe later
 

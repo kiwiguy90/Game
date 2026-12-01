@@ -56,6 +56,7 @@ requests. There is no build step.
 | ← / → | Turn without the mouse |
 | R / F | Look up / down without the mouse |
 | Space | Jump |
+| C | Crouch (hold): under smoke, under low beams |
 | E | Interact: switches, doors (open and close), documents, appliances |
 | T | Torch (starts off) |
 | P | Phone (objective and documents) |
@@ -71,6 +72,46 @@ requests. There is no build step.
 | Esc | Pause: mouse sensitivity, invert, volume, field of view, graphics, objective, start again |
 
 Settings are remembered between visits in the same browser.
+
+### Disasters and the end of the world (the lighting panel, L)
+
+**DISASTERS** — nine things that really happen to old houses, each started
+from the panel (and put right from it again), or now and then by themselves
+if *Random disasters* is switched on (it starts off). Nothing kills you.
+
+- **House fire**: a chimney fire in the drawing room. Smoke fills each room
+  from the ceiling down — hold C to crouch under it. It spreads through open
+  doors in about a minute and is held back for twenty by a shut one. Carry a
+  fire bucket (hall, kitchen) or an extinguisher (kitchen, landing, cellar)
+  to it and press E; P calls 999 on your phone and the brigade comes.
+- **Lightning on the tower**: bulbs blow all over the house, the bell tolls by
+  itself, the attic catches fire.
+- **Gas leak**: an old gas bracket in the back sitting room. You smell it; a
+  switch, the oil lamp or a lit fire in a room full of it sets it off. Turn it
+  off at the meter in the cellar and open the windows.
+- **Burst pipes**: water through the ceilings; buckets under the drips, the
+  stopcock under the kitchen sink. Leave it and a ceiling comes down.
+- **Gale damage**: slates, a chimney pot, and the ash through the
+  conservatory roof.
+- **Rotten floor**: the landing floor gives way under you and drops you —
+  unhurt — into the corridor below.
+- **Earth tremor**: the house shakes, dust falls, the clock stops, the hall
+  wall cracks.
+- **The lake bursts its banks**: the water comes over the grounds; wind up the
+  sluice at the south end of the lake.
+- **Grass fire**: a ring of fire across the west lawns, stopped by paths,
+  gravel and water; beat it out with the fire beater from the stables wall.
+
+Each one turns up something for Eleanor's story.
+
+**END OF THE WORLD** — nine scenarios, each with a warning, the thing
+itself, a stretch to get through and an ending card: the 1974 four-minute
+warning (get below ground), a distant asteroid strike, a supervolcano's ash,
+a solar superstorm that kills every electric light (live by fire and
+candle), the great flood (climb to the clock tower), the big freeze (stay by
+a fire), a meteor storm, the sun going out, and the haunted ending — the
+clocks run backwards and the dead walk, until you ring the bell at the gates
+and set Eleanor free. Choose one again to call it off.
 
 It begins in your own car, coming up Blackthorn Lane after midnight with the
 radio playing: an old abandoned country road through miles of pine forest,

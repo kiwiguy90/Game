@@ -125,7 +125,7 @@ class UI {
       row('Mouse', 'look round (click the view to capture the mouse)') + row('W A S D', 'move · Shift to run · Space to jump') + row('C', 'hold to crouch: under smoke, under low beams') +
       row('← → R F', 'turn, look up and down without a mouse') + row('E', 'use, open, read, climb, row') +
       row('T', 'torch on and off (once you have the oil lamp: lamp, torch, nothing)') + row('P', 'your phone: notes, photos of documents, Eleanor\'s trail') + row('M', 'the estate plan: where you are, where you have been, what is lit') +
-      row('L', 'show or hide the lighting panel') + row('Tab', 'free the mouse to click the lighting panel (↑ ↓ Enter work too)') +
+      row('L', 'show or hide the lighting panel (and on it: DISASTERS, and THE END OF THE WORLD)') + row('Tab', 'free the mouse to click the lighting panel (↑ ↓ Enter work too)') +
       row('O / I', 'outside and inside master switches') + row('G', 'open or close the main gates, from anywhere') + row('K', 'lock or unlock the side gate, from anywhere') + row('V / X / Z', 'every door, every window, every pair of curtains in the house: open or closed, from anywhere') + row('F9', 'the flood (a test run): F9 again runs the pumps · Space / C swim up and down') + (g.esc ? row('Q', 'a clue: what to do next, and where') + row('J', 'the journal: everything you have read, to read again, and what is in your pockets') : '') + `<div class="hint" style="margin:6px 0 4px">Estate lights, from anywhere once the lodge supply is on:<br>${estate}</div>` +
       row('Esc', 'pause and settings: weather, time of day, brightness') + row('H', 'this card') +
       '<div class="hint">H, Esc or E to close</div>';
@@ -316,6 +316,7 @@ class Game {
     BM.buildSky(this.B, this);
     BM.buildDisasters(this.B, this);
     BM.buildDisasters2(this.B, this);
+    BM.buildEndWorld(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
   }
@@ -844,6 +845,7 @@ class Game {
     for (const z in this.B.zones) this.B.zones[z].visible = ctx.visibleZones[z];
     this.fx.update(dt, ctx);
     BM.updateWild(this, dt, this.time);   // after the effects: weather and time of day add their light on top
+    BM.updateEndWorld(this, dt);           // and the end of the world over that (49zi)
     BM.floodAfterFx(this, dt);            // and under the flood, murk
     BM.snowAfterFx(this);                 // and snow on the ground throws the light back
     BM.fireworksAfterFx(this);            // and a big burst colours the sky

@@ -1431,6 +1431,46 @@ suite('disasters 2', () => {
   return 'the floor gives way under you; a tremor shakes the house and stops the clock; the lake floods and the sluice drains it; the grass fire spreads, stops at firebreaks, and is beaten out';
 });
 
+suite('end of the world', () => {
+  // nine scenarios: each warns, happens, is survived, and ends on a card; each can be called off and the world put back
+  const env = H.load({ quiet: true });
+  const { game, BM } = env, E = game.endw;
+  game.ui.mode = null; if (game.intro) game.intro.skip();
+  const said = []; game.ui.say = m => said.push(String(m));
+  const run = s => { for (let i = 0; i < s * 4; i++) game.update(1 / 4); };
+  const ended = () => said.some(m => /came through it|She is free/.test(m));
+  const rows = BM.panelRows(game).filter(r => r.section === 'END OF THE WORLD');
+  assert(rows.length === 9 && rows.every(r => r.value === 'READY'), 'nine scenarios on the panel');
+  game.grid.setLodge(true); game.grid.stormHasTripped = true; game.grid.throwMain(); run(2);
+  const start = (k, x, y, z) => { said.length = 0; game.teleport(x, y, z, 0); BM.panelToggle(game, 'more:end:' + k); };
+  // the four-minute warning: sirens, the flash, the blast (windows in, power gone), fallout; sheltering below ground gets you through
+  start('warning', -2, -3.2, -6); run(245); assert(E.tintK > 0.5 && said.some(m => /light comes/.test(m)), 'the flash');
+  run(12); assert(!game.grid.lodge && game.openWindows.length > 10 && E.broken, 'the blast: the power goes and the windows come in');
+  run(200); assert(ended() && !E.key && game.grid.lodge && game.openWindows.length === 0, 'days in the cellar, and through it; the world is put back');
+  // caught above ground at the flash, you come round in the cellar
+  start('warning', 0, 0, 30); run(245); assert(game.player.y < -1, 'caught outside, you come round at the bottom of the cellar steps'); BM.panelToggle(game, 'more:end:warning');
+  // the asteroid: a streak, a flash, a minute of silence, then the blast and the ash
+  start('asteroid', 0, 0, 5); run(4); assert(E.rock.visible, 'a streak across the sky'); run(66); assert(E.broken, 'the pressure wave arrives a minute later'); run(170); assert(ended(), 'and is survived indoors');
+  // the supervolcano: ash falling and settling, the light going brown
+  start('volcano', 0, 0, 5); run(60); assert(E.fall.visible && E.ash.visible && E.dim < 0.6, 'ash falling and lying, the light going'); run(200); assert(ended(), 'through it');
+  // the solar superstorm: every electric light dies; fires get you through
+  start('solar', 0, 0, 5); run(12); assert(game.grid.lights.filter(l => l.kind !== 'fire').every(l => l.dead) && game.sky.mode === 'aurora', 'aurora, and every electric light dead');
+  for (const f of game.fires.slice(0, 3)) f.lit = true; run(125); assert(ended() && !E.key && game.grid.lights.some(l => l.kind !== 'fire' && !l.dead), 'by fire and candle; and the lights come back after');
+  // the great flood: the water rises through the house; you float up with it
+  start('flood', 0, 0, 5); run(200); assert(E.water.visible && E.level > 4 && game.player.y > 2.5, 'the water rises through the house and lifts you'); run(260); assert(ended(), 'a searchlight over the tower');
+  // the big freeze: away from a fire the cold gets you, and you come round by the range
+  start('freeze', 0, 0, 30); run(100); assert(E.ice.visible && game.player.x < -10, 'outside in it, you come round by the kitchen range'); run(210); assert(ended(), 'the thaw');
+  // the meteor storm: fireballs land and leave craters
+  start('meteors', 0, 0, 5); run(60); assert(E.impacts > 3 && E.craters.some(c => c.g.visible), 'fireballs land, cratering the lawns'); run(95); assert(ended(), 'dawn');
+  // the sun goes out: it gets dark at noon, then comes back
+  start('sun', 0, 0, 5); run(150); assert(E.dim < 0.2, 'dark at noon'); run(150); assert(ended(), 'and the sun comes back');
+  // the haunted ending: clocks backwards, the dead walking; ringing the gate bell sets her free
+  start('haunted', 0, 0, 80); const t0 = game.longcase.time; run(10); assert(game.longcase.time < t0 && E.ghosts.some(g => g.g.visible), 'clocks backwards, the dead walking');
+  const bell = game.byId['gate-bell']; game.standAt(bell); game.interact(); run(12); assert(E.freed && ended(), 'the gate bell sets her free');
+  assert(game.frameErrors === 0, 'no errors');
+  return 'four-minute warning, asteroid, supervolcano, solar superstorm, great flood, big freeze, meteor storm, the sun going out, the haunted ending: each happens, is survived, and ends';
+});
+
 suite('eleanor', () => {
   // the trail: seven places she went, read in turn; the panel lit end to end brings her to the window
   const env = H.load({ quiet: true });

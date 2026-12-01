@@ -63,6 +63,7 @@ BM.buildFxMax = function (B, game) {
   { const g = F.eclipse = new THREE.Group(); const d = new THREE.Mesh(G.sphere, basic(0x000000, false, 1)); d.scale.setScalar(28); g.add(d);
     const ring = new THREE.Mesh(G.ring, basic(0xfff4d8, true, 0.9)); ring.scale.set(16.4, 16.4, 4); g.add(ring);
     const halo = new THREE.Mesh(G.ring, basic(0xffe8c0, true, 0.35)); halo.scale.set(22, 22, 12); g.add(halo); F.eclipseRing = ring; F.eclipseHalo = halo;
+    g.position.set(0, -600, 0);   // (parked far below the world until the sun goes)
     game.scene.add(hide(g)); }
   /* the meteors' trees on fire: a few blazes to set in crowns */
   F.treeFires = [];

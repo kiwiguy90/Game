@@ -21,6 +21,7 @@ function openEverything(game) {
   for (const gd of game.garageDoors || []) { gd.open = true; gd.t = 1; gd.moving = false; gd.wall.enabled = false; }
   if (game.drainCellar) game.drainCellar();
   if (game.openSecret) game.openSecret();
+  if (game.dis) for (const k in game.dis.story) game.dis.story[k].found = true;   // the disasters' clues, as if each had happened
   game.story.journalRead = true;
   if (game.lift) for (let i = 0; i < 4; i++) { game.lift.gate[i] = game.lift.gateTarget[i] = 1; game.lift.floors[i].gateWall.enabled = false; }
   for (let i = 0; i < 400; i++) game.updateDoors(1 / 30);

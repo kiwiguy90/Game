@@ -32,13 +32,12 @@ const BM = window.BM;
 const G = BM.G;
 BM.MAT_EXTRA = BM.MAT_EXTRA || {};
 BM.MAT_EXTRA.fireRed = [0xa8231c, null, 0.35, 40];         // fire-bucket and extinguisher red
-BM.MAT_EXTRA.sand = [0xc2a878, 'gravel', 0.9, 4];
 
 const ATTIC = ['attic', 'attic', -17.8, 17.5, -5, 5, 8.2, 11.2];
 const GAS = { room: 'back sitting', x: -15.1, y: 1.95, z: 3.6 };
 const METER = { x: 5.62, y: -2.0, z: -6.5 };           // on the cellar wall, under the back stairs
 const STOPCOCK = { x: -9.25, y: 0.3, z: -11.2 };       // under the Belfast sink
-const LEAKS = [['dining', -12.5, 7.6], ['back sitting', -9.6, -1.4], ['library', 10.8, -1.8]];
+const LEAKS = [['dining', -8.0, 5.0], ['back sitting', -9.6, -1.4], ['library', 10.8, -1.8]];
 const ASH = { x: 28, z: 8, h: 10.5, fall: 1.12 };      // the ash east of the conservatory, and how far over it comes to rest
 const BRIGADE = { x: 0, y: 3.0, z: 86.2 };
 
@@ -75,16 +74,18 @@ BM.buildDisasters = function (B, game) {
 
   // per room: smoke (a dark box from the ceiling down), soot on the ceiling, flames, and a fire light
   const smokeMat = () => new THREE.MeshBasicMaterial({ color: 0x2e2a27, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: true });
-  const flameMat = () => new THREE.MeshBasicMaterial({ color: 0xff7a22, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flameMat = () => new THREE.MeshBasicMaterial({ color: 0xe8501a, transparent: true, opacity: 0, depthWrite: false });
+  const coreMat = () => new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const rnd = BM.mulberry32(1974);
   for (const R of D.rooms) {
-    R.smokeMesh = new THREE.Mesh(G.box, smokeMat()); R.smokeMesh.visible = false; R.smokeMesh.userData.dynamic = true; R.smokeMesh.renderOrder = 5; B.root.add(R.smokeMesh);
+    R.smokeMesh = new THREE.Mesh(G.box, smokeMat()); R.smokeMesh.visible = false; R.smokeMesh.userData.dynamic = R.smokeMesh.userData.noInstance = true; R.smokeMesh.renderOrder = 5; B.root.add(R.smokeMesh);
     R.soot = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: 0x0c0a08, transparent: true, opacity: 0, depthWrite: false }));
-    R.soot.position.set((R.x0 + R.x1) / 2, R.y1 - 0.03, (R.z0 + R.z1) / 2); R.soot.scale.set(R.x1 - R.x0 - 0.1, 0.02, R.z1 - R.z0 - 0.1); R.soot.visible = false; R.soot.userData.dynamic = true; B.root.add(R.soot);
-    R.flameMat = flameMat(); R.flames = [];
+    R.soot.position.set((R.x0 + R.x1) / 2, R.y1 - 0.03, (R.z0 + R.z1) / 2); R.soot.scale.set(R.x1 - R.x0 - 0.1, 0.02, R.z1 - R.z0 - 0.1); R.soot.visible = false; R.soot.userData.dynamic = R.soot.userData.noInstance = true; B.root.add(R.soot);
+    R.flameMat = flameMat(); R.coreMat = coreMat(); R.flames = [];
     for (let i = 0; i < 7; i++) {
       const fx = R.x0 + 0.8 + rnd() * (R.x1 - R.x0 - 1.6), fz = R.z0 + 0.8 + rnd() * (R.z1 - R.z0 - 1.6);
-      const f = new THREE.Mesh(G.cone, R.flameMat); f.position.set(fx, R.y0, fz); f.visible = false; f.userData.dynamic = true; f.userData.base = 0.6 + rnd() * 0.8; B.root.add(f);
+      const f = new THREE.Mesh(G.cone, R.flameMat); f.position.set(fx, R.y0, fz); f.visible = false; f.userData.dynamic = f.userData.noInstance = true; f.userData.base = 0.6 + rnd() * 0.8; B.root.add(f);
+      const c = new THREE.Mesh(G.cone, R.coreMat); c.position.set(0, -0.12, 0); c.scale.set(0.55, 0.6, 0.55); f.add(c);   // the hot yellow heart of it
       R.flames.push(f);
     }
     R.light = B.fixture({ id: 'blaze-' + R.name.replace(/\W+/g, '-'), name: 'Fire', circuit: 'fire', kind: 'fire', style: 'none', pos: [(R.x0 + R.x1) / 2, R.y0 + 1.2, (R.z0 + R.z1) / 2], colour: 0xff6a1c, target: 2.4, range: 14, on: false, lightType: 'flicker', noFail: true });
@@ -94,7 +95,7 @@ BM.buildDisasters = function (B, game) {
   const carryItem = (id, kind, pos, n, build) => {
     B.levelName = pos[1] < -1 ? 'cellar' : pos[1] > 7.5 ? 'attic' : pos[1] > 3.5 ? 'upper' : 'ground';
     const g = new THREE.Group(); g.position.set(pos[0], pos[1], pos[2]); B.root.add(g); build(g);
-    g.traverse(o => { o.userData.dynamic = true; });
+    g.traverse(o => { o.userData.dynamic = o.userData.noInstance = true; });
     const item = { id, kind, g, home: true, used: false };
     D.charge[id] = kind === 'extinguisher' ? 1 : 1;
     B.interactable({ id, kind: 'control', pos: [pos[0] + n[0] * 0.15, pos[1] + 0.35, pos[2] + n[1] * 0.15], n, reach: 2.0,
@@ -104,9 +105,9 @@ BM.buildDisasters = function (B, game) {
     (D.items = D.items || []).push(item);
     return item;
   };
-  const bucket = g => { B.mesh(G.cyl, 'fireRed', 0, 0.16, 0, 0.3, 0.32, 0.3, 0, g); B.mesh(G.cyl, 'sand', 0, 0.31, 0, 0.26, 0.02, 0.26, 0, g); B.box('iron', 0, 0.36, 0, 0.3, 0.012, 0.012, 0, g); };
-  const extinguisher = g => { B.mesh(G.cyl, 'fireRed', 0, 0.32, 0, 0.17, 0.62, 0.17, 0, g); B.mesh(G.sphere, 'brass', 0, 0.66, 0, 0.1, 0.08, 0.1, 0, g); B.box('black', 0.07, 0.6, 0, 0.18, 0.025, 0.04, 0, g); B.box('paper', 0, 0.36, 0.088, 0.1, 0.14, 0.005, 0, g); };
-  B.box('iron', -5.86, 1.35, 9.6, 0.04, 0.04, 1.1); for (let i = 0; i < 3; i++) carryItem('fire-bucket-' + i, 'bucket', [-5.66, 0.96, 9.2 + i * 0.4], [1, 0], bucket);
+  const bucket = g => { B.mesh(G.cyl, 'fireRed', 0, 0.16, 0, 0.3, 0.32, 0.3, 0, g); };   // (full of sand, painted FIRE on the side)
+  const extinguisher = g => { B.mesh(G.cyl, 'fireRed', 0, 0.32, 0, 0.17, 0.62, 0.17, 0, g); B.box('black', 0.07, 0.6, 0, 0.18, 0.025, 0.04, 0, g); };   // the red cylinder and its hose
+  B.box('iron', -5.86, 1.35, 0.95, 0.04, 0.04, 1.1); for (let i = 0; i < 3; i++) carryItem('fire-bucket-' + i, 'bucket', [-5.66, 0.96, 0.55 + i * 0.4], [1, 0], bucket);
   B.box('iron', -13.86, 1.35, -5.0, 0.04, 0.04, 0.5); carryItem('fire-bucket-3', 'bucket', [-13.66, 0.96, -5.0], [1, 0], bucket);
   carryItem('extinguisher-kitchen', 'extinguisher', [-8.34, 0.0, -11.66], [0, 1], extinguisher);
   carryItem('extinguisher-landing', 'extinguisher', [3.62, 4.2, -6.0], [-1, 0], extinguisher);
@@ -114,25 +115,25 @@ BM.buildDisasters = function (B, game) {
 
   // the gas meter in the cellar, and the stopcock under the kitchen sink
   B.levelName = 'cellar';
-  B.box('metalDark', METER.x, METER.y, METER.z, 0.22, 0.42, 0.36); B.box('black', METER.x - 0.115, METER.y + 0.08, METER.z, 0.01, 0.12, 0.24); B.box('paper', METER.x - 0.116, METER.y + 0.08, METER.z, 0.006, 0.08, 0.18);
-  B.mesh(G.cyl, 'brass', METER.x - 0.05, METER.y - 0.3, METER.z, 0.05, 0.2, 0.05); B.box('fireRed', METER.x - 0.1, METER.y - 0.3, METER.z, 0.03, 0.03, 0.14);
+  B.box('metalDark', METER.x, METER.y, METER.z, 0.22, 0.42, 0.36); B.box('black', METER.x - 0.115, METER.y + 0.08, METER.z, 0.01, 0.12, 0.24);
+  B.mesh(G.cyl, 'brass', METER.x - 0.05, METER.y - 0.3, METER.z, 0.05, 0.2, 0.05); B.box('metalDark', METER.x - 0.1, METER.y - 0.3, METER.z, 0.03, 0.03, 0.14);
   B.interactable({ id: 'gas-meter', kind: 'control', pos: [METER.x - 0.15, METER.y, METER.z], n: [-1, 0], label: () => D.gas.on ? 'Turn the gas off at the meter' : 'The gas meter', act: g => gasOff(g) });
   B.levelName = 'ground';
-  B.mesh(G.cyl, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z, 0.05, 0.08, 0.05); B.box('fireRed', STOPCOCK.x, STOPCOCK.y + 0.06, STOPCOCK.z, 0.12, 0.02, 0.025);
+  B.mesh(G.cyl, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z, 0.05, 0.08, 0.05); B.box('metalDark', STOPCOCK.x, STOPCOCK.y + 0.06, STOPCOCK.z, 0.12, 0.02, 0.025);
   B.interactable({ id: 'stopcock', kind: 'control', pos: [STOPCOCK.x, STOPCOCK.y + 0.1, STOPCOCK.z + 0.1], n: [0, 1], approachDist: 0.8, label: () => D.pipes.on && !D.pipes.off ? 'Turn off the stopcock' : 'The stopcock, under the sink', act: g => stopcock(g) });
 
   // the leaks: a stain spreading on the ceiling, drops, a puddle (or a bucket), and a belly of wet plaster that can come down
   D.leaks = LEAKS.map(([room, x, z], i) => {
     const R = D.byName[room], top = R.y1 - 0.02;
     const L = { room: R, x, z, top, puddle: 0, bucket: false, sag: 0, fallen: false, drops: [] };
-    const mk = (geo, mat, sx, sy, sz, px, py, pz) => { const m = new THREE.Mesh(geo, typeof mat === 'string' ? BM.M(mat) : mat); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); m.visible = false; m.userData.dynamic = true; B.root.add(m); return m; };
+    const mk = (geo, mat, sx, sy, sz, px, py, pz) => { const m = new THREE.Mesh(geo, typeof mat === 'string' ? BM.M(mat) : mat); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); m.visible = false; m.userData.dynamic = m.userData.noInstance = true; B.root.add(m); return m; };
     L.stain = mk(G.cyl, new THREE.MeshBasicMaterial({ color: 0x5a4a30, transparent: true, opacity: 0.55, depthWrite: false }), 1, 0.01, 1, x, top - 0.005, z);
     L.pool = mk(G.cyl, 'water', 1, 0.008, 1, x, R.y0 + 0.006, z);
     L.can = mk(G.cyl, 'metal', 0.32, 0.3, 0.32, x, R.y0 + 0.15, z);
     L.belly = mk(G.lowSphere, 'plaster', 1, 1, 1, x, top - 0.05, z);
     L.chunks = new THREE.Group(); L.chunks.visible = false; B.root.add(L.chunks);
     for (let k = 0; k < 6; k++) { const c = new THREE.Mesh(G.box, BM.M('plaster')); c.position.set(x + (rnd() - 0.5) * 1.2, R.y0 + 0.04, z + (rnd() - 0.5) * 1.2); c.scale.set(0.2 + rnd() * 0.3, 0.05, 0.2 + rnd() * 0.25); c.rotation.y = rnd() * 3; L.chunks.add(c); }
-    L.chunks.traverse(o => { o.userData.dynamic = true; });
+    L.chunks.traverse(o => { o.userData.dynamic = o.userData.noInstance = true; });
     for (let k = 0; k < 4; k++) L.drops.push(mk(G.sphere, 'water', 0.03, 0.05, 0.03, x, top, z));
     B.interactable({ id: 'leak-bucket-' + i, kind: 'control', pos: [x, R.y0 + 0.5, z], n: [0, 1], approachDist: 0.9, reach: 2.2,
       label: () => L.bucket ? 'A bucket under the drip' : 'Put a bucket under the drip', enabled: () => D.pipes.on && !L.fallen,
@@ -141,6 +142,7 @@ BM.buildDisasters = function (B, game) {
   });
 
   // the ash by the conservatory: it stands until the gale
+  B.zone = 'exterior';   // (outside, with the other trees: its parts share their draw calls)
   { const g = D.ash = new THREE.Group(); g.position.set(ASH.x, 0, ASH.z); B.root.add(g);
     B.mesh(G.post, 'bark', 0, ASH.h * 0.36, 0, 0.55, ASH.h * 0.72, 0.55, 0, g);
     for (const [a, h, l] of [[0.5, 5.5, 2.6], [2.4, 6.2, 2.4], [4.1, 5.8, 2.8], [5.5, 6.6, 2.2]]) { const m = B.mesh(G.post, 'bark', -Math.cos(a) * l * 0.3, h + 0.6, Math.sin(a) * l * 0.3, 0.2, l, 0.2, 0, g); m.rotation.set(Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7); }
@@ -151,19 +153,20 @@ BM.buildDisasters = function (B, game) {
     D.ashRoots = new THREE.Group(); D.ashRoots.visible = false; B.root.add(D.ashRoots);
     { const rp = new THREE.Mesh(G.cyl, BM.M('soil')); rp.position.set(ASH.x + 0.6, 0.9, ASH.z); rp.scale.set(2.6, 0.5, 2.4); rp.rotation.z = -1.2; D.ashRoots.add(rp); }
     for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(G.box, BM.M('glass')); s.position.set(18.6 + rnd() * 5, 0.02, 5.2 + rnd() * 6); s.scale.set(0.1 + rnd() * 0.25, 0.008, 0.08 + rnd() * 0.2); s.rotation.y = rnd() * 3; D.ashRoots.add(s); }
-    D.ashRoots.traverse(o => { o.userData.dynamic = true; });
+    D.ashRoots.traverse(o => { o.userData.dynamic = o.userData.noInstance = true; });
   }
+  B.zone = 'mansion';
 
   // the brigade's blue lamp at the gates, off until they come
   D.blue = B.fixture({ id: 'brigade-lamp', name: 'Fire engine', circuit: 'fire', kind: 'fire', style: 'none', pos: [BRIGADE.x, BRIGADE.y, BRIGADE.z], colour: 0x3a6aff, target: 2.5, range: 30, on: false, lightType: 'flicker', noFail: true });
 
   // what each disaster turns up (hidden until it does)
-  const storyAt = { fire: [[14.75, 0.05, 4.95], [0, 1]], attic: [[3.5, 8.25, -1.5], [0, 1]], gas: [[METER.x - 0.3, -3.15, METER.z + 0.5], [-1, 0]], pipes: [[-12.1, 0.05, 7.1], [0, 1]], gale: [[ASH.x - 0.4, 0.05, ASH.z - 1.4], [0, -1]] };
+  const storyAt = { fire: [[16.5, 0.05, 5.6], [0, 1]], attic: [[3.5, 8.25, -1.5], [0, 1]], gas: [[METER.x - 0.4, -3.15, METER.z + 1.3], [-1, 0]], pipes: [[-9.1, 0.05, 6.0], [0, 1]], gale: [[ASH.x - 0.4, 0.05, ASH.z - 1.4], [0, -1]] };
   for (const k in STORY) {
     const [pos, n] = storyAt[k];
     B.levelName = pos[1] < -1 ? 'cellar' : pos[1] > 7.5 ? 'attic' : pos[1] > 3.5 ? 'upper' : 'ground'; B.zone = k === 'gale' ? 'exterior' : 'mansion';
     D.story[k] = { found: false };
-    const m = new THREE.Mesh(G.box, BM.M('paper')); m.position.set(pos[0], pos[1] + 0.01, pos[2]); m.scale.set(0.22, 0.02, 0.3); m.rotation.y = 0.3; m.visible = false; m.userData.dynamic = true; B.root.add(m);
+    const m = new THREE.Mesh(G.box, BM.M('paper')); m.position.set(pos[0], pos[1] + 0.01, pos[2]); m.scale.set(0.22, 0.02, 0.3); m.rotation.y = 0.3; m.visible = false; m.userData.dynamic = m.userData.noInstance = true; B.root.add(m);
     D.story[k].mesh = m;
     B.readable('story-' + k, STORY[k][0], STORY[k][1], pos, n, { visual: false, enabled: () => D.story[k].found });
   }
@@ -350,11 +353,11 @@ BM.updateDisasters = function (game, dt) {
   for (const L of D.links) {
     const open = L.door ? Math.min(1, L.door.t || 0) : 1, k = 0.02 + 0.98 * open, a = L.a, b = L.b;
     if (a && b) {
-      const ds = (a.smoke - b.smoke) * k * 0.22 * dt; a.smoke -= ds; b.smoke += ds;
+      const ds = (a.smoke - b.smoke) * k * 0.05 * dt; a.smoke -= ds; b.smoke += ds;
       const dg = (a.gas - b.gas) * k * 0.035 * dt * (b.y0 <= a.y0 + 0.5 && a.y0 <= b.y0 + 0.5 ? 1 : 0.3); a.gas -= dg; b.gas += dg;   // (gas is heavy: it creeps across, not up)
       for (const [s, d] of [[a, b], [b, a]]) if (s.burn > 0.6 && d.burn <= 0 && d.fuel > 0.1) { L.acc += dt * (open > 0.3 ? 1 : 0.04); if (L.acc > 75) { ignite(game, d); L.acc = 0; if (d === here) say(game, 'The fire has come through into the ' + d.name + '.', 4); } }
     } else {
-      const R = a || b; R.smoke -= R.smoke * k * 0.12 * dt; R.gas -= R.gas * k * 0.04 * dt;   // out through an open outside door
+      const R = a || b; R.smoke -= R.smoke * k * 0.03 * dt; R.gas -= R.gas * k * 0.04 * dt;   // out through an open outside door
     }
   }
   for (const w of game.openWindows || []) { const R = BM.disasterRoomAt(w.x, w.y, w.z); if (R) { R.smoke -= R.smoke * 0.09 * dt; R.gas -= R.gas * 0.1 * dt; } }
@@ -373,11 +376,11 @@ BM.updateDisasters = function (game, dt) {
     R.bottom = bottom;
     const sm = R.smokeMesh, show = R.smoke > 0.02;
     sm.visible = show;
-    if (show) { sm.position.set((R.x0 + R.x1) / 2, (bottom + R.y1) / 2, (R.z0 + R.z1) / 2); sm.scale.set(R.x1 - R.x0 - 0.06, R.y1 - bottom, R.z1 - R.z0 - 0.06); sm.updateMatrix(); sm.matrixAutoUpdate = true; sm.material.opacity = Math.min(0.82, 0.25 + R.smoke * 0.6); }
+    if (show) { sm.position.set((R.x0 + R.x1) / 2, (bottom + R.y1) / 2, (R.z0 + R.z1) / 2); sm.scale.set(R.x1 - R.x0 - 0.06, R.y1 - bottom, R.z1 - R.z0 - 0.06); sm.updateMatrix(); sm.matrixAutoUpdate = true; sm.material.opacity = Math.min(0.88, 0.4 + R.smoke * 0.6); }
     if (R.scorched && !R.soot.visible) { R.soot.visible = true; R.soot.material.opacity = 0.55; }
     const lit = R.burn > 0.01;
     R.light.on = lit; R.light.target = 0.6 + 2.4 * R.burn;
-    R.flameMat.opacity = lit ? 0.55 + 0.2 * Math.sin(t * 13) : 0;
+    R.flameMat.opacity = lit ? 0.72 + 0.12 * Math.sin(t * 13) : 0; R.coreMat.opacity = lit ? 0.6 + 0.25 * Math.sin(t * 17 + 1) : 0;
     for (let i = 0; i < R.flames.length; i++) {
       const f = R.flames[i], on = lit && i < 1 + Math.floor(R.burn * R.flames.length);
       f.visible = on; if (!on) continue;
@@ -516,7 +519,7 @@ BM.updateDisasters = function (game, dt) {
 function spawn(game, kind, x, y, z, vx, vz) {
   const m = new THREE.Mesh(kind === 'pot' ? G.cyl : G.box, BM.M(kind === 'pot' ? 'brick' : 'slate'));
   if (kind === 'pot') m.scale.set(0.36, 0.9, 0.36); else m.scale.set(0.3, 0.012, 0.5);
-  m.position.set(x, y, z); m.userData.dynamic = true; game.scene.add(m);
+  m.position.set(x, y, z); m.userData.dynamic = m.userData.noInstance = true; game.scene.add(m);
   game.dis.debris.push({ kind, mesh: m, vx: vx || 0, vy: 1, vz: vz || 0, landed: false });
 }
 

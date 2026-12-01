@@ -134,7 +134,7 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('fabricRed', -11.4, -0.5, 0, 0.8, 0.85, 0.8, 'armchair');
   B.furniture('wood', -12.5, -1.65, 0, 0.6, 0.45, 0.4, 'side table');
   B.mesh(G.cyl, 'porcelain', -12.6, 0.5, -1.6, 0.12, 0.1, 0.12); B.mesh(G.cyl, 'porcelain', -12.35, 0.48, -1.7, 0.08, 0.06, 0.08);
-  B.furniture('chrome', -9.0, 2.7, 0, 0.8, 0.75, 0.45, 'tea trolley');
+  B.furniture('darkWood', -9.0, 2.7, 0, 0.8, 0.75, 0.45, 'tea trolley');   // a wooden one, as most were
   B.mesh(G.sphere, 'porcelain', -9.2, 0.82, 2.7, 0.2, 0.17, 0.2); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'porcelain', -8.8 + (i - 1) * 0.12, 0.785, 2.65 + (i % 2) * 0.1, 0.08, 0.07, 0.08);
   B.box('fabricRed', -10.6, 0.04, -2.9, 0.4, 0.08, 0.3, 0.3); for (const dx of [-0.05, 0.05]) B.mesh(G.post, 'chrome', -10.6 + dx, 0.15, -2.9, 0.01, 0.25, 0.01); // the knitting
   B.mesh(G.cyl, 'leafLitter', -7.3, 0.07, 3.1, 0.6, 0.14, 0.45);                                     // the cat's basket
@@ -339,7 +339,7 @@ BM.buildFurnishings = function (B, game) {
   P.rect(BR.x0 - 0.3, BR.x1, BR.z0 - 0.3, BR.z1 + 0.3, BR.h + 0.2, BR.h, 'lodge-back-roof');
   B.boxE('plaster', BR.x0, BR.x1 - 0.2, BR.h, BR.h + 0.15, BR.z0, BR.z1);
   { const r = B.box('roof', (BR.x0 + BR.x1) / 2 - 0.1, BR.h + 0.45, (BR.z0 + BR.z1) / 2, 3.8, 0.16, 6.1); r.rotation.z = 0.22; r.updateMatrix(); }
-  game.lodgeBackDoor = B.hingedDoor({ id: 'lodge-back-door', axis: 'z', at: 83.05, c: -14, w: 0.9, h: 2.05, hinge: 'high', swing: -1, outside: 1, style: 'ledged', mat: 'ledgeBoards', dur: 1.2, sound: 'creak', label: 'the back room door', wallT: 0.4 });
+  game.lodgeBackDoor = B.hingedDoor({ id: 'lodge-back-door', axis: 'z', at: 83.05, c: -14, w: 0.9, h: 2.05, hinge: 'high', swing: -1, outside: 1, style: 'ledged', mat: 'shutter', dur: 1.2, sound: 'creak', label: 'the back room door', wallT: 0.4 });
   game.lodgeBackDoor.open = true; game.lodgeBackDoor.opened = true; game.lodgeBackDoor.t = 1; game.lodgeBackDoor.wall.enabled = false; game.lodgeBackDoor.angle(game.lodgeBackDoor.maxAngle);
   B.room = 'lodge back room';
   B.furniture('iron', -16.1, 85.7, 0, 1.85, 0.5, 0.85, 'camp bed');

@@ -184,7 +184,7 @@ BM.buildEstatePlaces = function (B, game) {
     glow(estate('stables', { id: 'stable-lantern-tack', name: 'Stable lantern', kind: 'incandescent', style: 'lantern', pos: [-55.55, 2.35, z1 + 0.32], nz: 1, colour: 0xffbe70, target: 1.0, range: 7 }), -56.1, 0.05, z1 + 1.3, 1.7);
     // the tack room
     B.room = 'tack room';
-    game.tackDoor = B.hingedDoor({ id: 'tack-door', axis: 'x', at: -56.5, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.3, sound: 'creak', label: 'the tack room door', wallT: 0.3 });
+    game.tackDoor = B.hingedDoor({ id: 'tack-door', axis: 'x', at: -56.5, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 1.3, sound: 'creak', label: 'the tack room door', wallT: 0.3 });
     B.boxE('boards', x0 + 0.15, -55.1, 0, 0.03, z0 + 0.15, z1 - 0.15);
     for (const z of [-3.0, -1.6, -0.2]) {                                                               // saddles on their racks
       // a saddle horse out from the wall: a ridged rack, the saddle astride it with its skirts and flaps hanging, the stirrups run up

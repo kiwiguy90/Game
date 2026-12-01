@@ -122,7 +122,7 @@ BM.buildGrounds = function (B, game) {
   B.wall('z', L.x1, L.z0, L.z1, { t: 0.4, mat: 'plaster', matOut: 'brick', outSign: 1, y1: L.h });
   B.boxE('stone', L.x0 + 0.2, L.x1 - 0.2, 0, 0.04, L.z0 + 0.2, L.z1 - 0.2);
   // the lodge door: a plain four-panel door, hinged on the left, opening into the room
-  game.lodgeDoor = B.hingedDoor({ id: 'lodge-door', axis: 'x', at: -10, c: 88, w: 1.2, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.4, sound: 'creak', label: 'the lodge door', wallT: 0.4 });
+  game.lodgeDoor = B.hingedDoor({ id: 'lodge-door', axis: 'x', at: -10, c: 88, w: 1.2, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 1.4, sound: 'creak', label: 'the lodge door', wallT: 0.4 });
   P.rect(L.x0 - 0.4, L.x1 + 0.4, L.z0 - 0.4, L.z1 + 0.4, L.h + 0.2, L.h, 'lodge-roof');
   B.boxE('plaster', L.x0, L.x1, L.h, L.h + 0.2, L.z0, L.z1);
   for (const s of [-1, 1]) {

@@ -1183,7 +1183,6 @@ const MAT_DEFS = {
   shutter: [0x8a8070, 'oldwood', 0.7, 4, { bump: 2 }],
   boards: [0x9a8c76, 'oldwood', 0.5, 4, { bump: 2 }],
   doorGreen: [0x3b5e48, 'oldwood', 0.55, 14, { bump: 1.2 }],   // a back door in dark Brunswick green, the grain showing through old paint
-  ledgeBoards: [0x7d6a52, 'oldwood', 0.6, 4, { bump: 2.5, weather: true }],
   darkGlass: [0x0b0d10, null, 0, 120],
   candleGlow: [0x5a3410, null, 0, 0, { emissive: 0x6a3a10 }],
   dustSheet: [0xa8a49a, 'plaster', 0.9, 2],
@@ -1573,7 +1572,8 @@ class Builder {
       const lx = axis === 'x' ? sign * leafW / 2 : 0, lz = axis === 'x' ? 0 : sign * leafW / 2;
       const sx = axis === 'x' ? leafW : thick, sz = axis === 'x' ? thick : leafW;
       // parts of the leaf, placed by distance from the hinge (u), height (y) and offset through the leaf (f)
-      const part = (mat, u, y, f, a, hh, d) => this.box(mat, axis === 'x' ? sign * u : f, y, axis === 'x' ? f : sign * u, axis === 'x' ? a : d, hh, axis === 'x' ? d : a, 0, pivot);
+      const lg = pivot;
+      const part = (mat, u, y, f, a, hh, d) => this.box(mat, axis === 'x' ? sign * u : f, y, axis === 'x' ? f : sign * u, axis === 'x' ? a : d, hh, axis === 'x' ? d : a, 0, lg);
       const outS = o.outside || 1;
       if (o.style === 'glazed') {
         // a Victorian back door: stiles and rails, four raised and fielded panels below the lock rail, six panes of glass above
@@ -1587,26 +1587,23 @@ class Builder {
         for (const e of [-1, 1]) {
           const u = leafW / 2 + e * (mid / 2 + pW / 2);
           part(m, u, bot + pH / 2, 0, pW, pH, thick * 0.45);                                   // the panel, thinner than the frame
-          for (const face of [-1, 1]) { part(m, u, bot + pH / 2, face * thick * 0.27, pW - 0.07, pH - 0.07, 0.014);  // its raised field
-            for (const [yy, hh2, aa] of [[bot + 0.012, 0.024, pW], [pTop - 0.012, 0.024, pW]]) part('darkWood', u, yy, face * thick * 0.32, aa, hh2, 0.01); }   // a dark line where it meets the rails
+          part(m, u, bot + pH / 2, 0, pW - 0.07, pH - 0.07, thick * 0.6);   // its raised field, standing proud of the panel on both faces
         }
         const gB = lockY + 0.085, gH = h - top - gB, gW = leafW - 2 * st;
         const gl = part('glass', leafW / 2, gB + gH / 2, 0, gW, gH, 0.008); gl.userData.glass = true;
         part(m, leafW / 2, gB + gH / 2, 0, 0.028, gH, 0.04);
         for (const k of [1, 2]) part(m, leafW / 2, gB + gH * k / 3, 0, gW, 0.028, 0.04);
-        for (const face of [-1, 1]) for (const [yy, aa, hh2] of [[gB + 0.01, gW, 0.02], [h - top - 0.01, gW, 0.02]]) part(m, leafW / 2, yy, face * 0.022, aa, hh2, 0.014);   // the putty beads
-        for (const y of [0.26, h / 2 + 0.1, h - 0.26]) part('brass', 0.004, y, 0, 0.012, 0.1, thick + 0.006);   // three butt hinges
         part(m, leafW / 2, 0.075, outS * (thick / 2 + 0.025), leafW - 0.02, 0.05, 0.05);   // the weatherboard, throwing rain off the sill
         part('black', leafW - 0.14, lockY, -outS * (thick / 2 + 0.018), 0.16, 0.11, 0.035);   // the rim lock, on the inside face
         for (const face of [-1, 1]) { const f0 = face * (thick / 2 + (face === -outS ? 0.05 : 0.02));
           const [kx, kz] = axis === 'x' ? [sign * (leafW - 0.09), f0] : [f0, sign * (leafW - 0.09)];
-          this.mesh(G.sphere, o.knobMat || 'brass', kx, lockY, kz, 0.055, 0.055, 0.055, 0, pivot);
+          this.mesh(G.sphere, o.knobMat || 'brass', kx, lockY, kz, 0.055, 0.055, 0.055, 0, lg);
           if (face === outS) part('brass', leafW - 0.09, lockY - 0.09, face * (thick / 2 + 0.004), 0.03, 0.05, 0.006); }   // the keyhole escutcheon
       } else if (o.style === 'ledged') {
         // a ledged and braced plank door: tongued boards on the outside, ledges and a brace inside, black strap hinges and a thumb latch
-        const m = o.mat || 'ledgeBoards', n = Math.max(4, Math.round(leafW / 0.14)), bw = leafW / n, bt = thick * 0.6;
-        for (let i = 0; i < n; i++) part(m, bw * (i + 0.5), h / 2, outS * (thick / 2 - bt / 2), bw - 0.006, h - 0.01 * (i % 2), bt);
-        for (let i = 1; i < n; i++) part('darkWood', bw * i, h / 2, outS * (thick / 2 - bt / 2), 0.008, h - 0.02, bt + 0.004);   // the dark joints between boards
+        const m = o.mat || 'shutter', n = Math.max(4, Math.round(leafW / 0.17)), bw = leafW / n, bt = thick * 0.6;
+        part(m, leafW / 2, h / 2, outS * (thick / 2 - bt / 2), leafW, h, bt);
+        for (let i = 1; i < n; i++) part('darkWood', bw * i, h / 2, outS * (thick / 2 + 0.001), 0.01, h - 0.02, 0.004);   // the dark joints between the boards, on the face
         const ledges = [0.28, h / 2, h - 0.28], inF = -outS * (thick / 2 - (thick - bt) / 2);
         for (const y of ledges) part(m, leafW / 2, y, inF, leafW - 0.05, 0.14, thick - bt);
         for (const [ya, yb] of [[ledges[0], ledges[1]], [ledges[1], ledges[2]]]) {
@@ -1616,9 +1613,8 @@ class Builder {
           br.updateMatrix();
         }
         for (const y of [ledges[0], ledges[2]]) { part('black', leafW * 0.32, y, outS * (thick / 2 + 0.005), leafW * 0.64, 0.045, 0.008);   // strap hinges along the ledges
-          this.mesh(G.cyl, 'black', axis === 'x' ? 0 : outS * (thick / 2 + 0.01), y, axis === 'x' ? outS * (thick / 2 + 0.01) : 0, 0.035, 0.12, 0.035, 0, pivot); }   // the hinge pins
-        part('black', leafW - 0.1, 1.05, outS * (thick / 2 + 0.008), 0.05, 0.3, 0.012);   // the latch: a back plate and a grip outside
-        part('black', leafW - 0.1, 1.05, outS * (thick / 2 + 0.04), 0.025, 0.2, 0.02);
+}
+        part('black', leafW - 0.1, 1.05, outS * (thick / 2 + 0.02), 0.04, 0.3, 0.035);   // the latch's grip outside
         part('black', leafW - 0.16, 1.12, -outS * (thick / 2 + 0.03), 0.22, 0.025, 0.02);   // the bar and its keeper inside
       } else {
       this.box(o.mat || 'darkWood', lx, h / 2, lz, sx, h, sz, 0, pivot);
@@ -1632,7 +1628,8 @@ class Builder {
         this.mesh(G.sphere, o.knobMat || 'brass', kx, 1.0, kz, 0.06, 0.06, 0.06, 0, pivot);
       }
       }
-      pivot.traverse(m => { m.userData.dynamic = true; });
+      // the leaf throws a shadow; its hardware, joint lines and mouldings are too small to, and would only cost a draw each
+      pivot.traverse(m => { m.userData.dynamic = true; if (m.isMesh && m !== pivot.children[0]) { const sc = m.scale; if (Math.min(sc.x, sc.y, sc.z) < 0.03 || Math.max(sc.x, sc.y, sc.z) < 0.4) m.castShadow = false; } });
       leaves.push({ pivot, sign });
     }
     const wt = o.wallT || 0.3;
@@ -1842,12 +1839,12 @@ const PIECES = {
     for (const u of [-0.25, 0.25]) { const [x, z] = at(u, 0); b.box('darkWood', x, y0 + 0.07, z, along ? 0.05 : 0.32, 0.03, along ? 0.32 : 0.05); }   // the stretchers
     const by = y0 + sy * 0.6;
     for (const eu of [-1, 1]) for (const ev of [-1, 1]) {   // legs, splayed fore and aft
-      const [x, z] = at(eu * 0.22, ev * 0.09), leg = b.mesh(G.post, 'paintedWood', x, (y0 + 0.08 + by) / 2, z, 0.04, by - y0 - 0.05, 0.04);
+      const [x, z] = at(eu * 0.22, ev * 0.09), leg = b.mesh(G.post, 'darkWood', x, (y0 + 0.08 + by) / 2, z, 0.04, by - y0 - 0.05, 0.04);
       if (along) leg.rotation.z = -eu * 0.35; else leg.rotation.x = eu * 0.35; leg.updateMatrix();
     }
-    { const [x, z] = at(0, 0); b.mesh(G.lowSphere, 'paintedWood', x, by, z, along ? 0.62 : 0.24, 0.24, along ? 0.24 : 0.62, rot); b.box(mat, x, by + 0.11, z, along ? 0.22 : 0.26, 0.03, along ? 0.26 : 0.22); }
-    { const [x, z] = at(0.3, 0), n = b.mesh(G.post, 'paintedWood', x, by + 0.17, z, 0.1, 0.34, 0.13); if (along) n.rotation.z = -0.55; else n.rotation.x = 0.55; n.updateMatrix(); }
-    { const [x, z] = at(0.41, 0); b.mesh(G.lowSphere, 'paintedWood', x, by + 0.34, z, along ? 0.26 : 0.11, 0.12, along ? 0.11 : 0.26, rot); }
+    { const [x, z] = at(0, 0); b.mesh(G.sphere, 'darkWood', x, by, z, along ? 0.62 : 0.24, 0.24, along ? 0.24 : 0.62, rot); b.box(mat, x, by + 0.11, z, along ? 0.22 : 0.26, 0.03, along ? 0.26 : 0.22); }
+    { const [x, z] = at(0.3, 0), n = b.mesh(G.post, 'darkWood', x, by + 0.17, z, 0.1, 0.34, 0.13); if (along) n.rotation.z = -0.55; else n.rotation.x = 0.55; n.updateMatrix(); }
+    { const [x, z] = at(0.41, 0); b.mesh(G.sphere, 'darkWood', x, by + 0.34, z, along ? 0.26 : 0.11, 0.12, along ? 0.11 : 0.26, rot); }
     { const [x, z] = at(0.29, 0); b.box('darkWood', x, by + 0.3, z, along ? 0.2 : 0.03, 0.05, along ? 0.03 : 0.2); }   // the mane
     { const [x, z] = at(-0.33, 0), tl = b.mesh(G.post, 'darkWood', x, by - 0.05, z, 0.04, 0.3, 0.04); if (along) tl.rotation.z = -0.4; else tl.rotation.x = 0.4; tl.updateMatrix(); }
   },
@@ -2880,7 +2877,7 @@ BM.buildGrounds = function (B, game) {
   B.wall('z', L.x1, L.z0, L.z1, { t: 0.4, mat: 'plaster', matOut: 'brick', outSign: 1, y1: L.h });
   B.boxE('stone', L.x0 + 0.2, L.x1 - 0.2, 0, 0.04, L.z0 + 0.2, L.z1 - 0.2);
   // the lodge door: a plain four-panel door, hinged on the left, opening into the room
-  game.lodgeDoor = B.hingedDoor({ id: 'lodge-door', axis: 'x', at: -10, c: 88, w: 1.2, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.4, sound: 'creak', label: 'the lodge door', wallT: 0.4 });
+  game.lodgeDoor = B.hingedDoor({ id: 'lodge-door', axis: 'x', at: -10, c: 88, w: 1.2, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 1.4, sound: 'creak', label: 'the lodge door', wallT: 0.4 });
   P.rect(L.x0 - 0.4, L.x1 + 0.4, L.z0 - 0.4, L.z1 + 0.4, L.h + 0.2, L.h, 'lodge-roof');
   B.boxE('plaster', L.x0, L.x1, L.h, L.h + 0.2, L.z0, L.z1);
   for (const s of [-1, 1]) {
@@ -5016,7 +5013,7 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('fabricRed', -11.4, -0.5, 0, 0.8, 0.85, 0.8, 'armchair');
   B.furniture('wood', -12.5, -1.65, 0, 0.6, 0.45, 0.4, 'side table');
   B.mesh(G.cyl, 'porcelain', -12.6, 0.5, -1.6, 0.12, 0.1, 0.12); B.mesh(G.cyl, 'porcelain', -12.35, 0.48, -1.7, 0.08, 0.06, 0.08);
-  B.furniture('chrome', -9.0, 2.7, 0, 0.8, 0.75, 0.45, 'tea trolley');
+  B.furniture('darkWood', -9.0, 2.7, 0, 0.8, 0.75, 0.45, 'tea trolley');   // a wooden one, as most were
   B.mesh(G.sphere, 'porcelain', -9.2, 0.82, 2.7, 0.2, 0.17, 0.2); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'porcelain', -8.8 + (i - 1) * 0.12, 0.785, 2.65 + (i % 2) * 0.1, 0.08, 0.07, 0.08);
   B.box('fabricRed', -10.6, 0.04, -2.9, 0.4, 0.08, 0.3, 0.3); for (const dx of [-0.05, 0.05]) B.mesh(G.post, 'chrome', -10.6 + dx, 0.15, -2.9, 0.01, 0.25, 0.01); // the knitting
   B.mesh(G.cyl, 'leafLitter', -7.3, 0.07, 3.1, 0.6, 0.14, 0.45);                                     // the cat's basket
@@ -5221,7 +5218,7 @@ BM.buildFurnishings = function (B, game) {
   P.rect(BR.x0 - 0.3, BR.x1, BR.z0 - 0.3, BR.z1 + 0.3, BR.h + 0.2, BR.h, 'lodge-back-roof');
   B.boxE('plaster', BR.x0, BR.x1 - 0.2, BR.h, BR.h + 0.15, BR.z0, BR.z1);
   { const r = B.box('roof', (BR.x0 + BR.x1) / 2 - 0.1, BR.h + 0.45, (BR.z0 + BR.z1) / 2, 3.8, 0.16, 6.1); r.rotation.z = 0.22; r.updateMatrix(); }
-  game.lodgeBackDoor = B.hingedDoor({ id: 'lodge-back-door', axis: 'z', at: 83.05, c: -14, w: 0.9, h: 2.05, hinge: 'high', swing: -1, outside: 1, style: 'ledged', mat: 'ledgeBoards', dur: 1.2, sound: 'creak', label: 'the back room door', wallT: 0.4 });
+  game.lodgeBackDoor = B.hingedDoor({ id: 'lodge-back-door', axis: 'z', at: 83.05, c: -14, w: 0.9, h: 2.05, hinge: 'high', swing: -1, outside: 1, style: 'ledged', mat: 'shutter', dur: 1.2, sound: 'creak', label: 'the back room door', wallT: 0.4 });
   game.lodgeBackDoor.open = true; game.lodgeBackDoor.opened = true; game.lodgeBackDoor.t = 1; game.lodgeBackDoor.wall.enabled = false; game.lodgeBackDoor.angle(game.lodgeBackDoor.maxAngle);
   B.room = 'lodge back room';
   B.furniture('iron', -16.1, 85.7, 0, 1.85, 0.5, 0.85, 'camp bed');
@@ -6430,7 +6427,7 @@ BM.buildInterior = function (B, game) {
       if (!clear(d.axis, hx, hz, dir, d.width, swing, d.y)) continue;
       B.levelName = d.y > 4 ? 'upper' : 'ground'; B.room = d.room;
       const dark = /hall|dining|library|drawing|gallery|bal-/.test(d.id);
-      built = B.hingedDoor({ id: 'door:' + d.id, axis: d.axis, at: along, c: d.axis === 'x' ? d.z : d.x, w: d.width, h: 2.2, y0: d.y, hinge, swing, style: dark ? undefined : 'ledged', mat: dark ? 'darkWood' : 'ledgeBoards', panelMat: dark ? 'panel' : 'boards', dur: 1.3, sound: 'creak', label: 'the door', wallT: d.thick, maxAngle: 1.62 });
+      built = B.hingedDoor({ id: 'door:' + d.id, axis: d.axis, at: along, c: d.axis === 'x' ? d.z : d.x, w: d.width, h: 2.2, y0: d.y, hinge, swing, style: dark ? undefined : 'ledged', mat: dark ? 'darkWood' : 'shutter', panelMat: dark ? 'panel' : 'boards', dur: 1.3, sound: 'creak', label: 'the door', wallT: d.thick, maxAngle: 1.62 });
       built.open = true; built.opened = true; built.t = 1; built.wall.enabled = false; built.angle(built.maxAngle);
       made++;
       break;
@@ -8136,7 +8133,7 @@ BM.buildCoachHouse = function (B, game) {
     { at: G1, w: GW, type: 'door', head: GH, id: 'garage-door', casing: 'iron' }, { at: G2, w: GW, type: 'door', head: GH, id: 'garage-door-2', casing: 'iron' }]);
   B.wall('x', z0, x0, xm, { t: 0.3, mat: 'brick', y1: CH.up }, [win(39.8, 'w-garage-back', { sill: 1.2, head: 2.3 })]);
   B.wall('z', x0, z0, z1, { t: 0.3, mat: 'brick', y1: CH.up }, [{ at: -3.0, w: 1.0, type: 'door', head: 2.1, id: 'garage-side-door' }]);
-  game.garageSideDoor = B.hingedDoor({ id: 'garage-side-door', axis: 'z', at: -3.0, c: x0, w: 1.0, h: 2.1, hinge: 'low', swing: 1, outside: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.3, sound: 'creak', label: 'the garage side door', wallT: 0.3 });
+  game.garageSideDoor = B.hingedDoor({ id: 'garage-side-door', axis: 'z', at: -3.0, c: x0, w: 1.0, h: 2.1, hinge: 'low', swing: 1, outside: -1, style: 'ledged', mat: 'shutter', dur: 1.3, sound: 'creak', label: 'the garage side door', wallT: 0.3 });
   B.boxE('concrete', x0 - 1.2, x0 - 0.15, 0, 0.05, -3.8, -2.2);                                         // the step outside it
   B.wall('z', xm, z0 + 0.15, z1 - 0.15, { t: 0.2, mat: 'brick', y1: CH.g }, [{ at: -4, w: 0.9, type: 'door', head: 2.1, id: 'garage-annexe' }]);
   B.boxE('concrete', x0 + 0.15, xm - 0.1, 0, 0.04, z0 + 0.15, z1 - 0.15);
@@ -8216,7 +8213,7 @@ BM.buildCoachHouse = function (B, game) {
   B.boxE('floor', xm + 0.1, x1 - 0.15, 0, 0.04, z0 + 0.15, z1 - 0.15);
   B.boxE('plaster', xm + 0.1, x1 - 0.15, CH.g - 0.02, CH.g, z0 + 0.15, -2.0);
   B.boxE('plaster', 45.3, x1 - 0.15, CH.g - 0.02, CH.g, -2.0, z1 - 0.15);
-  game.annexeDoor = B.hingedDoor({ id: 'annexe-door', axis: 'x', at: 46.8, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.3, sound: 'creak', label: 'the annexe door', wallT: 0.3 });
+  game.annexeDoor = B.hingedDoor({ id: 'annexe-door', axis: 'x', at: 46.8, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 1.3, sound: 'creak', label: 'the annexe door', wallT: 0.3 });
   // the stair: a straight flight up beside the garage wall, from the front door end
   const SX0 = 44.12, SX1 = 45.22, SZ0 = -2.0, SZ1 = 3.0;
   P.ramp(SX0, SX1, SZ0, SZ1, 'z', CH.up, 0, 0, 'annexe stair');
@@ -8503,7 +8500,7 @@ BM.buildEstatePlaces = function (B, game) {
     glow(estate('stables', { id: 'stable-lantern-tack', name: 'Stable lantern', kind: 'incandescent', style: 'lantern', pos: [-55.55, 2.35, z1 + 0.32], nz: 1, colour: 0xffbe70, target: 1.0, range: 7 }), -56.1, 0.05, z1 + 1.3, 1.7);
     // the tack room
     B.room = 'tack room';
-    game.tackDoor = B.hingedDoor({ id: 'tack-door', axis: 'x', at: -56.5, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 1.3, sound: 'creak', label: 'the tack room door', wallT: 0.3 });
+    game.tackDoor = B.hingedDoor({ id: 'tack-door', axis: 'x', at: -56.5, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 1.3, sound: 'creak', label: 'the tack room door', wallT: 0.3 });
     B.boxE('boards', x0 + 0.15, -55.1, 0, 0.03, z0 + 0.15, z1 - 0.15);
     for (const z of [-3.0, -1.6, -0.2]) {                                                               // saddles on their racks
       // a saddle horse out from the wall: a ridged rack, the saddle astride it with its skirts and flaps hanging, the stirrups run up
@@ -9045,7 +9042,7 @@ BM.buildIcehouse = function (B, game) {
   B.wall('x', face, cx - 1.6, cx + 1.6, { t: 0.4, mat: 'brick', y1: 2.6 }, [{ at: cx, w: 1.0, type: 'door', head: 2.0, id: 'icehouse-door', casing: 'gothicTrim' }]);
   B.mesh(G.wedge, 'brick', cx, 2.6, face, 0.4, 0.7, 3.2, Math.PI / 2);
   B.boxE('gothicTrim', cx - 1.7, cx + 1.7, 2.55, 2.65, face - 0.25, face + 0.25);
-  game.icehouseDoor = B.hingedDoor({ id: 'icehouse-door', axis: 'x', at: cx, c: face, w: 1.0, h: 2.0, hinge: 'low', swing: -1, style: 'ledged', mat: 'ledgeBoards', dur: 2.0, sound: 'creak', label: 'the ice house door', wallT: 0.4 });
+  game.icehouseDoor = B.hingedDoor({ id: 'icehouse-door', axis: 'x', at: cx, c: face, w: 1.0, h: 2.0, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 2.0, sound: 'creak', label: 'the ice house door', wallT: 0.4 });
   // the passage: down a slope of worn brick under a vaulted roof
   const PZ0 = cz + r - 0.3, PZ1 = face - 0.2;
   P.ramp(cx - 0.5, cx + 0.5, PZ0, PZ1, 'z', FY, 0, FY - 0.3, 'ice house passage');
@@ -9407,7 +9404,7 @@ BM.buildHouseTouches = function (B, game) {
   B.wall('x', ZN, X0, XP, BOARD);
   B.wall('z', XP, ZN, ZS, BOARD, [{ at: 1.6, w: 1.0, type: 'door', head: 2.0, id: 'd-eleanor-attic' }]);
   B.boxE('darkWood', XP - 0.06, XP + 0.06, TOP - 0.02, TOP + 0.05, ZN, ZS);
-  game.eleanorDoor = B.hingedDoor({ id: 'd-eleanor-attic', axis: 'z', at: 1.6, c: XP, w: 1.0, h: 2.0, y0: Y, hinge: 'low', swing: 1, outside: 1, style: 'ledged', mat: 'ledgeBoards', dur: 1.5, sound: 'creak', label: "the door of Eleanor's room", wallT: 0.08 });
+  game.eleanorDoor = B.hingedDoor({ id: 'd-eleanor-attic', axis: 'z', at: 1.6, c: XP, w: 1.0, h: 2.0, y0: Y, hinge: 'low', swing: 1, outside: 1, style: 'ledged', mat: 'shutter', dur: 1.5, sound: 'creak', label: "the door of Eleanor's room", wallT: 0.08 });
   { const d = game.eleanorDoor; d.t = 1; d.open = d.opened = true; d.target = 1; d.wall.enabled = false; d.angle(d.maxAngle); }   // left open, the way she never could
   // a bolt on the OUTSIDE of her door
   B.boxE('iron', XP + 0.05, XP + 0.08, Y + 1.25, Y + 1.31, 0.95, 1.25); B.boxE('iron', XP + 0.05, XP + 0.09, Y + 1.22, Y + 1.34, 0.92, 1.0);

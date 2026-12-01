@@ -100,12 +100,12 @@ const PIECES = {
     for (const u of [-0.25, 0.25]) { const [x, z] = at(u, 0); b.box('darkWood', x, y0 + 0.07, z, along ? 0.05 : 0.32, 0.03, along ? 0.32 : 0.05); }   // the stretchers
     const by = y0 + sy * 0.6;
     for (const eu of [-1, 1]) for (const ev of [-1, 1]) {   // legs, splayed fore and aft
-      const [x, z] = at(eu * 0.22, ev * 0.09), leg = b.mesh(G.post, 'paintedWood', x, (y0 + 0.08 + by) / 2, z, 0.04, by - y0 - 0.05, 0.04);
+      const [x, z] = at(eu * 0.22, ev * 0.09), leg = b.mesh(G.post, 'darkWood', x, (y0 + 0.08 + by) / 2, z, 0.04, by - y0 - 0.05, 0.04);
       if (along) leg.rotation.z = -eu * 0.35; else leg.rotation.x = eu * 0.35; leg.updateMatrix();
     }
-    { const [x, z] = at(0, 0); b.mesh(G.lowSphere, 'paintedWood', x, by, z, along ? 0.62 : 0.24, 0.24, along ? 0.24 : 0.62, rot); b.box(mat, x, by + 0.11, z, along ? 0.22 : 0.26, 0.03, along ? 0.26 : 0.22); }
-    { const [x, z] = at(0.3, 0), n = b.mesh(G.post, 'paintedWood', x, by + 0.17, z, 0.1, 0.34, 0.13); if (along) n.rotation.z = -0.55; else n.rotation.x = 0.55; n.updateMatrix(); }
-    { const [x, z] = at(0.41, 0); b.mesh(G.lowSphere, 'paintedWood', x, by + 0.34, z, along ? 0.26 : 0.11, 0.12, along ? 0.11 : 0.26, rot); }
+    { const [x, z] = at(0, 0); b.mesh(G.sphere, 'darkWood', x, by, z, along ? 0.62 : 0.24, 0.24, along ? 0.24 : 0.62, rot); b.box(mat, x, by + 0.11, z, along ? 0.22 : 0.26, 0.03, along ? 0.26 : 0.22); }
+    { const [x, z] = at(0.3, 0), n = b.mesh(G.post, 'darkWood', x, by + 0.17, z, 0.1, 0.34, 0.13); if (along) n.rotation.z = -0.55; else n.rotation.x = 0.55; n.updateMatrix(); }
+    { const [x, z] = at(0.41, 0); b.mesh(G.sphere, 'darkWood', x, by + 0.34, z, along ? 0.26 : 0.11, 0.12, along ? 0.11 : 0.26, rot); }
     { const [x, z] = at(0.29, 0); b.box('darkWood', x, by + 0.3, z, along ? 0.2 : 0.03, 0.05, along ? 0.03 : 0.2); }   // the mane
     { const [x, z] = at(-0.33, 0), tl = b.mesh(G.post, 'darkWood', x, by - 0.05, z, 0.04, 0.3, 0.04); if (along) tl.rotation.z = -0.4; else tl.rotation.x = 0.4; tl.updateMatrix(); }
   },

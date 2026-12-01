@@ -62,7 +62,7 @@ BM.buildHouseTouches = function (B, game) {
   B.wall('x', ZN, X0, XP, BOARD);
   B.wall('z', XP, ZN, ZS, BOARD, [{ at: 1.6, w: 1.0, type: 'door', head: 2.0, id: 'd-eleanor-attic' }]);
   B.boxE('darkWood', XP - 0.06, XP + 0.06, TOP - 0.02, TOP + 0.05, ZN, ZS);
-  game.eleanorDoor = B.hingedDoor({ id: 'd-eleanor-attic', axis: 'z', at: 1.6, c: XP, w: 1.0, h: 2.0, y0: Y, hinge: 'low', swing: 1, outside: 1, style: 'ledged', mat: 'ledgeBoards', dur: 1.5, sound: 'creak', label: "the door of Eleanor's room", wallT: 0.08 });
+  game.eleanorDoor = B.hingedDoor({ id: 'd-eleanor-attic', axis: 'z', at: 1.6, c: XP, w: 1.0, h: 2.0, y0: Y, hinge: 'low', swing: 1, outside: 1, style: 'ledged', mat: 'shutter', dur: 1.5, sound: 'creak', label: "the door of Eleanor's room", wallT: 0.08 });
   { const d = game.eleanorDoor; d.t = 1; d.open = d.opened = true; d.target = 1; d.wall.enabled = false; d.angle(d.maxAngle); }   // left open, the way she never could
   // a bolt on the OUTSIDE of her door
   B.boxE('iron', XP + 0.05, XP + 0.08, Y + 1.25, Y + 1.31, 0.95, 1.25); B.boxE('iron', XP + 0.05, XP + 0.09, Y + 1.22, Y + 1.34, 0.92, 1.0);

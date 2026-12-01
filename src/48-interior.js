@@ -212,7 +212,7 @@ BM.buildInterior = function (B, game) {
       if (!clear(d.axis, hx, hz, dir, d.width, swing, d.y)) continue;
       B.levelName = d.y > 4 ? 'upper' : 'ground'; B.room = d.room;
       const dark = /hall|dining|library|drawing|gallery|bal-/.test(d.id);
-      built = B.hingedDoor({ id: 'door:' + d.id, axis: d.axis, at: along, c: d.axis === 'x' ? d.z : d.x, w: d.width, h: 2.2, y0: d.y, hinge, swing, style: dark ? undefined : 'ledged', mat: dark ? 'darkWood' : 'ledgeBoards', panelMat: dark ? 'panel' : 'boards', dur: 1.3, sound: 'creak', label: 'the door', wallT: d.thick, maxAngle: 1.62 });
+      built = B.hingedDoor({ id: 'door:' + d.id, axis: d.axis, at: along, c: d.axis === 'x' ? d.z : d.x, w: d.width, h: 2.2, y0: d.y, hinge, swing, style: dark ? undefined : 'ledged', mat: dark ? 'darkWood' : 'shutter', panelMat: dark ? 'panel' : 'boards', dur: 1.3, sound: 'creak', label: 'the door', wallT: d.thick, maxAngle: 1.62 });
       built.open = true; built.opened = true; built.t = 1; built.wall.enabled = false; built.angle(built.maxAngle);
       made++;
       break;

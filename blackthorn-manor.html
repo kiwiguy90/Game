@@ -16650,10 +16650,26 @@ BM.buildHalcyon = function (B, game) {
   const DRIVE = [[0, 103], [0, 92], [4, 80], [8, 68], [7, 56], [3, 46], [0, 42]];
   HC.drive = DRIVE;
   let bi = 0;
+  { // the soapstone band and the limestone kerb along each side, as one line with mitred corners (no overruns crossing on the bends)
+    const n0 = DRIVE.length, dir = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return [dx / L, dz / L]; };
+    const d0 = dir(DRIVE[0], DRIVE[1]), d1 = dir(DRIVE[n0 - 2], DRIVE[n0 - 1]);
+    const pts = [[DRIVE[0][0] - d0[0] * 1.6, DRIVE[0][1] - d0[1] * 1.6], ...DRIVE, [DRIVE[n0 - 1][0] + d1[0] * 1.6, DRIVE[n0 - 1][1] + d1[1] * 1.6]];
+    const nrm = (a, b) => { const [dx, dz] = dir(a, b); return [dz, -dx]; };
+    const offAt = (i, off) => {
+      const P = pts[i], na = i > 0 ? nrm(pts[i - 1], P) : null, nb = i < pts.length - 1 ? nrm(P, pts[i + 1]) : null;
+      if (!na || !nb) { const n = na || nb; return [P[0] + n[0] * off, P[1] + n[1] * off]; }
+      let mx = na[0] + nb[0], mz = na[1] + nb[1]; const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml; const k = 1 / (mx * na[0] + mz * na[1]);
+      return [P[0] + mx * k * off, P[1] + mz * k * off];
+    };
+    for (const sd of [-1, 1]) for (const [off, w, y, h, mat] of [[2.85, 0.3, 0.016, 0.02, 'hSoapstone'], [3.08, 0.15, 0.05, 0.1, M.limestone]])
+      for (let i = 0; i < pts.length - 1; i++) {
+        const A = offAt(i, sd * off), Bp = offAt(i + 1, sd * off), L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]);
+        B.box(mat, (A[0] + Bp[0]) / 2, y, (A[1] + Bp[1]) / 2, w, h, L + w * 0.5, Math.atan2(Bp[0] - A[0], Bp[1] - A[1]));
+      }
+  }
   for (let i = 0; i < DRIVE.length - 1; i++) {
     const [ax, az] = DRIVE[i], [bx, bz] = DRIVE[i + 1], len = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
-    const seg = B.box(M.setts, (ax + bx) / 2, 0.01, (az + bz) / 2, 6, 0.02, len + 3.2, ang);
-    for (const s of [-1, 1]) { B.box('hSoapstone', (ax + bx) / 2 + Math.cos(ang) * s * 2.85, 0.016, (az + bz) / 2 - Math.sin(ang) * s * 2.85, 0.3, 0.02, len + 3.2, ang); B.box(M.limestone, (ax + bx) / 2 + Math.cos(ang) * s * 3.08, 0.05, (az + bz) / 2 - Math.sin(ang) * s * 3.08, 0.15, 0.1, len + 3.2, ang); }
+    const seg = B.box(M.setts, (ax + bx) / 2, 0.01 + i * 0.0015, (az + bz) / 2, 6, 0.02, len + 3.2, ang);   // (each a hair above the last, so the overlaps at the bends never flicker)
     for (let d = 0; d < len; d += 6) for (const s of [-1, 1]) {
       const t = d / len, x = ax + (bx - ax) * t + Math.cos(ang) * s * 3.6, z = az + (bz - az) * t - Math.sin(ang) * s * 3.6;
       // a slim bronze bollard: the light comes out of a slot under its cap and only points down

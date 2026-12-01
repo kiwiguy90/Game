@@ -132,6 +132,8 @@ BM.buildDisasters2 = function (B, game) {
 
 /* --------------------------------------------------------------- helpers */
 const inLake = (x, z, spread) => { const dx = (x - LK.cx) / (LK.rx + spread), dz = (z - LK.cz) / (LK.rz + spread); return dx * dx + dz * dz < 1; };
+// where the lake's flood water stands, for the lights it gets into (49zm): its surface height there, or nothing
+BM.lakeWaterAt = (game, x, z) => { const W = game.dis && game.dis.lake; if (!W || !(W.spread > 0.05) || !W.mesh.visible) return -Infinity; return inLake(x, z, W.spread) ? 0.05 + W.level : -Infinity; };
 function sluice(game) {
   const W = game.dis.lake;
   if (!W.on || W.sluice) { BM.disHelpers.say(game, 'A cast-iron sluice gate on a screw, where the lake runs off south through the wall. ' + (W.sluice ? 'It is wound up: the water is pouring away under it.' : 'It is wound down.'), 4); return; }

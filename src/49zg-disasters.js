@@ -275,6 +275,8 @@ function repairLights(game, quiet) {
   for (const l of game.grid.lights) {
     if (l.disDead) { l.dead = false; l.scorched = false; l.seq = null; l.fraction = 0; l.warming = false; l.powered = false; l.disDead = false; l.failed = null; l.noFail = true; n++; }   // (a new bulb: it does not fail like the old ones)
     if (l.disFlick !== undefined) { l.flicker = l.disFlick; l.disFlick = undefined; }
+    if (l.disLT !== undefined) { l.lightType = l.disLT; l.disLT = undefined; }
+    if (l.scorch && !l.scorched) l.scorch.visible = false;
   }
   if (n) game.grid.events.emit('power:changed');
   if (n && !quiet) say(game, 'Every bulb the disaster blew has been replaced: ' + n + ' of them. The lights will come on again wherever they are switched on and there is power.', 6);

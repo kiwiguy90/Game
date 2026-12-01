@@ -1417,9 +1417,11 @@ suite('disasters 2', () => {
   // the lake comes up over its banks and the sluice drains it
   BM.panelToggle(game, 'more:dis:lake'); run(150);
   assert(D.lake.spread > 20 && D.lake.level > 0.3 && D.lake.mesh.visible, 'the lake spreads out over the grounds');
+  assert(game.grid.lights.some(l => l.disDead), 'its water gets into the lamps round the lake and they blow');
   game.teleport(50, 0, -9, 0); const k = BM.floodDrag(game); assert(k < 0.8, 'wading slows you');
   const sl = game.byId.sluice; game.standAt(sl); game.interact(); run(90);
   assert(!D.lake.on && !D.lake.mesh.visible && D.story.lake.found, 'the sluice drains it, and it leaves something by the boathouse');
+  run(8); assert(!game.grid.lights.some(l => l.disDead), 'and the lamps are mended once it has dried out');
   // the grass fire runs out through the long grass, stops at paths and water, and can be beaten out
   BM.panelToggle(game, 'more:dis:grass'); run(40);
   const G2 = D.grass, alive = () => G2.segs.filter(s => s.alive).length;
@@ -1458,7 +1460,8 @@ suite('end of the world', () => {
   start('solar', 0, 0, 5); run(12); assert(game.grid.lights.filter(l => l.kind !== 'fire').every(l => l.dead) && game.sky.mode === 'aurora', 'aurora, and every electric light dead');
   for (const f of game.fires.slice(0, 3)) f.lit = true; run(125); assert(ended() && !E.key && game.grid.lights.some(l => l.kind !== 'fire' && !l.dead), 'by fire and candle; and the lights come back after');
   // the great flood: the water rises through the house; you float up with it
-  start('flood', 0, 0, 5); run(200); assert(E.water.visible && E.level > 4 && game.player.y > 2.5, 'the water rises through the house and lifts you'); run(260); assert(ended(), 'a searchlight over the tower');
+  start('flood', 0, 0, 5); run(200); assert(E.water.visible && E.level > 4 && game.player.y > 2.5, 'the water rises through the house and lifts you');
+  assert(game.grid.lights.filter(l => l.disDead).length > 100, 'and gets into the wiring: the lights flicker, spark and blow as it climbs'); run(260); assert(ended(), 'a searchlight over the tower'); run(15); assert(!game.grid.lights.some(l => l.disDead), 'and afterwards every one is mended');
   // the big freeze: away from a fire the cold gets you, and you come round by the range
   start('freeze', 0, 0, 30); run(100); assert(E.ice.visible && game.player.x < -10, 'outside in it, you come round by the kitchen range'); run(210); assert(ended(), 'the thaw');
   // the meteor storm: fireballs land and leave craters

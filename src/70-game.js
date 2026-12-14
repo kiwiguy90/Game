@@ -1256,6 +1256,7 @@ class Game {
   frame(dt, rawMs) {
     const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : 0;
     try {
+      if (!(dt > 0)) dt = 0;
       this.lastDt = dt;
       if (this.ui.mode !== 'pause') this.update(Math.min(0.05, dt));
       if (this.menu) this.menu.update(dt);
@@ -1345,7 +1346,7 @@ BM.boot = function (opts) {
   }
   let last = performance.now();
   const loop = (now) => {
-    const raw = now - last; last = now;
+    const raw = Math.max(0, now - last); last = Math.max(last, now);   // a first frame stamped before boot finished must not run time backwards
     game.frame(raw / 1000, raw);
     requestAnimationFrame(loop);
   };

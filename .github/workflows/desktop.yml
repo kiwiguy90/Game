@@ -1,0 +1,33 @@
+name: Desktop app
+# Builds Blackthorn Manor as a desktop app for Windows, Mac and Linux.
+# Run it from the Actions tab (Run workflow); each app is a download on the run's page.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+          - os: ubuntu-latest
+            target: linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blackthorn-Manor-${{ matrix.target }}
+          path: desktop/dist/

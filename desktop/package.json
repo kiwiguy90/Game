@@ -1,0 +1,19 @@
+{
+  "name": "blackthorn-manor-desktop",
+  "productName": "Blackthorn Manor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blackthorn Manor as a desktop app: its own window, full screen, no browser needed.",
+  "main": "main.js",
+  "scripts": {
+    "prepare-game": "node prepare.js",
+    "start": "node prepare.js && electron .",
+    "build:win": "node prepare.js && electron-packager . \"Blackthorn Manor\" --platform=win32 --arch=x64 --out=dist --overwrite --asar --ignore=^/dist --ignore=^/prepare.js",
+    "build:mac": "node prepare.js && electron-packager . \"Blackthorn Manor\" --platform=darwin --arch=universal --out=dist --overwrite --asar --ignore=^/dist --ignore=^/prepare.js",
+    "build:linux": "node prepare.js && electron-packager . \"Blackthorn Manor\" --platform=linux --arch=x64 --out=dist --overwrite --asar --ignore=^/dist --ignore=^/prepare.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.7.0"
+  }
+}

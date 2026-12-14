@@ -244,6 +244,16 @@ clocks that stop when the power does. Walk up to one and press E to switch it.
 At the fuse board: `M` throws MAIN, `1`–`6` switch HALL, GROUND, EAST, WEST,
 ATTIC, CELLAR. The gate motor switch is in the cellar, on the CELLAR circuit.
 
+## Desktop app
+
+`desktop/` wraps the game in its own window with Electron, so it runs like an installed game: no browser, full screen with F11 or Alt+Enter, saves and settings kept by the app.
+
+- Windows: unzip `Blackthorn-Manor-Windows.zip` anywhere and double-click `Blackthorn Manor.exe`. The first time, Windows SmartScreen may say it does not recognise the app (it is not signed): choose More info, then Run anyway.
+- To build it yourself (needs Node.js): `cd desktop`, `npm install`, then `npm run build:win`, `npm run build:mac` or `npm run build:linux`. The app appears in `desktop/dist/`. `npm start` runs it straight away.
+- On GitHub: the Desktop app workflow (Actions tab, Run workflow) builds all three; each is a download on the run's page.
+
+The app copies the built `blackthorn-manor.html` in when it is made, so build the game first.
+
 ## Building
 
 The game is written in `src/` (one file per system, loaded in name order) and

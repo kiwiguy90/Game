@@ -176,9 +176,9 @@ BM.cullDetailsAll = function (game, cam) { const D = game.details; if (!D) retur
    hitch cannot drop the level; steps pixel ratio, rain density, shadows.
    -------------------------------------------------------------------------- */
 const LEVELS = [
-  { name: 'low', pixelRatio: 0.7, rain: 1500, shadowEvery: 0, mirrors: false },
-  { name: 'medium', pixelRatio: 1.0, rain: 4500, shadowEvery: 3, mirrors: true },
-  { name: 'high', pixelRatio: 1.5, rain: 9000, shadowEvery: 1, mirrors: true },
+  { name: 'low', pixelRatio: 0.7, rain: 1500, shadowEvery: 0, mirrors: false, post: 0 },
+  { name: 'medium', pixelRatio: 1.0, rain: 4500, shadowEvery: 3, mirrors: true, post: 1 },
+  { name: 'high', pixelRatio: 1.5, rain: 9000, shadowEvery: 1, mirrors: true, post: 2 },
 ];
 BM.QUALITY_LEVELS = LEVELS;
 

@@ -69,9 +69,20 @@ requests. There is no build step.
 | V / X / Z | Every door / every window / every pair of curtains in the house, open or closed, from anywhere |
 | F9 | The flood (a test run); F9 again runs the pumps. Swimming: Space up, C down |
 | 1 – 0 | Switch an estate lighting group from anywhere (while no panel is open) |
-| Esc | Pause: mouse sensitivity, invert, volume, field of view, graphics, objective, start again |
+| Esc | Pause: mouse sensitivity, invert, volume, field of view, graphics, screen effects, motion blur, objective, start again |
 
 Settings are remembered between visits in the same browser.
+
+### Screen effects
+On Medium and High graphics the picture goes through a film-style finish: lamps,
+fires and lit windows glow (bloom), the sun or moon throws light shafts past
+trees and through windows, bright lamps give a soft lens flare, the air above a
+fire shimmers, colours get a gentle grade with a vignette and fine grain, and
+edges are smoothed (FXAA). High adds soft shadows in corners and under furniture
+(ambient occlusion), motion blur when you turn or run, and focus: look closely at
+a note or a keyhole and what lies behind it goes soft. Turn them all off with
+*Screen effects* in the pause menu, or just the blur with *Motion blur*. Low
+graphics draws the plain picture.
 
 ### Disasters and the end of the world (the lighting panel, L)
 
@@ -256,6 +267,7 @@ draw-call counts are what the renderer actually issues.
 | budgets | Draw calls under 2,200 from every interactable and key viewpoint; canonical geometry only |
 | random | 10,000 random interactions with no exceptions |
 | quality | Adaptive quality steps on the median frame time; one bad frame cannot stop the loop |
+| screen effects | The effects pipeline runs at every quality level, adds no scene draw calls, follows the menu switches, and shimmers over a lit fire |
 
 ## How it is put together
 
@@ -282,5 +294,8 @@ The HTML holds one `<script>` per system, in load order:
   mirrors.
 - `bm-55-optimize` — start-up de-duplication and instancing, and adaptive
   quality.
+- `bm-56-post` — screen effects: the scene drawn once into a colour + depth
+  target, then ambient occlusion, bloom, light shafts, focus, motion blur, lens
+  flare, heat shimmer, film grade and FXAA as full-screen passes.
 - `bm-60-audio` — the Web Audio synth.
 - `bm-70-game` — the player, input, interaction, story, UI and frame loop.

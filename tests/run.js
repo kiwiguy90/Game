@@ -1773,6 +1773,34 @@ suite('quality', () => {
   return 'median-based stepping verified';
 });
 
+suite('screen effects', () => {
+  const { game, BM } = H.load({ quiet: true, gameOpts: { post: true } });
+  const P = game.post, L = BM.QUALITY_LEVELS;
+  assert(P && P.supported, 'screen effects built');
+  game.applyQuality(L[2]); assert(P.active && P.level === 2, 'high: effects on');
+  const c = P.m.comp.defines; assert(c.AO === 1 && c.DOF === 1 && c.MOTION === 1, 'high: AO, focus and motion blur compiled in');
+  game.teleport(0, 0, 10, 0); game.frame(1 / 60); game.frame(1 / 60);
+  assert(!game.frameErrors, 'effects frame ran: ' + game.lastError);
+  const withPost = game.lastDrawCalls;
+  // only the scene pass counts: the full-screen passes are not scene draws
+  P.enabled = false; P.refresh(); game.frame(1 / 60);
+  const plain = game.lastDrawCalls;
+  assert(Math.abs(withPost - plain) <= 2, `draw calls with effects ${withPost} vs without ${plain}`);
+  P.enabled = true; P.refresh();
+  game.applyQuality(L[1]); assert(P.active && P.m.comp.defines.AO === 0 && P.m.comp.defines.MOTION === 0, 'medium: light effects only');
+  game.frame(1 / 60); assert(!game.frameErrors, 'medium frame ran');
+  game.applyQuality(L[0]); assert(!P.active, 'low: effects off');
+  game.frame(1 / 60); assert(!game.frameErrors, 'low frame ran');
+  // motion blur can be turned off on its own, and a lit fire shimmers
+  game.applyQuality(L[2]); P.motionOn = false; P.refresh(); assert(P.m.comp.defines.MOTION === 0, 'motion blur off');
+  const f = game.fires.find(x => x.id === 'drawing'); f.lit = true;
+  game.teleport(15.5, 0, 9, 0); game.frame(1 / 60);
+  assert(P.m.comp.uniforms.uHeat.value.some(h => h.w > 0), 'heat shimmer over the drawing room fire');
+  // the menu's switch turns them off, and brightness moves to a CSS filter
+  if (game.menu) { game.menu.settings.post = false; game.menu.apply(); assert(!P.active, 'menu switch turns effects off'); }
+  return `scene draws ${plain}, effects add none`;
+});
+
 /* --------------------------------------------------------------- runner -- */
 const want = process.argv.slice(2);
 let failed = 0;

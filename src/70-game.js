@@ -250,6 +250,7 @@ class Game {
     this.coplanarFixed = BM.resolveCoplanar ? BM.resolveCoplanar(this) : 0;   // (no two surfaces in one plane: no flicker)
     this.optStats = BM.optimize(this);
     this.quality = new BM.Quality(s => this.applyQuality(s), this.opts.quality !== undefined ? this.opts.quality : 2);
+    this.post = BM.Post && (!this.headless || this.opts.post) ? new BM.Post(this) : null;   // screen effects (56-post)
     this.applyQuality(this.quality.settings);
     this.menu = BM.Menu ? new BM.Menu(this) : null; // pause, settings, mouse look
     if (this.menu) this.menu.apply();
@@ -330,6 +331,7 @@ class Game {
     this.fx.quality.shadowEvery = s.shadowEvery;
     this.renderer.shadowMap.autoUpdate = false;
     if (this.fx.torch) { this.fx.torch.castShadow = s.shadowEvery > 0; this.shadowFrame = 0; }
+    if (this.post) this.post.setLevel(s.post || 0);
   }
 
   wireEvents() {
@@ -1207,6 +1209,7 @@ class Game {
     if (this._lastCam.distanceToSquared(cp) > 4) this._lastCam.copy(cp);
     BM.updateDynamicInstances(this);
     if (this.world === 'modern') BM.halcyonCctvRender(this, r);
+    if (this.post && this.post.active) { this.lastDrawCalls = this.post.render(); return this.lastDrawCalls; }
     r.render(this.scene, this.camera);
     this.lastDrawCalls = r.info.render.calls;
     return this.lastDrawCalls;
@@ -1216,6 +1219,7 @@ class Game {
   frame(dt, rawMs) {
     const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : 0;
     try {
+      this.lastDt = dt;
       if (this.ui.mode !== 'pause') this.update(Math.min(0.05, dt));
       if (this.menu) this.menu.update(dt);
       this.render();

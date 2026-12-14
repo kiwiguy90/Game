@@ -1801,6 +1801,32 @@ suite('screen effects', () => {
   return `scene draws ${plain}, effects add none`;
 });
 
+suite('wet and body', () => {
+  const { game, BM } = H.load({ quiet: true, gameOpts: { post: true } });
+  // a storm night starts soaked; every lit surface learns to be wet; a clear night dries
+  if (game.begin) { game.chosenNight = 'storm'; game.begin(); if (game.intro) game.intro.skip(); }
+  BM.applyNight(game, 'storm');
+  game.wet.started = false;
+  for (let i = 0; i < 5; i++) game.update(1 / 30);
+  let patched = 0; for (const z of Object.values(game.B.zones)) z.traverse(o => { if (o.material && o.material.userData && o.material.userData.wet) patched++; });
+  assert(patched > 500, 'wet weather on ' + patched + ' surfaces');
+  assert(BM.WET_UNIFORMS.wtAmt.value > 0.5, 'a storm night starts wet: ' + BM.WET_UNIFORMS.wtAmt.value);
+  BM.applyNight(game, 'clear');
+  for (let i = 0; i < 400; i++) game.update(1);
+  assert(BM.WET_UNIFORMS.wtAmt.value < 0.05, 'and it dries once the rain stops');
+  // your hands: the torch comes up with T, and your feet are there when you look down
+  const b = game.body; assert(b, 'a body');
+  game.player.torch = true; for (let i = 0; i < 20; i++) game.frame(1 / 30);
+  assert(b.right.visible && b.raiseR > 0.99, 'the torch in your right hand');
+  game.player.torch = false; for (let i = 0; i < 20; i++) game.frame(1 / 30);
+  assert(!b.right.visible, 'and away again');
+  game.player.pitch = -1.0; game.frame(1 / 30); assert(b.feet.visible, 'feet when you look down');
+  game.player.pitch = 0; game.frame(1 / 30); assert(!b.feet.visible, 'not when you look ahead');
+  if (game.lamps) { game.lamps.has = true; BM.lampMode(game, 'lamp'); for (let i = 0; i < 20; i++) game.frame(1 / 30); assert(b.left.visible, 'the oil lamp in your left hand'); }
+  assert(!game.frameErrors, 'frames ran: ' + game.lastError);
+  return `${patched} surfaces take the rain; hands, lamp and feet`;
+});
+
 /* --------------------------------------------------------------- runner -- */
 const want = process.argv.slice(2);
 let failed = 0;

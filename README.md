@@ -84,6 +84,21 @@ a note or a keyhole and what lies behind it goes soft. Turn them all off with
 *Screen effects* in the pause menu, or just the blur with *Motion blur*. Low
 graphics draws the plain picture.
 
+### Rain, water and your own body
+In rain everything the sky can reach gets wet: stone, brick, gravel and slate go
+dark and shine, lamplight smears across the drive, puddles gather on flat open
+ground with rings spreading where the drops land, and splashes jump off the
+ground around you. Never indoors or under a roof; when the rain stops it slowly
+dries. The lake, the pond and the fountain mirror the sky at a glancing angle and
+ring with the rain. With the torch on you see it in your gloved right hand; with
+the oil lamp lit you carry it in your left; look down and there are your legs and
+boots, stepping as you walk. On High graphics a lit hearth or candles near you
+cast their own flickering shadows too.
+
+### Title screen
+
+While the game loads a dark screen shows a progress bar. The title then sits over a slow camera flight round the manor in tonight's weather, with film bars top and bottom. The Settings button on the title opens the same settings as Esc does in play (graphics, screen effects, motion blur, brightness, field of view and the rest), so you can set things up before you start.
+
 ### Disasters and the end of the world (the lighting panel, L)
 
 **DISASTERS** — nine things that really happen to old houses, each started
@@ -267,6 +282,7 @@ draw-call counts are what the renderer actually issues.
 | budgets | Draw calls under 2,200 from every interactable and key viewpoint; canonical geometry only |
 | random | 10,000 random interactions with no exceptions |
 | quality | Adaptive quality steps on the median frame time; one bad frame cannot stop the loop |
+| wet and body | Rain soaks the open ground and dries after; the torch, lamp and feet appear when they should |
 | screen effects | The effects pipeline runs at every quality level, adds no scene draw calls, follows the menu switches, and shimmers over a lit fire |
 
 ## How it is put together
@@ -294,8 +310,12 @@ The HTML holds one `<script>` per system, in load order:
   mirrors.
 - `bm-55-optimize` — start-up de-duplication and instancing, and adaptive
   quality.
+- `bm-49zn-wet` — wet surfaces, puddles, ripples, water reflections and rain
+  splashes, using the snow's map of what can see the sky.
 - `bm-56-post` — screen effects: the scene drawn once into a colour + depth
   target, then ambient occlusion, bloom, light shafts, focus, motion blur, lens
   flare, heat shimmer, film grade and FXAA as full-screen passes.
+- `bm-57-body` — your hands (torch, oil lamp) and feet, in a small scene of
+  their own drawn after the world.
 - `bm-60-audio` — the Web Audio synth.
 - `bm-70-game` — the player, input, interaction, story, UI and frame loop.

@@ -43,7 +43,18 @@
   #phone { display: none; position: fixed; right: 6vw; bottom: 6vh; width: 270px; height: 520px; border-radius: 28px; background: #0b0d10; border: 2px solid #333; box-shadow: 0 0 40px rgba(120,160,220,.25); padding: 16px; box-sizing: border-box; font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 13px; color: #cfd8e4; overflow: auto; }
   #phone .ph-top { display: flex; justify-content: space-between; font-size: 11px; opacity: .7; margin-bottom: 14px; }
   #phone .ph-h { margin: 14px 0 6px; font-weight: 600; color: #9ab8e8; } #phone .doc { opacity: .85; padding: 2px 0; }
-  #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(20,16,12,.55), #000 75%); cursor: pointer; text-align: center; }
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(10,8,6,.5), rgba(0,0,0,.4) 45%, rgba(0,0,0,.82) 100%); cursor: pointer; text-align: center; text-shadow: 0 1px 6px #000, 0 0 18px #000; }
+  #title::before, #title::after { content: ''; position: absolute; left: 0; right: 0; height: 5vh; background: #000; pointer-events: none; z-index: 0; }
+  #title > * { position: relative; z-index: 1; }
+  #title::before { top: 0; } #title::after { bottom: 0; }
+  #title .t-settings { margin-top: 14px; background: rgba(20,16,12,.6); color: #bfb19a; border: 1px solid #4a3c28; padding: 7px 18px; font: 14px Georgia, serif; letter-spacing: .08em; cursor: pointer; }
+  #title .t-settings:hover { background: #3a2c1c; }
+  #loading { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #e6d8bc; font-family: Georgia, 'Times New Roman', serif; letter-spacing: .18em; }
+  #loading h1 { font-weight: normal; font-size: clamp(26px, 5vw, 52px); margin: 0 0 14px; text-shadow: 0 0 24px rgba(255,190,110,.35); }
+  #loading small { opacity: .6; letter-spacing: .1em; font-size: 14px; }
+  #loading .bar { margin-top: 22px; width: min(320px, 60vw); height: 2px; background: #2a2016; overflow: hidden; }
+  #loading .bar i { display: block; height: 100%; width: 30%; background: #c89a48; animation: bmload 1.4s ease-in-out infinite; }
+  @keyframes bmload { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
   #title h1 { font-size: clamp(34px, 7vw, 76px); font-weight: normal; letter-spacing: .18em; margin: 0 0 8px; color: #e6d8bc; text-shadow: 0 0 24px rgba(255,190,110,.35); }
   #title p { opacity: .7; max-width: 640px; line-height: 1.6; padding: 0 16px; }
   #title .keys { font-size: 14px; opacity: .55; margin-top: 18px; }
@@ -73,6 +84,7 @@
 <div id="lights"></div>
 <div id="fade"></div>
 <div id="ending"><div id="ending-text"></div></div>
+<div id="loading"><h1>BLACKTHORN MANOR</h1><small>Building the house, lighting the lamps…</small><div class="bar"><i></i></div></div>
 <div id="title"><h1>BLACKTHORN MANOR</h1>
   <p>You have inherited a house that stopped in 1974. There is no one here to fight. There is only the dark, and the switches, and what the lights will show you.</p>
   <div class="keys">Mouse look · W A S D move · Shift run · Space jump · E use · T torch · P phone · M map<br>L lighting panel · O / I master switches · 1–0 estate lights · Esc pause and settings · H all the controls<br>Headphones recommended<br><br>Click to begin</div></div>
@@ -10876,6 +10888,11 @@ function skyTop(S, x, z) {
   return MAP.top - MAP.depth + (p[i] + p[i + 1] / 255) / 255 * MAP.depth;
 }
 BM.snowSkyTop = (game, x, z) => skyTop(game.snow, x, z);
+/* the sky map, built once, for the snow and the rain (49zn) alike */
+BM.ensureSkyMap = function (game) {
+  const S = game.snow; if (!S || S.skyMapTried || game.headless) return;
+  S.skyMapTried = true; buildSkyMap(game);
+};
 
 /* ---- every lit surface learns to carry snow ---- */
 const VERT_PARS = 'varying vec3 snWP;\nvarying vec3 snWN;\n';
@@ -10993,7 +11010,7 @@ BM.updateSnow = function (game, dt) {
   else S.cover = Math.max(0, S.cover - dt / MELT * (game.timeOfDay === 'day' ? 2 : 1));
   if ((snowing || frosting || S.cover > 0) && !S.ready) {
     S.ready = true; patchAll(game);
-    if (!game.headless) buildSkyMap(game);
+    BM.ensureSkyMap(game);
   }
   U.snAmt.value = S.cover;
   // the flakes travel with you
@@ -14420,6 +14437,205 @@ BM.updateWaterLights = function (game, dt) {
 };
 })();
 </script>
+<script id="bm-49zn-wet">
+/* ==========================================================================
+   BLACKTHORN MANOR — WET WEATHER
+   In rain everything the sky can reach gets wet: stone, brick, gravel and
+   slate go dark and start to shine, lamplight smears across the drive, and
+   puddles gather in the low places on flat ground, each one a little mirror
+   of the sky with rings spreading where the drops land. Never indoors and
+   never under a roof or the eaves: the snow's map of what can see the sky
+   (49x) decides. When the rain stops it all slowly dries.
+   Water itself — the lake, the pond, the fountain bowls, the puddles in the
+   yard — picks up the sky at a glancing angle and rings with rain.
+   Rain splashes jump off the open ground around you.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+
+const DRY = 300;          // seconds to dry after the rain stops
+const WET = 50;           // seconds of rain to soak through
+const MAP = { top: 60, depth: 80 };   // the snow's sky map (49x)
+const S = BM.SNOW_UNIFORMS;
+const U = BM.WET_UNIFORMS = {
+  wtAmt: { value: 0 }, wtRain: { value: 0 }, wtTime: { value: 0 }, wtSky: { value: new THREE.Color(0x101418) },
+  wtMap: S.snMap, wtMat: S.snMat, wtReady: S.snReady,
+};
+
+const VERT_PARS = 'varying vec3 wtWP;\nvarying vec3 wtWN;\n';
+const VERT = [
+  'vec4 wtW = vec4(transformed, 1.0); vec3 wtN = objectNormal;',
+  '#ifdef USE_INSTANCING',
+  'wtW = instanceMatrix * wtW; wtN = mat3(instanceMatrix) * wtN;',
+  '#endif',
+  'wtW = modelMatrix * wtW; wtWP = wtW.xyz; wtWN = mat3(modelMatrix) * wtN;',
+].join('\n');
+const FRAG_PARS = [
+  'varying vec3 wtWP; varying vec3 wtWN; uniform float wtAmt; uniform float wtRain; uniform float wtTime; uniform vec3 wtSky;',
+  'uniform sampler2D wtMap; uniform mat4 wtMat; uniform float wtReady;',
+  'float wtHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+  'float wtNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wtHash(i), wtHash(i + vec2(1.0, 0.0)), f.x), mix(wtHash(i + vec2(0.0, 1.0)), wtHash(i + vec2(1.0, 1.0)), f.x), f.y); }',
+  // can the sky see this point? (the air half a metre out from it is open to the clouds)
+  'float wtOpenAt(vec3 p, vec3 n) {',
+  '  if (wtReady < 0.5) return 0.0;',
+  '  vec3 q = p + n * 0.5; vec4 c = wtMat * vec4(q, 1.0); vec2 uv = c.xy * 0.5 + 0.5;',
+  '  if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return 0.0;',
+  '  vec4 v = texture2D(wtMap, uv); float top = ' + (MAP.top - MAP.depth).toFixed(1) + ' + (v.r * 255.0 + v.g) / 255.0 * ' + MAP.depth.toFixed(1) + ';',
+  '  return smoothstep(top - 0.3, top + 0.05, q.y);',
+  '}',
+  // rings spreading where raindrops land: two layers of cells, each with its own drop
+  'vec2 wtRipple(vec2 p, float t) {',
+  '  vec2 acc = vec2(0.0);',
+  '  for (int k = 0; k < 2; k++) {',
+  '    vec2 pp = p * 2.6 + float(k) * 17.3; vec2 cell = floor(pp); vec2 f = fract(pp) - 0.5;',
+  '    float h = wtHash(cell + float(k) * 3.1);',
+  '    vec2 off = (vec2(wtHash(cell + 1.7), wtHash(cell + 4.3)) - 0.5) * 0.5;',
+  '    float ph = fract(t * 1.15 + h); float ring = ph * 0.42;',
+  '    vec2 d = f - off; float r = length(d);',
+  '    float w = (1.0 - ph) * (1.0 - smoothstep(0.0, 0.07, abs(r - ring)));',
+  '    acc += d / max(r, 0.001) * sin((r - ring) * 70.0) * w;',
+  '  }',
+  '  return acc;',
+  '}',
+].join('\n');
+// in colour: how wet, where the puddles are, darker for it
+const FRAG_COLOR = [
+  'float wtK = 0.0; float wtP = 0.0; float wtO = 0.0;',
+  '#ifdef WT_WATER',
+  'wtK = 1.0; wtP = 1.0; if (wtRain > 0.001) wtO = wtOpenAt(wtWP, vec3(0.0, 1.0, 0.0));',
+  '#else',
+  'if (wtAmt > 0.001) {',
+  '  vec3 wtNn = normalize(wtWN); wtO = wtOpenAt(wtWP, wtNn);',
+  '  float wtUp = wtNn.y;',
+  '  wtK = wtO * wtAmt * (0.6 + 0.4 * smoothstep(-0.2, 0.8, wtUp));',
+  // puddles: in the low patches of flat open ground, spreading as the rain goes on
+  '  float wtPn = wtNoise(wtWP.xz * 0.42) * 0.65 + wtNoise(wtWP.xz * 1.9) * 0.35;',
+  '  float wtT = 0.34 * smoothstep(0.3, 1.0, wtAmt);',
+  '  wtP = wtO * smoothstep(0.92, 0.98, wtUp) * (1.0 - smoothstep(wtT - 0.035, wtT + 0.02, wtPn));',
+  '  diffuseColor.rgb *= mix(1.0, 0.56, wtK);',
+  '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.32 + vec3(0.006, 0.008, 0.01), wtP * 0.9);',
+  '}',
+  '#endif',
+].join('\n');
+// in the normal: puddles are flat, and ring with rain
+const FRAG_NORMAL = [
+  '#if defined( PHONG )',
+  'if (wtP > 0.01) {',
+  '#ifndef FLAT_SHADED',
+  '  normal = normalize(mix(normal, normalize(vNormal) * faceDirection, wtP * 0.85));',
+  '#endif',
+  '  if (wtRain > 0.001 && wtO > 0.01) { vec2 wtR = wtRipple(wtWP.xz, wtTime); normal = normalize(normal + mat3(viewMatrix) * vec3(-wtR.x, 0.0, -wtR.y) * 0.5 * wtRain * wtP * wtO); }',
+  '}',
+  '#endif',
+].join('\n');
+// in the light: wet things shine, puddles like glass
+const FRAG_LIGHT = [
+  '#if defined( PHONG )',
+  'material.specularColor = mix(material.specularColor, vec3(0.32), wtK * 0.85);',
+  'material.specularShininess = mix(material.specularShininess, 60.0, wtK);',
+  'material.specularColor = mix(material.specularColor, vec3(0.85), wtP);',
+  'material.specularShininess = mix(material.specularShininess, 500.0, wtP);',
+  '#endif',
+].join('\n');
+// and the sky, mirrored at a glancing angle
+const FRAG_OUT = [
+  '#if defined( PHONG )',
+  '{ float wtR = max(wtP, wtK * 0.2);',
+  '  if (wtR > 0.01) { float wtF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 5.0); gl_FragColor.rgb += wtSky * wtR * (0.04 + 0.96 * wtF) * 0.9; } }',
+  '#endif',
+].join('\n');
+
+function patch(mat, water) {
+  if (!mat || mat.userData.wet || !(mat.isMeshPhongMaterial || mat.isMeshLambertMaterial || mat.isMeshStandardMaterial)) return;
+  if (mat.userData.sway) return;   // grass and leaves stay as they are
+  mat.userData.wet = true;
+  if (water) mat.defines = Object.assign({}, mat.defines, { WT_WATER: '' });
+  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  mat.onBeforeCompile = function (shader, renderer) {
+    if (prev) prev.call(this, shader, renderer);
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <fog_vertex>', '#include <fog_vertex>\n' + VERT);
+    let f = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG_COLOR);
+    if (mat.isMeshPhongMaterial) {
+      f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FRAG_NORMAL)
+        .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + FRAG_LIGHT)
+        .replace('#include <tonemapping_fragment>', FRAG_OUT + '\n#include <tonemapping_fragment>');
+    }
+    shader.fragmentShader = f;
+  };
+  mat.customProgramCacheKey = () => prevKey + '|wet' + (water ? 'W' : '');
+  mat.needsUpdate = true;
+}
+const isWater = m => m && (m.name === 'water' || (m.isMeshPhongMaterial && m.color && m.color.getHex() === 0x08262c));
+function patchAll(game) {
+  for (const z of Object.values(game.B.zones)) z.traverse(o => {
+    if (!o.material) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) patch(m, isWater(m));
+  });
+}
+
+/* ---- splashes: drops bursting on the open ground around you (one instanced draw of the shared ring) ---- */
+const NS = 600;
+BM.buildWet = function (B, game) {
+  const W = game.wet = { amt: 0, rain: 0, started: false, ready: false, splashes: null };
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const pts = W.splashes = new THREE.InstancedMesh(BM.G.ring, mat, NS);
+  pts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const c0 = new THREE.Color(0, 0, 0); for (let i = 0; i < NS; i++) pts.setColorAt(i, c0);
+  pts.frustumCulled = false; pts.visible = false; pts.userData.dynamic = pts.userData.noInstance = true; pts.renderOrder = 6;
+  W.age = new Float32Array(NS).fill(-1); W.life = new Float32Array(NS); W.px = new Float32Array(NS * 3);
+  B.zones.mansion.parent.add(pts);
+};
+
+/* how hard it is raining right now, 0..1 */
+BM.rainNow = function (game) {
+  const Wx = game.weather;
+  if (!Wx || !game.storm || game.night === 'snow' || game.night === 'fog' || game.night === 'clear') return 0;
+  return (Wx.rain || 0) * (1 - (Wx.clear || 0));
+};
+
+BM.updateWet = function (game, dt) {
+  const W = game.wet; if (!W) return;
+  if (!W.ready) { W.ready = true; patchAll(game); }
+  const rain = BM.rainNow(game);
+  // it has been raining all evening: a storm night starts soaked
+  if (!W.started) { W.started = true; W.amt = rain > 0.2 ? rain : 0; }
+  if (rain > 0.02) W.amt = Math.min(1, W.amt + dt / WET * rain);
+  else W.amt = Math.max(0, W.amt - dt / DRY * (game.timeOfDay === 'day' ? 2 : 1));
+  if (game.snow && game.snow.cover > 0.3) W.amt = Math.max(0, W.amt - dt / 20);
+  W.rain += (rain - W.rain) * Math.min(1, dt / 2);
+  U.wtAmt.value = W.amt; U.wtRain.value = W.rain; U.wtTime.value += dt;
+  if ((W.amt > 0 || W.rain > 0) && BM.ensureSkyMap) BM.ensureSkyMap(game);
+  // the sky to mirror: the fog's colour, brighter in a lightning flash (linear light)
+  const fog = game.scene.fog, fl = game.fx ? game.fx.flash || 0 : 0;
+  if (fog) { U.wtSky.value.copy(fog.color).convertSRGBToLinear().multiplyScalar(1.6); U.wtSky.value.r += fl * 0.5; U.wtSky.value.g += fl * 0.55; U.wtSky.value.b += fl * 0.65; }
+  // splashes
+  const P = W.splashes; if (!P) return;
+  const out = game.ctx && game.ctx.visibleZones ? game.ctx.visibleZones.exterior : true;
+  P.visible = W.rain > 0.05 && out && !game.headless && !!(game.snow && game.snow.px);
+  if (!P.visible) return;
+  const cam = game.camera.position, age = W.age, px = W.px;
+  const n = Math.floor(NS * Math.min(1, W.rain) * Math.min(1, (game.fx && game.fx.quality ? game.fx.quality.rain : 9000) / 6000));
+  const lit = 0.18 + 0.5 * (game.grid.daylight || 0) + (game.fx ? game.fx.flash || 0 : 0) * 0.8;
+  const m4 = W.m4 || (W.m4 = new THREE.Matrix4()), q = W.q || (W.q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0))), v = W.v || (W.v = new THREE.Vector3()), sc = W.sc || (W.sc = new THREE.Vector3()), col = W.col || (W.col = new THREE.Color());
+  for (let i = 0; i < NS; i++) {
+    let a = age[i];
+    if (a >= 0) { a += dt / W.life[i]; if (a >= 1) a = -1; age[i] = a; }
+    if (a < 0 && i < n && Math.random() < dt * 4) {
+      const x = cam.x + (Math.random() - 0.5) * 24, z = cam.z + (Math.random() - 0.5) * 24;
+      const top = BM.snowSkyTop(game, x, z);
+      if (top > -10 && top < cam.y + 4) { px[i * 3] = x; px[i * 3 + 1] = top + 0.02; px[i * 3 + 2] = z; age[i] = a = 0; W.life[i] = 0.2 + Math.random() * 0.15; }
+    }
+    if (a >= 0) { v.set(px[i * 3], px[i * 3 + 1], px[i * 3 + 2]); const r = 0.02 + 0.09 * a; sc.set(r, r, r); col.setScalar(lit * (1 - a)); }
+    else { v.set(0, -1000, 0); sc.set(0.0001, 0.0001, 0.0001); col.setScalar(0); }
+    m4.compose(v, q, sc); P.setMatrixAt(i, m4); P.setColorAt(i, col);
+  }
+  P.instanceMatrix.needsUpdate = true; if (P.instanceColor) P.instanceColor.needsUpdate = true;
+};
+})();
+</script>
 <script id="bm-50-fx">
 /* ==========================================================================
    BLACKTHORN MANOR — 7. ATMOSPHERE
@@ -15781,7 +15997,7 @@ void main() {
   vec4 wp = uCamWorld * vp;
   vec4 pc = uPrevVP * wp;
   vec2 prev = pc.xy / pc.w * 0.5 + 0.5;
-  vec2 vel = (uv - prev) * uMotion;
+  vec2 vel = (uv - prev) * uMotion * smoothstep(0.5, 0.9, -viewZ(dz));   // (not your own hands: they move with you)
   float vl = length(vel);
   if (vl > 0.05) vel *= 0.05 / vl;
   if (vl > 0.0008) {
@@ -16082,6 +16298,7 @@ class Post {
     r.setRenderTarget(T.scene);
     r.render(scene, cam);
     const calls = r.info.render.calls;
+    if (game.body) game.body.render(r);   // your hands and feet, into the same picture
     const depth = T.scene.depthTexture, sceneTex = T.scene.texture;
     const W = this.w, H = this.h;
     const near = cam.near, far = cam.far;
@@ -16151,6 +16368,164 @@ class Post {
   }
 }
 BM.Post = Post;
+})();
+</script>
+<script id="bm-57-body">
+/* ==========================================================================
+   BLACKTHORN MANOR — YOUR OWN BODY
+   A gloved right hand holds the torch out in front of you when it is on, and
+   the left hand carries the oil lamp when that is lit. They sway as you walk,
+   lag a little as you turn, and come up or go down when you switch with T.
+   Look down and there are your own feet, stepping as you walk.
+   They live in a small scene of their own, lit to match the room you are in
+   (the sky light and the two strongest lamps near you, the torch's spill and
+   the lamp's glow), and are drawn after the world: the feet against the
+   world's depth, the hands on top of everything so they never sink into a
+   wall. They are not part of the world's draw budget.
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM;
+const G = BM.G;
+
+const phong = (color, o) => new THREE.MeshPhongMaterial(Object.assign({ color, shininess: 12, specular: 0x111111 }, o || {}));
+function part(geo, mat, x, y, z, sx, sy, sz, parent, rx, ry, rz) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+  if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0);
+  m.frustumCulled = false; parent.add(m); return m;
+}
+
+class Body {
+  constructor(game) {
+    this.game = game;
+    const S = this.scene = new THREE.Scene();
+    // the lights it shares with the world
+    this.hemi = new THREE.HemisphereLight(0x50607a, 0x0a0806, 0.1); S.add(this.hemi);
+    this.lamps = [new THREE.PointLight(0xffffff, 0, 10, 2), new THREE.PointLight(0xffffff, 0, 10, 2)]; this.lamps.forEach(l => S.add(l));
+    this.spill = new THREE.PointLight(0xfff2dc, 0, 1.2, 2); S.add(this.spill);       // the torch's own light on the glove
+    this.glow = new THREE.PointLight(0xffa64a, 0, 2.5, 2); S.add(this.glow);         // the lamp's light on your hand and feet
+    this.dir = new THREE.DirectionalLight(0xffffff, 0); S.add(this.dir); S.add(this.dir.target);
+    const coat = phong(0x2a2622, { shininess: 6 }), cuff = phong(0x3a3530, { shininess: 6 }), glove = phong(0x3b2516, { shininess: 30, specular: 0x2a2018 });
+    const rubber = phong(0x16171a, { shininess: 40, specular: 0x333333 }), chrome = phong(0xb8bcc0, { shininess: 120, specular: 0x999999 });
+    const brass = phong(0x9a7430, { shininess: 90, specular: 0x6a5530 });
+    this.lens = new THREE.MeshBasicMaterial({ color: 0x222222 });
+    /* the right arm and the torch */
+    const R = this.right = new THREE.Group(); S.add(R);
+    const ra = new THREE.Group(); R.add(ra); this.rightArm = ra;
+    part(G.cyl, coat, 0, 0, 0.2, 0.095, 0.42, 0.095, ra, Math.PI / 2);                  // sleeve
+    part(G.cyl, cuff, 0, 0, -0.005, 0.1, 0.03, 0.1, ra, Math.PI / 2);                   // the cuff's turned edge
+    part(G.box, glove, 0, -0.005, -0.06, 0.075, 0.06, 0.1, ra);                          // the gloved hand round the barrel
+    part(G.box, glove, -0.03, 0.02, -0.075, 0.03, 0.03, 0.07, ra, 0, 0.3, 0);           // thumb along the top
+    part(G.cyl, rubber, 0, 0.0, -0.11, 0.044, 0.22, 0.044, ra, Math.PI / 2);             // the barrel
+    part(G.cyl, chrome, 0, 0.0, -0.235, 0.062, 0.06, 0.062, ra, Math.PI / 2);            // the head
+    part(G.cyl, rubber, 0, 0.026, -0.07, 0.016, 0.03, 0.016, ra);                       // the switch
+    const lens = part(G.cyl, this.lens, 0, 0, -0.2655, 0.052, 0.004, 0.052, ra, Math.PI / 2);
+    lens.renderOrder = 1;
+    /* the left arm and the oil lamp */
+    const L = this.left = new THREE.Group(); S.add(L);
+    const la = new THREE.Group(); L.add(la); this.leftArm = la;
+    part(G.cyl, coat, 0, -0.03, 0.2, 0.095, 0.42, 0.095, la, Math.PI / 2 - 0.25);
+    part(G.box, glove, 0, 0.02, -0.04, 0.07, 0.09, 0.07, la);
+    const lamp = new THREE.Group(); lamp.position.set(0, -0.03, -0.05); lamp.scale.setScalar(0.8); la.add(lamp);
+    part(G.cyl, brass, 0, 0.06, 0, 0.11, 0.02, 0.11, lamp); part(G.sphere, brass, 0, 0.13, 0, 0.1, 0.08, 0.1, lamp);
+    part(G.cyl, brass, 0, 0.19, 0, 0.05, 0.03, 0.05, lamp);
+    part(G.cyl, new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, shininess: 140, depthWrite: false }), 0, 0.28, 0, 0.036, 0.15, 0.036, lamp);
+    this.flame = part(G.cone, new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.245, 0, 0.022, 0.06, 0.022, lamp);
+    part(G.sphere, new THREE.MeshPhongMaterial({ color: 0xf4ecdc, transparent: true, opacity: 0.55, shininess: 40, emissive: 0x6a4a20, depthWrite: false }), 0, 0.26, 0, 0.12, 0.1, 0.12, lamp);
+    /* the feet: trousers and boots */
+    const F = this.feet = new THREE.Group(); S.add(F);
+    const trouser = phong(0x24231f, { shininess: 6 }), boot = phong(0x1c130c, { shininess: 50, specular: 0x2a2018 });
+    this.legs = [];
+    for (const side of [-1, 1]) {
+      const g = new THREE.Group(); g.position.x = side * 0.11; F.add(g);
+      part(G.cyl, trouser, 0, 0.29, -0.1, 0.115, 0.46, 0.115, g, -0.08);                // the shin
+      part(G.sphere, trouser, 0, 0.52, -0.12, 0.13, 0.12, 0.14, g);                      // the knee
+      part(G.cyl, trouser, 0, 0.72, 0.0, 0.14, 0.5, 0.14, g, 0.52);                      // the thigh, running back up under you
+      part(G.box, boot, 0, 0.05, -0.05, 0.11, 0.1, 0.28, g);                             // the boot
+      part(G.box, boot, 0, 0.012, -0.05, 0.115, 0.024, 0.29, g);                         // its sole
+      part(G.cyl, boot, 0, 0.13, 0.03, 0.12, 0.1, 0.12, g);                              // the ankle
+      this.legs.push(g);
+    }
+    this.raiseR = 0; this.raiseL = 0;
+    this.lagYaw = 0; this.lagPitch = 0; this.lastYaw = null; this.lastPitch = 0;
+    this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.e = new THREE.Euler();
+  }
+
+  /* what is in your hands, and whether the feet can be seen */
+  state() {
+    const g = this.game, p = g.player;
+    const busy = g.ui && (g.ui.mode === 'title' || g.ui.mode === 'ending') || g.intro || g.outro || g.climbing || (g.car && g.car.driving) || (g.story && g.story.ended);
+    const lampOn = g.lamps && g.lamps.has && g.lamps.mode === 'lamp';
+    const swim = g.flood && (g.flood.swim || g.flood.under);
+    return { torch: !busy && p.torch, lamp: !busy && lampOn, feet: !busy && !swim && p.pitch < -0.4 };
+  }
+
+  update(dt) {
+    const g = this.game, p = g.player, cam = g.camera, st = this.state();
+    // up or down (a quarter of a second)
+    this.raiseR = Math.max(0, Math.min(1, this.raiseR + (st.torch ? 1 : -1) * dt * 4));
+    this.raiseL = Math.max(0, Math.min(1, this.raiseL + (st.lamp ? 1 : -1) * dt * 3.5));
+    // the hands lag behind a quick turn, and settle back
+    if (this.lastYaw === null) { this.lastYaw = p.yaw; this.lastPitch = p.pitch; }
+    let dy = p.yaw - this.lastYaw; if (dy > Math.PI) dy -= Math.PI * 2; if (dy < -Math.PI) dy += Math.PI * 2;
+    const dp = p.pitch - this.lastPitch; this.lastYaw = p.yaw; this.lastPitch = p.pitch;
+    this.lagYaw = Math.max(-0.12, Math.min(0.12, (this.lagYaw + dy * 0.5) * Math.max(0, 1 - dt * 9)));
+    this.lagPitch = Math.max(-0.1, Math.min(0.1, (this.lagPitch + dp * 0.5) * Math.max(0, 1 - dt * 9)));
+    const walk = p.grounded ? 1 : 0, bx = Math.cos(p.bob * 0.5) * 0.012 * walk, by = Math.abs(Math.sin(p.bob * 0.5)) * 0.012 * walk;
+    const ease = k => k * k * (3 - 2 * k);
+    // follow the camera
+    for (const H of [this.right, this.left]) { H.position.copy(cam.position); H.quaternion.copy(cam.quaternion); }
+    const r = ease(this.raiseR), l = ease(this.raiseL);
+    this.right.visible = r > 0.001; this.left.visible = l > 0.001;
+    this.rightArm.position.set(0.2 + this.lagYaw * 0.35 + bx, -0.21 - (1 - r) * 0.35 + this.lagPitch * 0.3 - by, -0.38);
+    this.rightArm.rotation.set(0.04 + (1 - r) * 0.5, 0.02 - this.lagYaw * 0.6, -0.05);
+    this.leftArm.position.set(-0.3 + this.lagYaw * 0.35 - bx, -0.38 - (1 - l) * 0.4 + this.lagPitch * 0.3 - by * 1.2, -0.42);
+    this.leftArm.rotation.set(0.05 + (1 - l) * 0.4 + Math.sin(p.bob * 0.5) * 0.03 * walk, -0.1, 0.06 + Math.sin(p.bob) * 0.02 * walk);
+    this.lens.color.setHex(st.torch ? 0xfff6e0 : 0x222222);
+    this.flame.scale.set(0.022, 0.06 * (0.9 + Math.random() * 0.2), 0.022);
+    // the feet: under you, facing where you face, stepping as you walk
+    const F = this.feet; F.visible = st.feet;
+    if (F.visible) {
+      const fy = p.y - (p.crouch || 0) * 0.0;
+      F.position.set(p.x, fy, p.z); F.rotation.set(0, p.yaw, 0);
+      const moving = g.keys && (g.keys.KeyW || g.keys.KeyS || g.keys.KeyA || g.keys.KeyD || g.keys.ArrowUp || g.keys.ArrowDown);
+      const s = moving && p.grounded ? Math.sin(p.bob * 0.5) : 0;
+      this.legs[0].position.set(-0.11, Math.max(0, s) * 0.06, -s * 0.2 - 0.06);
+      this.legs[1].position.set(0.11, Math.max(0, -s) * 0.06, s * 0.2 - 0.06);
+      // the eye sits a little behind the toes: push them forward of the camera
+      F.translateZ(-0.05);
+    }
+    // light them like the room: the sky light, the two strongest lamps, the torch, the oil lamp
+    const fx = g.fx;
+    if (fx && fx.hemi) { this.hemi.color.copy(fx.hemi.color); this.hemi.groundColor.copy(fx.hemi.groundColor); this.hemi.intensity = fx.hemi.intensity * 1.3 + 0.03; }
+    if (fx && fx.moon) { this.dir.position.copy(fx.moon.position).add(cam.position); this.dir.target.position.copy(cam.position); this.dir.color.copy(fx.moon.color); this.dir.intensity = (g.ctx && g.ctx.zone === 'exterior' ? 1 : 0.3) * fx.moon.intensity; }
+    for (let i = 0; i < 2; i++) {
+      const src = fx && fx.points ? fx.points[i] : null, L = this.lamps[i];
+      if (src && src.intensity > 0) { L.position.copy(src.position); L.color.copy(src.color); L.intensity = src.intensity; L.distance = src.distance; L.decay = src.decay; }
+      else L.intensity = 0;
+    }
+    this.spill.intensity = st.torch ? 0.6 * r : 0;
+    this.spill.position.copy(cam.position); this.v.set(0.2, -0.1, -0.7).applyQuaternion(cam.quaternion); this.spill.position.add(this.v);
+    this.glow.intensity = st.lamp ? 1.4 * l * (0.92 + Math.random() * 0.12) : 0;
+    this.glow.position.copy(cam.position); this.v.set(-0.24, -0.1, -0.42).applyQuaternion(cam.quaternion); this.glow.position.add(this.v);
+  }
+
+  /* drawn after the world, into whatever the world was drawn into */
+  render(r) {
+    const any = this.right.visible || this.left.visible || this.feet.visible; if (!any) return;
+    const cam = this.game.camera, auto = r.autoClear;
+    r.autoClear = false;
+    const rv = this.right.visible, lv = this.left.visible;
+    if (this.feet.visible) { this.right.visible = this.left.visible = false; r.render(this.scene, cam); this.right.visible = rv; this.left.visible = lv; }
+    if (rv || lv) {
+      const fv = this.feet.visible; this.feet.visible = false;
+      r.clearDepth(); r.render(this.scene, cam);
+      this.feet.visible = fv;
+    }
+    r.autoClear = auto;
+  }
+}
+BM.Body = Body;
 })();
 </script>
 <script id="bm-60-audio">
@@ -16936,7 +17311,23 @@ class Menu {
     if (g.audio && g.audio.ctx && g.audio.ctx.suspend) g.audio.ctx.suspend().catch(() => {});
     this.unlock();
   }
+  /* the same settings, opened over the title screen */
+  openFromTitle() {
+    if (!this.el) return;
+    this.fromTitle = true; this.sync && this.sync(); this.el.style.display = 'flex';
+    const r = document.getElementById('m-restart'); if (r) r.style.display = 'none';
+    const h = this.el.querySelector('h2'); if (h) h.textContent = 'SETTINGS';
+    const m = document.getElementById('m-resume'); if (m) m.textContent = 'Done';
+  }
+  closeFromTitle() {
+    this.fromTitle = false; if (!this.el) return;
+    this.el.style.display = 'none';
+    const r = document.getElementById('m-restart'); if (r) r.style.display = '';
+    const h = this.el.querySelector('h2'); if (h) h.textContent = 'PAUSED';
+    const m = document.getElementById('m-resume'); if (m) m.textContent = 'Resume';
+  }
   resume() {
+    if (this.fromTitle) { this.closeFromTitle(); return; }
     const g = this.game; if (g.ui.mode !== 'pause') return;
     g.ui.mode = null;
     if (this.el) this.el.style.display = 'none';
@@ -17357,6 +17748,7 @@ class Game {
     this.optStats = BM.optimize(this);
     this.quality = new BM.Quality(s => this.applyQuality(s), this.opts.quality !== undefined ? this.opts.quality : 2);
     this.post = BM.Post && (!this.headless || this.opts.post) ? new BM.Post(this) : null;   // screen effects (56-post)
+    this.body = BM.Body ? new BM.Body(this) : null;   // your hands and feet (57-body)
     this.applyQuality(this.quality.settings);
     this.menu = BM.Menu ? new BM.Menu(this) : null; // pause, settings, mouse look
     if (this.menu) this.menu.apply();
@@ -17373,6 +17765,7 @@ class Game {
     BM.buildHalcyon(this.B, this);
     BM.buildWild(this.B, this);
     BM.buildSnow(this.B, this);
+    BM.buildWet(this.B, this);            // rain soaks the open ground (49zn)
     BM.buildFireworks(this.B, this);
     this.map = null;
   }
@@ -17413,6 +17806,7 @@ class Game {
     BM.buildHaunt(this.B, this);
     BM.buildFlood(this.B, this);
     BM.buildSnow(this.B, this);
+    BM.buildWet(this.B, this);            // rain soaks the open ground (49zn)
     BM.buildWaterSwitches(this.B, this);
     BM.buildFireworks(this.B, this);
     BM.buildEscape(this.B, this);
@@ -17438,6 +17832,10 @@ class Game {
     this.renderer.shadowMap.autoUpdate = false;
     if (this.fx.torch) { this.fx.torch.castShadow = s.shadowEvery > 0; this.shadowFrame = 0; }
     if (this.post) this.post.setLevel(s.post || 0);
+    // on High the nearest open flame (a hearth, candles) casts shadows too: a cube map of its own, refreshed when it changes and twice a second
+    if (!this.fireShadow) { this.fireShadow = new THREE.PointLight(0xffa850, 0, 8, 2); this.scene.add(this.fireShadow); }
+    const want = (s.post || 0) >= 2 && !this.headless, SL = this.fireShadow;
+    if (SL.castShadow !== want) { SL.castShadow = want; SL.shadow.mapSize.set(512, 512); SL.shadow.camera.near = 0.3; SL.shadow.bias = -0.004; SL.shadow.autoUpdate = false; this._shLight = undefined; }
   }
 
   wireEvents() {
@@ -17815,6 +18213,7 @@ class Game {
     this.keys[code] = true;
     const ui = this.ui;
     if (ui.mode === 'title') {
+      if (this.menu && this.menu.fromTitle) { if (code === 'Escape') this.menu.closeFromTitle(); return; }
       { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code); if (i >= 0) { this.chooseNight(['storm', 'fog', 'clear'][i]); this.audio.start(); this.audio.theme(0.55); return; } }
       // with a night saved, only a deliberate key starts again: Enter or C continues, N begins a new night
       if (this.world !== 'modern' && BM.Save && BM.Save.has()) { if (code === 'Enter' || code === 'KeyC') this.continueGame(); else if (code === 'KeyN') this.begin(); return; }
@@ -17931,6 +18330,7 @@ class Game {
     if (this.ui.mode !== 'title' && !this.intro) BM.updateFlood(this, dt);   // the water does not wait while you read
     BM.updatePanel(this);
     BM.updateSnow(this, dt);
+    BM.updateWet(this, dt);
     BM.updateWaterSwitches(this, dt, this.time);
     BM.updateFireworks(this, dt);
     this.updateDoors(dt);
@@ -18305,7 +18705,24 @@ class Game {
     r.info.reset();
     const s = this.fx.quality;
     this.shadowFrame = (this.shadowFrame || 0) + 1;
-    r.shadowMap.needsUpdate = this.player.torch && s.shadowEvery > 0 && this.shadowFrame % s.shadowEvery === 0;
+    const torchUpd = this.player.torch && s.shadowEvery > 0 && this.shadowFrame % s.shadowEvery === 0;
+    let lampUpd = false;
+    if (this.fx.torch) { this.fx.torch.shadow.autoUpdate = false; this.fx.torch.shadow.needsUpdate = torchUpd; }
+    const SL = this.fireShadow, fx = this.fx;
+    if (SL) {
+      // the flame's own pool light hands its light to the shadow-casting one
+      let best = -1, bd = 1e9; const cp = this.camera.position;
+      if (SL.castShadow) for (let i = 0; i < fx.points.length; i++) { const l = fx.assigned[i], pt = fx.points[i]; if (l && l.kind === 'fire' && pt.intensity > 0) { const d = pt.position.distanceToSquared(cp); if (d < bd) { bd = d; best = i; } } }
+      if (best >= 0) {
+        const pt = fx.points[best], cur = fx.assigned[best];
+        SL.position.copy(pt.position); SL.color.copy(pt.color); SL.intensity = pt.intensity; SL.distance = pt.distance; SL.decay = pt.decay; pt.intensity = 0;
+        if (cur !== this._shLight || this.shadowFrame % 30 === 0) { lampUpd = true; this._shLight = cur; SL.shadow.camera.far = Math.max(2, SL.distance || 10); SL.shadow.camera.updateProjectionMatrix(); }
+      } else { SL.intensity = 0; this._shLight = null; }
+      SL.shadow.needsUpdate = lampUpd;
+    }
+    r.shadowMap.needsUpdate = torchUpd || lampUpd;
+    if (this.ui.mode === 'title' && !this.headless && this.world !== 'modern') this.titleCamera();
+    if (this.body) this.body.update(this.lastDt || 1 / 60);
     const p = this.player;
     this.fx.renderMirrors(r, this.roomAt(p.x, p.y, p.z) === 'library');
     // details too far away to matter are not drawn; a jump of more than a few metres updates all of them at once
@@ -18318,7 +18735,18 @@ class Game {
     if (this.post && this.post.active) { this.lastDrawCalls = this.post.render(); return this.lastDrawCalls; }
     r.render(this.scene, this.camera);
     this.lastDrawCalls = r.info.render.calls;
+    if (this.body) this.body.render(r);
     return this.lastDrawCalls;
+  }
+
+  /* Behind the title: a slow flight round the manor, high over the grounds, always looking at the house. */
+  titleCamera() {
+    const t = (this.titleT = (this.titleT || 0) + Math.min(0.1, this.lastDt || 1 / 60));
+    const a = -0.35 + t * 0.035, r = 74 + 8 * Math.sin(t * 0.031), h = 21 + 5 * Math.sin(t * 0.023 + 1);
+    const c = this.camera;
+    c.position.set(Math.sin(a) * r, h, Math.cos(a) * r + 2);
+    c.up.set(0, 1, 0); c.lookAt(0, 3 + 2 * Math.sin(t * 0.05), 0);
+    c.updateMatrixWorld();
   }
 
   /* One guarded frame: one bad frame cannot freeze the game. */
@@ -18405,6 +18833,12 @@ BM.boot = function (opts) {
       document.getElementById('t-new').addEventListener('click', e => { e.stopPropagation(); if (window.confirm('Start a new night? The saved one will be lost.')) game.begin(); });
       if (keys) keys.innerHTML = keys.innerHTML.replace('Click to begin', 'Enter to continue · N for a new game');
     } else title.addEventListener('click', () => game.begin());
+    // the settings, before you start
+    if (game.menu && game.menu.el) {
+      const sb = document.createElement('button'); sb.className = 't-settings'; sb.textContent = 'Settings';
+      sb.addEventListener('click', e => { e.stopPropagation(); game.menu.openFromTitle(); });
+      title.appendChild(sb);
+    }
   }
   let last = performance.now();
   const loop = (now) => {
@@ -18415,7 +18849,8 @@ BM.boot = function (opts) {
   requestAnimationFrame(loop);
   return game;
 };
-if (!window.__BM_NO_AUTOSTART__) window.addEventListener('load', () => BM.boot({}));
+// let the loading screen paint before the house is built
+if (!window.__BM_NO_AUTOSTART__) window.addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => { BM.boot({}); const l = document.getElementById('loading'); if (l) { l.style.transition = 'opacity .8s'; l.style.opacity = '0'; setTimeout(() => { l.style.display = 'none'; }, 850); } }, 20)));
 })();
 </script>
 <script id="bm-79-halcyon-kit">

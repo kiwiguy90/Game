@@ -183,7 +183,7 @@ void main() {
   vec4 wp = uCamWorld * vp;
   vec4 pc = uPrevVP * wp;
   vec2 prev = pc.xy / pc.w * 0.5 + 0.5;
-  vec2 vel = (uv - prev) * uMotion;
+  vec2 vel = (uv - prev) * uMotion * smoothstep(0.5, 0.9, -viewZ(dz));   // (not your own hands: they move with you)
   float vl = length(vel);
   if (vl > 0.05) vel *= 0.05 / vl;
   if (vl > 0.0008) {
@@ -484,6 +484,7 @@ class Post {
     r.setRenderTarget(T.scene);
     r.render(scene, cam);
     const calls = r.info.render.calls;
+    if (game.body) game.body.render(r);   // your hands and feet, into the same picture
     const depth = T.scene.depthTexture, sceneTex = T.scene.texture;
     const W = this.w, H = this.h;
     const near = cam.near, far = cam.far;

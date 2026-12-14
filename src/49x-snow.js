@@ -67,6 +67,11 @@ function skyTop(S, x, z) {
   return MAP.top - MAP.depth + (p[i] + p[i + 1] / 255) / 255 * MAP.depth;
 }
 BM.snowSkyTop = (game, x, z) => skyTop(game.snow, x, z);
+/* the sky map, built once, for the snow and the rain (49zn) alike */
+BM.ensureSkyMap = function (game) {
+  const S = game.snow; if (!S || S.skyMapTried || game.headless) return;
+  S.skyMapTried = true; buildSkyMap(game);
+};
 
 /* ---- every lit surface learns to carry snow ---- */
 const VERT_PARS = 'varying vec3 snWP;\nvarying vec3 snWN;\n';
@@ -184,7 +189,7 @@ BM.updateSnow = function (game, dt) {
   else S.cover = Math.max(0, S.cover - dt / MELT * (game.timeOfDay === 'day' ? 2 : 1));
   if ((snowing || frosting || S.cover > 0) && !S.ready) {
     S.ready = true; patchAll(game);
-    if (!game.headless) buildSkyMap(game);
+    BM.ensureSkyMap(game);
   }
   U.snAmt.value = S.cover;
   // the flakes travel with you

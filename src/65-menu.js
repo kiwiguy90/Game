@@ -126,7 +126,23 @@ class Menu {
     if (g.audio && g.audio.ctx && g.audio.ctx.suspend) g.audio.ctx.suspend().catch(() => {});
     this.unlock();
   }
+  /* the same settings, opened over the title screen */
+  openFromTitle() {
+    if (!this.el) return;
+    this.fromTitle = true; this.sync && this.sync(); this.el.style.display = 'flex';
+    const r = document.getElementById('m-restart'); if (r) r.style.display = 'none';
+    const h = this.el.querySelector('h2'); if (h) h.textContent = 'SETTINGS';
+    const m = document.getElementById('m-resume'); if (m) m.textContent = 'Done';
+  }
+  closeFromTitle() {
+    this.fromTitle = false; if (!this.el) return;
+    this.el.style.display = 'none';
+    const r = document.getElementById('m-restart'); if (r) r.style.display = '';
+    const h = this.el.querySelector('h2'); if (h) h.textContent = 'PAUSED';
+    const m = document.getElementById('m-resume'); if (m) m.textContent = 'Resume';
+  }
   resume() {
+    if (this.fromTitle) { this.closeFromTitle(); return; }
     const g = this.game; if (g.ui.mode !== 'pause') return;
     g.ui.mode = null;
     if (this.el) this.el.style.display = 'none';

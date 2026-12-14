@@ -251,6 +251,7 @@ class Game {
     this.optStats = BM.optimize(this);
     this.quality = new BM.Quality(s => this.applyQuality(s), this.opts.quality !== undefined ? this.opts.quality : 2);
     this.post = BM.Post && (!this.headless || this.opts.post) ? new BM.Post(this) : null;   // screen effects (56-post)
+    this.body = BM.Body ? new BM.Body(this) : null;   // your hands and feet (57-body)
     this.applyQuality(this.quality.settings);
     this.menu = BM.Menu ? new BM.Menu(this) : null; // pause, settings, mouse look
     if (this.menu) this.menu.apply();
@@ -267,6 +268,7 @@ class Game {
     BM.buildHalcyon(this.B, this);
     BM.buildWild(this.B, this);
     BM.buildSnow(this.B, this);
+    BM.buildWet(this.B, this);            // rain soaks the open ground (49zn)
     BM.buildFireworks(this.B, this);
     this.map = null;
   }
@@ -307,6 +309,7 @@ class Game {
     BM.buildHaunt(this.B, this);
     BM.buildFlood(this.B, this);
     BM.buildSnow(this.B, this);
+    BM.buildWet(this.B, this);            // rain soaks the open ground (49zn)
     BM.buildWaterSwitches(this.B, this);
     BM.buildFireworks(this.B, this);
     BM.buildEscape(this.B, this);
@@ -332,6 +335,10 @@ class Game {
     this.renderer.shadowMap.autoUpdate = false;
     if (this.fx.torch) { this.fx.torch.castShadow = s.shadowEvery > 0; this.shadowFrame = 0; }
     if (this.post) this.post.setLevel(s.post || 0);
+    // on High the nearest open flame (a hearth, candles) casts shadows too: a cube map of its own, refreshed when it changes and twice a second
+    if (!this.fireShadow) { this.fireShadow = new THREE.PointLight(0xffa850, 0, 8, 2); this.scene.add(this.fireShadow); }
+    const want = (s.post || 0) >= 2 && !this.headless, SL = this.fireShadow;
+    if (SL.castShadow !== want) { SL.castShadow = want; SL.shadow.mapSize.set(512, 512); SL.shadow.camera.near = 0.3; SL.shadow.bias = -0.004; SL.shadow.autoUpdate = false; this._shLight = undefined; }
   }
 
   wireEvents() {
@@ -709,6 +716,7 @@ class Game {
     this.keys[code] = true;
     const ui = this.ui;
     if (ui.mode === 'title') {
+      if (this.menu && this.menu.fromTitle) { if (code === 'Escape') this.menu.closeFromTitle(); return; }
       { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code); if (i >= 0) { this.chooseNight(['storm', 'fog', 'clear'][i]); this.audio.start(); this.audio.theme(0.55); return; } }
       // with a night saved, only a deliberate key starts again: Enter or C continues, N begins a new night
       if (this.world !== 'modern' && BM.Save && BM.Save.has()) { if (code === 'Enter' || code === 'KeyC') this.continueGame(); else if (code === 'KeyN') this.begin(); return; }
@@ -825,6 +833,7 @@ class Game {
     if (this.ui.mode !== 'title' && !this.intro) BM.updateFlood(this, dt);   // the water does not wait while you read
     BM.updatePanel(this);
     BM.updateSnow(this, dt);
+    BM.updateWet(this, dt);
     BM.updateWaterSwitches(this, dt, this.time);
     BM.updateFireworks(this, dt);
     this.updateDoors(dt);
@@ -1199,7 +1208,24 @@ class Game {
     r.info.reset();
     const s = this.fx.quality;
     this.shadowFrame = (this.shadowFrame || 0) + 1;
-    r.shadowMap.needsUpdate = this.player.torch && s.shadowEvery > 0 && this.shadowFrame % s.shadowEvery === 0;
+    const torchUpd = this.player.torch && s.shadowEvery > 0 && this.shadowFrame % s.shadowEvery === 0;
+    let lampUpd = false;
+    if (this.fx.torch) { this.fx.torch.shadow.autoUpdate = false; this.fx.torch.shadow.needsUpdate = torchUpd; }
+    const SL = this.fireShadow, fx = this.fx;
+    if (SL) {
+      // the flame's own pool light hands its light to the shadow-casting one
+      let best = -1, bd = 1e9; const cp = this.camera.position;
+      if (SL.castShadow) for (let i = 0; i < fx.points.length; i++) { const l = fx.assigned[i], pt = fx.points[i]; if (l && l.kind === 'fire' && pt.intensity > 0) { const d = pt.position.distanceToSquared(cp); if (d < bd) { bd = d; best = i; } } }
+      if (best >= 0) {
+        const pt = fx.points[best], cur = fx.assigned[best];
+        SL.position.copy(pt.position); SL.color.copy(pt.color); SL.intensity = pt.intensity; SL.distance = pt.distance; SL.decay = pt.decay; pt.intensity = 0;
+        if (cur !== this._shLight || this.shadowFrame % 30 === 0) { lampUpd = true; this._shLight = cur; SL.shadow.camera.far = Math.max(2, SL.distance || 10); SL.shadow.camera.updateProjectionMatrix(); }
+      } else { SL.intensity = 0; this._shLight = null; }
+      SL.shadow.needsUpdate = lampUpd;
+    }
+    r.shadowMap.needsUpdate = torchUpd || lampUpd;
+    if (this.ui.mode === 'title' && !this.headless && this.world !== 'modern') this.titleCamera();
+    if (this.body) this.body.update(this.lastDt || 1 / 60);
     const p = this.player;
     this.fx.renderMirrors(r, this.roomAt(p.x, p.y, p.z) === 'library');
     // details too far away to matter are not drawn; a jump of more than a few metres updates all of them at once
@@ -1212,7 +1238,18 @@ class Game {
     if (this.post && this.post.active) { this.lastDrawCalls = this.post.render(); return this.lastDrawCalls; }
     r.render(this.scene, this.camera);
     this.lastDrawCalls = r.info.render.calls;
+    if (this.body) this.body.render(r);
     return this.lastDrawCalls;
+  }
+
+  /* Behind the title: a slow flight round the manor, high over the grounds, always looking at the house. */
+  titleCamera() {
+    const t = (this.titleT = (this.titleT || 0) + Math.min(0.1, this.lastDt || 1 / 60));
+    const a = -0.35 + t * 0.035, r = 74 + 8 * Math.sin(t * 0.031), h = 21 + 5 * Math.sin(t * 0.023 + 1);
+    const c = this.camera;
+    c.position.set(Math.sin(a) * r, h, Math.cos(a) * r + 2);
+    c.up.set(0, 1, 0); c.lookAt(0, 3 + 2 * Math.sin(t * 0.05), 0);
+    c.updateMatrixWorld();
   }
 
   /* One guarded frame: one bad frame cannot freeze the game. */
@@ -1299,6 +1336,12 @@ BM.boot = function (opts) {
       document.getElementById('t-new').addEventListener('click', e => { e.stopPropagation(); if (window.confirm('Start a new night? The saved one will be lost.')) game.begin(); });
       if (keys) keys.innerHTML = keys.innerHTML.replace('Click to begin', 'Enter to continue · N for a new game');
     } else title.addEventListener('click', () => game.begin());
+    // the settings, before you start
+    if (game.menu && game.menu.el) {
+      const sb = document.createElement('button'); sb.className = 't-settings'; sb.textContent = 'Settings';
+      sb.addEventListener('click', e => { e.stopPropagation(); game.menu.openFromTitle(); });
+      title.appendChild(sb);
+    }
   }
   let last = performance.now();
   const loop = (now) => {
@@ -1309,5 +1352,6 @@ BM.boot = function (opts) {
   requestAnimationFrame(loop);
   return game;
 };
-if (!window.__BM_NO_AUTOSTART__) window.addEventListener('load', () => BM.boot({}));
+// let the loading screen paint before the house is built
+if (!window.__BM_NO_AUTOSTART__) window.addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => { BM.boot({}); const l = document.getElementById('loading'); if (l) { l.style.transition = 'opacity .8s'; l.style.opacity = '0'; setTimeout(() => { l.style.display = 'none'; }, 850); } }, 20)));
 })();

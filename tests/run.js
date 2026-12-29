@@ -1620,6 +1620,116 @@ suite('furniture', () => {
   return `${P.furniture.length} pieces of furniture clear of ${walls.length} wall pieces`;
 });
 
+suite('real pieces', () => {
+  // (the game is built here by hand, so the pieces can be looked at before the optimiser folds their copies together)
+  const build = (world, noModels) => {
+    const env = H.load({ quiet: true, boot: false }), BM = env.BM, opt = BM.optimize, seen = { env, BM, pieces: [], rest: [] };
+    if (noModels) BM.noModels = true;
+    BM.optimize = function (game) {
+      game.scene.updateMatrixWorld(true);
+      game.scene.traverse(o => { if (o.isMesh) (o.userData.model ? seen.pieces : seen.rest).push(o); });
+      seen.check && seen.check(game);
+      return opt(game);
+    };
+    seen.run = () => { seen.game = new BM.Game({ headless: true, world }); seen.game.init(null); return seen; };
+    return seen;
+  };
+  const S = build('manor'), { env, BM } = S, THREE = env.THREE;
+  // every packed shape unpacks whole
+  const ids = Object.keys(BM.MODELS);
+  assert(ids.length >= 20 && ids.length <= 64, 'models packed into the page: ' + ids.length);
+  let tris = 0;
+  for (const id of ids) {
+    const e = BM.MODELS[id], g = BM.modelGeo(id), P = g.attributes.position, I = g.index, [w, h, d] = BM.modelSize(id);
+    assert(P.count === e.nv && I.count === e.ni && I.count % 3 === 0, id + ': vertex and index counts');
+    assert(g.attributes.normal.count === e.nv && g.attributes.uv.count === e.nv && g.attributes.uv2, id + ': normals and two sets of mapping');
+    let top = -1e9, low = 1e9, wide = 0, max = 0;
+    for (let i = 0; i < P.count; i++) { top = Math.max(top, P.getY(i)); low = Math.min(low, P.getY(i)); wide = Math.max(wide, Math.abs(P.getX(i)), Math.abs(P.getZ(i))); }
+    for (let i = 0; i < I.count; i++) max = Math.max(max, I.getX(i));
+    assert(max < e.nv, id + ': an index past the last vertex');
+    assert(Math.abs(low) < 1e-3 && Math.abs(top - h) < 1e-3 && wide <= Math.max(w, d) / 2 + 1e-3, id + ': stands on the ground, centred, inside its box');
+    assert(w > 0.05 && h > 0.05 && d > 0.05 && Math.max(w, h, d) < 6, id + ': a sensible size: ' + [w, h, d].map(v => v.toFixed(2)).join(' x '));
+    for (let i = 0; i < 40; i++) { const k = Math.floor(i * P.count / 40), n = Math.hypot(g.attributes.normal.getX(k), g.attributes.normal.getY(k), g.attributes.normal.getZ(k)); assert(n > 0.9 && n < 1.1, id + ': a normal of length ' + n.toFixed(2)); }
+    assert(g.userData.canonical === 'model:' + id && e.top > 0.2 && e.top <= 1 && e.cover.length === 3, id + ': name, top and cover');
+    assert(e.a && /^data:image\/webp/.test(e.a), id + ': its colour map');
+    const m = BM.modelMat(id); assert(m.isMeshStandardMaterial && m.map && m === BM.modelMat(id), id + ': one material, shared');
+    tris += I.count / 3;
+  }
+  // in the manor: what was set down, and how
+  const rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
+  let onTop = 0;
+  S.check = () => {
+    for (const m of S.pieces) {
+      if (!m.userData.box) continue;                                    // (a barrel, a rock: not furniture)
+      const [cx, y0, cz, sx, sy, szb] = m.userData.box, id = m.userData.model, [w, h, d] = BM.modelSize(id), e = BM.MODELS[id], name = m.userData.real + ' (' + id + ')';
+      const k = [m.scale.x, m.scale.y, m.scale.z], turn = Math.round(m.rotation.y / (Math.PI / 2)), side = Math.abs(turn % 2) === 1;
+      assert(Math.abs(m.rotation.y - turn * Math.PI / 2) < 1e-6, name + ': turned square to the room');
+      assert(Math.max(...k) / Math.min(...k) <= 1.61, name + ': pulled out of shape: ' + k.map(v => v.toFixed(2)).join(' '));
+      assert(Math.min(...k) >= 0.55 && Math.max(...k) <= 1.6, name + ': far from its real size: ' + k.map(v => v.toFixed(2)).join(' '));
+      assert(Math.abs(m.position.y - y0) < 1e-6, name + ': stands on the floor');
+      const fx = (side ? k[2] * d : k[0] * w), fz = (side ? k[0] * w : k[2] * d);
+      assert(fx <= sx * 1.13 + 0.01 && fz <= szb * 1.13 + 0.01, name + `: stands out of its box: ${fx.toFixed(2)} x ${fz.toFixed(2)} in ${sx} x ${szb}`);
+      assert(Math.abs(m.position.x - cx) <= Math.max(0, sx - fx) / 2 + 1e-6 && Math.abs(m.position.z - cz) <= Math.max(0, szb - fz) / 2 + 1e-6, name + ': pushed out of its box');
+      // whatever rests on the box's top has the real top under it
+      const top = y0 + sy;
+      for (const o of S.rest) {
+        const el = o.matrixWorld.elements;
+        if (Math.abs(el[12] - cx) > sx / 2 + 0.3 || Math.abs(el[14] - cz) > szb / 2 + 0.3 || el[13] < y0 || el[13] > top + 1) continue;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.getCenter(c); box.getSize(sz);
+        if (Math.abs(c.x - cx) > sx / 2 + 0.02 || Math.abs(c.z - cz) > szb / 2 + 0.02 || sz.x > sx + 0.4 || sz.z > szb + 0.4) continue;
+        assert(o.material.name !== 'dustSheet', name + ': a real piece under a dust sheet');
+        if (box.min.y < top - 0.08 || box.min.y > top + 0.015) continue;
+        onTop++;
+        const was = m.material.side; m.material.side = THREE.DoubleSide;
+        rc.set(new THREE.Vector3(c.x, top + 0.4, c.z), down); rc.far = 0.9;
+        const hit = rc.intersectObject(m, false).filter(h => h.point.y <= top + 0.03)[0];
+        m.material.side = was;
+        assert(hit && top - hit.point.y < 0.03, name + `: ${o.material.name} stands on air at ${(c.x - cx).toFixed(2)}, ${(c.z - cz).toFixed(2)}` + (hit ? ' (' + (top - hit.point.y).toFixed(2) + ' m above the top)' : ''));
+      }
+    }
+  };
+  S.run();
+  const game = S.game, P = game.phys, st = game.realStats;
+  assert(st && st.real >= 90 && st.built <= 10, 'real pieces set down: ' + JSON.stringify(st && [st.real, st.built]));
+  assert(st.real === S.pieces.filter(m => m.userData.box).length, 'every one counted');
+  assert(S.pieces.length > st.real, 'barrels and rocks besides');
+  // how they are turned: a chair to its table, a case piece with its back to the wall, a bed with its head to one
+  const facing = m => [Math.sin(m.rotation.y), Math.cos(m.rotation.y)];
+  const wallAt = (x, z, y) => P.walls.some(w => w.kind === 'wall' && w.enabled && x > w.x0 - 0.05 && x < w.x1 + 0.05 && z > w.z0 - 0.05 && z < w.z1 + 0.05 && y > w.y0 && y < w.y1);
+  let chairs = 0, backs = 0, beds = 0;
+  for (const m of S.pieces) {
+    if (!m.userData.box) continue;
+    const [cx, y0, cz, sx, sy, szb] = m.userData.box, f = facing(m), name = m.userData.real;
+    if (/^dining chair$/.test(name)) {
+      const t = P.furniture.find(w => w.tag === 'dining table' && Math.abs((w.x0 + w.x1) / 2 - cx) < 4 && Math.abs((w.z0 + w.z1) / 2 - cz) < 4);
+      assert(t, 'a dining chair with no table');
+      const dx = Math.max(t.x0 - cx, 0, cx - t.x1) * Math.sign((t.x0 + t.x1) / 2 - cx), dz = Math.max(t.z0 - cz, 0, cz - t.z1) * Math.sign((t.z0 + t.z1) / 2 - cz);
+      assert(f[0] * dx + f[1] * dz > 0.1, `the dining chair at ${cx}, ${cz} faces away from the table`);
+      chairs++;
+    }
+    if (/^(wardrobe|chest of drawers|bedside table|washstand|linen press)$/.test(name)) {
+      // somewhere within a stride behind it there is a wall, and none that close in front
+      const behind = [0.15, 0.4, 0.7, 1.0].some(g => wallAt(cx - f[0] * (sx / 2 + g), cz - f[1] * (szb / 2 + g), y0 + 0.5));
+      const before = [0.15, 0.4].some(g => wallAt(cx + f[0] * (sx / 2 + g), cz + f[1] * (szb / 2 + g), y0 + 0.5));
+      if (behind || before) { assert(behind && !before, `${name} at ${cx}, ${cz} faces the wall`); backs++; }
+    }
+    if (name === 'bed') {
+      // (its front is its foot: behind it, at the head, the wall or the headboard on it)
+      const head = [0.15, 0.5, 0.9, 1.3].some(g => wallAt(cx - f[0] * (sx / 2 + g), cz - f[1] * (szb / 2 + g), y0 + 0.5)) || P.furniture.some(w => /headboard|bedside/.test(w.tag) && ((w.x0 + w.x1) / 2 - cx) * -f[0] + ((w.z0 + w.z1) / 2 - cz) * -f[1] > 0.5);
+      assert(head, `the bed at ${cx}, ${cz} has its head to the room`); beds++;
+    }
+  }
+  assert(chairs >= 8 && backs >= 10 && beds >= 2, `checked ${chairs} dining chairs, ${backs} backs to the wall, ${beds} beds`);
+  // without the models the house is furnished as it always was; the modern house has its lounge chairs
+  const N = build('manor', true).run();
+  assert(!N.pieces.length && N.game.realStats.real === 0 && N.game.phys.furniture.length === P.furniture.length, 'without models: ' + N.pieces.length + ' real pieces');
+  assert(N.rest.length > S.rest.length, 'the built pieces stand in');
+  const M = build('modern').run();
+  assert(M.pieces.length >= 4 && M.pieces.every(m => m.userData.model === 'mid_century_lounge_chair'), 'the modern house: ' + M.pieces.length + ' real pieces');
+  return `${ids.length} models, ${Math.round(tris)} triangles; ${st.real} pieces of furniture real and ${st.built} built instead; ${onTop} things standing on real tops; ${S.pieces.length - st.real} barrels and rocks; ${M.pieces.length} chairs in the modern house`;
+});
+
 suite('windows', () => {
   const env = H.load({ quiet: true });
   const P = env.game.phys;
@@ -1689,30 +1799,40 @@ suite('budgets', () => {
     if (o.isInstancedMesh && !(o.geometry.userData && o.geometry.userData.canonical)) nonCanon.add('instanced:' + o.geometry.type);
   });
   assert(!nonCanon.size, 'meshes not using canonical geometry: ' + [...nonCanon].join(', '));
-  // carved and turned statuary shares its own small set of shapes; everything else stays primitive
-  const sculpt = [...geos].filter(g => /^(statuary|car|fitting|stair):/.test(g.userData && g.userData.canonical || '')).length;
-  assert(geos.size - sculpt <= 20, 'unique geometries ' + (geos.size - sculpt));
+  // carved and turned statuary shares its own small set of shapes; real pieces (32-models) are counted on their own; everything else stays primitive
+  const canon = g => g.userData && g.userData.canonical || '', isReal = g => /^model:/.test(canon(g));
+  const sculpt = [...geos].filter(g => /^(statuary|car|fitting|stair):/.test(canon(g))).length, real = [...geos].filter(isReal).length;
+  assert(geos.size - sculpt - real <= 20, 'unique geometries ' + (geos.size - sculpt - real));
   assert(sculpt <= 100, 'statuary, car, fitting and stair geometries ' + sculpt);
-  let tris = 0; for (const g of geos) tris += (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3;
+  assert(real <= 64, 'real pieces ' + real);
+  let tris = 0, realTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) realTris += n; else tris += n; }
   assert(tris < 60000, 'unique triangles ' + tris);
+  assert(realTris < 240000, 'triangles in real pieces ' + realTris);
   assert(game.optStats.instancedMeshes > 10, 'instancing pass did not run');
-  // draw calls from every interactable's approach, plus the walk
-  let worst = 0, worstAt = '';
+  // draw calls from every interactable's approach, plus the walk. The real pieces are counted apart: each one in view
+  // is a draw of its own in the frame and again in each lamp's shadow pass (copies of four or more share one), where the
+  // boxes they replaced rode along with every other box in the house. They have their own allowance on top of the rest.
+  let worst = 0, worstAt = '', worstReal = 0, worstRealAt = '', realNow = 0;
+  { const r = game.renderer, rbd = r.renderBufferDirect;
+    r.renderBufferDirect = function (camera, scene, geometry) { if (isReal(geometry)) realNow++; return rbd.apply(this, arguments); }; }
   const views = game.interactables.map(it => ({ id: it.id, x: it.approach.x, y: it.approach.y, z: it.approach.z, yaw: Math.atan2(it.n.x, it.n.z) }));
   for (let yaw = 0; yaw < 6.28; yaw += 0.785) views.push({ id: 'drive ' + yaw.toFixed(1), x: 0, y: 0, z: 40, yaw }, { id: 'hall ' + yaw.toFixed(1), x: 0, y: 0, z: 10.5, yaw }, { id: 'balcony ' + yaw.toFixed(1), x: 0, y: 4.2, z: 1, yaw });
   for (const v of views) {
     game.teleport(v.x, v.y, v.z, v.yaw);
+    realNow = 0;
     game.frame(1 / 60, 16);
-    if (game.lastDrawCalls > worst) { worst = game.lastDrawCalls; worstAt = v.id; }
+    if (game.lastDrawCalls - realNow > worst) { worst = game.lastDrawCalls - realNow; worstAt = v.id; }
+    if (realNow > worstReal) { worstReal = realNow; worstRealAt = v.id; }
   }
   assert(worst < 2200, `draw calls ${worst} at ${worstAt}`);
+  assert(worstReal <= 72, `draw calls for real pieces ${worstReal} at ${worstRealAt}`);
   // a lightning flash tints the sky towards blue-grey, never towards a light's colour
   game.teleport(0, 0, 45, 0); game.fx.strike(true);
   for (let i = 0; i < 4; i++) game.frame(1 / 60, 16);
   const sky = game.scene.background;
   assert(sky.b >= sky.r, 'sky colour during a flash went ' + sky.getHexString());
   assert(game.frameErrors === 0, 'frame errors');
-  return `worst ${worst} draw calls (${worstAt}) over ${views.length} views; ${geos.size} unique geometries, ${Math.round(tris)} tris; ${game.optStats.instancedMeshes} instanced meshes absorbing ${game.optStats.instancesAbsorbed}`;
+  return `worst ${worst} draw calls (${worstAt}) over ${views.length} views, and ${worstReal} more for real pieces (${worstRealAt}); ${geos.size - real} unique geometries, ${Math.round(tris)} tris; ${real} real pieces, ${Math.round(realTris)} tris; ${game.optStats.instancedMeshes} instanced meshes absorbing ${game.optStats.instancesAbsorbed}`;
 });
 
 suite('random', () => {

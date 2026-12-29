@@ -104,7 +104,10 @@ BM.buildPoolGarden = function (B, game) {
 
   /* ---- the slide: a heap of rocks on the north side, a ladder up the back, a blue trough curving down into the deep pool ---- */
   const rocks = [[-31.2, 70.9, 1.9, 1.5], [-32.6, 70.4, 1.5, 1.1], [-29.8, 70.6, 1.4, 1.0], [-30.6, 71.8, 1.6, 1.2], [-33.4, 71.6, 1.2, 0.8], [-28.6, 71.6, 1.2, 0.8], [-31.8, 69.6, 1.0, 0.6], [-29.4, 69.7, 0.9, 0.5]];
-  for (const [x, z, s, h] of rocks) B.mesh(G.lowSphere, rnd() < 0.5 ? 'gothicStone' : 'stone', x, D.y + h * 0.45, z, s * (1 + rnd() * 0.3), h * 1.1, s * (0.9 + rnd() * 0.3), rnd() * 3);
+  for (const [x, z, s, h] of rocks) {
+    const mat = rnd() < 0.5 ? 'gothicStone' : 'stone', sx = s * (1 + rnd() * 0.3), sz = s * (0.9 + rnd() * 0.3), ry = rnd() * 3;
+    if (!(B.rock && B.rock(x, D.y - h * 0.1, z, sx, h * 1.1, sz, ry))) B.mesh(G.lowSphere, mat, x, D.y + h * 0.45, z, sx, h * 1.1, sz, ry);   // (real boulders: 32-models)
+  }
   P.addWall(-33.8, -28.2, 69.2, 72.6, D.y, 1.6, { kind: 'furniture', tag: 'rocks' });
   for (let i = 0; i < 6; i++) B.mesh(G.lowSphere, rnd() < 0.5 ? 'sapLeaves' : 'leavesDark', -33.6 + rnd() * 5.2, D.y + 1.2 + rnd() * 0.3, 70.4 + rnd() * 1.8, 0.7, 0.4, 0.7); // ferns in the cracks
   const fibre = new THREE.MeshPhongMaterial({ color: 0x2a78b0, shininess: 90, specular: 0x6688aa });

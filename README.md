@@ -99,7 +99,39 @@ game keeps the photographed colour and leaves out the relief and gloss layers.
 
 The photographs are from [Poly Haven](https://polyhaven.com) and are in the public
 domain (CC0); the list is under *Credits* below. They are packed inside the game
-file, so it still runs offline from one file, now about 13 MB.
+file, so it still runs offline from one file.
+
+### Real objects
+The furniture is no longer put together from boxes. Ninety-six pieces in the
+manor are real objects, modelled or scanned from real furniture, each with its
+own photographed colour, relief and gloss: the sofas and armchairs, the dining
+chairs and the two tall carved ones at the ends of the long table, the beds,
+wardrobes, chests of drawers, bedside tables, washstands, consoles, trunks,
+benches and lamp stands. So are the barrels in the cellar, the boulders under
+the pool slide, and the lounge chairs in Halcyon House.
+
+- **Nothing about where you can walk has changed.** Each real piece is set down
+  in the box the game already used for that piece of furniture.
+- **It is the size it really is.** A chair is a chair's size, whatever room was
+  left for it; tables and cupboards give a little in width and depth to suit
+  their place, never far enough to look wrong.
+- **It is put the way a person would put it.** Cupboards and chests stand with
+  their backs to the wall, chairs are drawn up to their table, armchairs are
+  turned to the fire or to the low table between them, and a bed has its head
+  to the wall.
+- **What stood on the old piece stands on the new one.** A table or a chest is
+  stood so that its top is exactly where the old top was, so the lamp, the
+  candle and the letter left on it are still on it. Where a real piece would
+  not do (a kettle that would hang in the air past the end of a shorter top, a
+  note lying on a seat, a shape under a dust sheet) the old built piece is kept:
+  five in the manor.
+
+The models are from [Poly Haven](https://polyhaven.com), in the public domain
+(CC0), and are listed under *Credits*. Each was thinned to a few thousand
+triangles, with smaller maps, and packed into the game file, which is now about
+19 MB and still runs offline from the one file. Copies of the same piece are
+drawn together; the busiest view in the house draws about sixty more things
+than it did, on a budget of its own.
 
 ### Light
 The lamps were always real lights; now the daylight and the moonlight are too.
@@ -311,7 +343,11 @@ assembled into the single `blackthorn-manor.html` with Three.js r128 from
 
 The photographed materials in `assets/tex/` (colour `_a.webp`, relief `_n.jpg`,
 and `_r.jpg` holding shading, gloss and metal; `manifest.json` lists them) are
-packed into the same file as data.
+packed into the same file as data. So are the real objects in `assets/models/`:
+each one's shape (`.bin`: positions as 16-bit steps across its bounding box,
+normals, mapping and 16-bit indices) and its own three maps; `manifest.json`
+gives each one's box, the height of its flat top and how much of its plan that
+top covers.
 
 ## Tests
 
@@ -340,7 +376,8 @@ draw-call counts are what the renderer actually issues.
 | furniture | No furniture penetrates a wall |
 | windows | Every window can be seen out of |
 | readables | No readable item is shadowed by a nearby control |
-| budgets | Draw calls under 2,200 from every interactable and key viewpoint; canonical geometry only |
+| budgets | Draw calls under 2,200 from every interactable and key viewpoint, and at most 72 more for real pieces; canonical geometry only |
+| real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; without the models the house is furnished as before |
 | random | 10,000 random interactions with no exceptions |
 | quality | Adaptive quality steps on the median frame time; one bad frame cannot stop the loop |
 | wet and body | Rain soaks the open ground and dries after; the torch, lamp and feet appear when they should |
@@ -370,6 +407,10 @@ The HTML holds one `<script>` per system, in load order:
 - `bm-50-fx` — the pool of 8 point and 2 spot lights reassigned each frame,
   occluded coronas, zone fog, rain, lightning, mist, the torch beam and the
   mirrors.
+- `bm-32-models` — real objects: unpacks the models the build packed into the
+  page, gives each its own material, and settles the furniture once the house is
+  built (which real piece, how it is fitted to its box, which way it faces,
+  whether it will carry what stands on it; the built piece if not).
 - `bm-55-optimize` — start-up de-duplication and instancing, and adaptive
   quality.
 - `bm-49zn-wet` — wet surfaces, puddles, ripples, water reflections and rain
@@ -424,5 +465,35 @@ Photographed materials: [Poly Haven](https://polyhaven.com), CC0 (public domain)
 - White Plaster 02 (`white_plaster_02`), by Rob Tuytel
 - Wood Cabinet Worn Long (`wood_cabinet_worn_long`), by Dimitrios Savva, Rico Cilliers
 - Wood Floor Worn (`wood_floor_worn`), by Dimitrios Savva
+
+Real objects: [Poly Haven](https://polyhaven.com), CC0 (public domain). With thanks to the people who made them:
+
+- Arm Chair 01 (`ArmChair_01`), by Kirill Sannikov
+- Boulder 01 (`boulder_01`), by Rico Cilliers
+- Classic Console 01 (`ClassicConsole_01`), by Kirill Sannikov
+- Classic Nightstand 01 (`ClassicNightstand_01`), by Kirill Sannikov
+- Dining Chair 02 (`dining_chair_02`), by James Ray Cock
+- Gallinera Chair (`gallinera_chair`), by Ulan Cabanilla
+- Gothic Coffee Table (`gothic_coffee_table`), by Ulan Cabanilla
+- Gothic Bed 01 (`GothicBed_01`), by Kirill Sannikov
+- Gothic Cabinet 01 (`GothicCabinet_01`), by Kirill Sannikov
+- Gothic Commode 01 (`GothicCommode_01`), by Kirill Sannikov
+- Green Chair 01 (`GreenChair_01`), by Kirill Sannikov
+- Mid Century Lounge Chair (`mid_century_lounge_chair`), by Kuutti Siitonen
+- Painted Wooden Bench (`painted_wooden_bench`), by Kirill Sannikov
+- Painted Wooden Cabinet (`painted_wooden_cabinet`), by Kirill Sannikov
+- Painted Wooden Chair 02 (`painted_wooden_chair_02`), by Kirill Sannikov
+- Side Table Tall 01 (`side_table_tall_01`), by James Ray Cock
+- Small Wooden Table 01 (`small_wooden_table_01`), by Ulan Cabanilla
+- Sofa 02 (`sofa_02`), by Kirill Sannikov
+- Sofa 03 (`sofa_03`), by Fran Calvente
+- Treasure Chest (`treasure_chest`), by Rico Cilliers
+- Vintage Day Bed (`vintage_day_bed`), by Aron Łyczek
+- Wine Barrel 01 (`wine_barrel_01`), by James Ray Cock
+- Wooden Stool 01 (`wooden_stool_01`), by Kuutti Siitonen
+- Wooden Table 02 (`wooden_table_02`), by Serhii Khromov
+- Wooden Chair 01 (`WoodenChair_01`), by Jake Mobley
+- Wooden Table 01 (`WoodenTable_01`), by Ethan Place
+- Wooden Table 03 (`WoodenTable_03`), by Gabriel Radić
 
 Three.js r128 (MIT licence) is included in `vendor/`.

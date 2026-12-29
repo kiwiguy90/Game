@@ -288,29 +288,34 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   w.room = this.room;
   if (!mat) return w;
   const piece = this.plain ? null : pieceOf(name);   // (the modern house: clean, plain pieces)
-  // which way a case piece faces: away from the nearest wall
-  let front = [0, 1];
-  if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'chair' || piece === 'gardenseat') {
-    let best = Infinity;
-    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));
-      if (hit && hit.kind === 'wall') { const d = nx ? Math.abs((nx > 0 ? hit.x0 : hit.x1) - cx) : Math.abs((nz > 0 ? hit.z0 : hit.z1) - cz); if (d < best) { best = d; front = [-nx, -nz]; } }
+  const built = () => {
+    // which way a case piece faces: away from the nearest wall
+    let front = [0, 1];
+    if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'chair' || piece === 'gardenseat') {
+      let best = Infinity;
+      for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));
+        if (hit && hit.kind === 'wall') { const d = nx ? Math.abs((nx > 0 ? hit.x0 : hit.x1) - cx) : Math.abs((nz > 0 ? hit.z0 : hit.z1) - cz); if (d < best) { best = d; front = [-nx, -nz]; } }
+      }
     }
-  }
-  if (piece && PIECES[piece]) {
-    if (piece === 'chair') {
-      // a chair's back is away from the table it sits at
-      const hit = ['x', 'z'].map(() => null);
-      let back = front;
-      const t = this.phys.furniture.find(f => f !== w && /table|desk/.test(f.tag) && Math.abs((f.x0 + f.x1) / 2 - cx) < 3 && Math.abs((f.z0 + f.z1) / 2 - cz) < 3);
-      if (t) { const dx = (t.x0 + t.x1) / 2 - cx, dz = (t.z0 + t.z1) / 2 - cz; back = Math.abs(dx) > Math.abs(dz) ? [-Math.sign(dx), 0] : [0, -Math.sign(dz)]; }
-      PIECES.chair(this, mat, cx, cz, y0, sx, sy, sz, back);
-    } else if (piece === 'seating') PIECES.seating(this, mat, cx, cz, y0, sx, sy, sz, /chaise/.test(name) ? 'chaise' : 'sofa');
-    else PIECES[piece](this, mat, cx, cz, y0, sx, sy, sz, front);
-    return w;
-  }
-  const m = this.boxE(mat, cx - sx / 2, cx + sx / 2, y0, y0 + sy, cz - sz / 2, cz + sz / 2);
-  m.userData.wall = w.id;
+    if (piece && PIECES[piece]) {
+      if (piece === 'chair') {
+        // a chair's back is away from the table it sits at
+        let back = front;
+        const t = this.phys.furniture.find(f => f !== w && /table|desk/.test(f.tag) && Math.abs((f.x0 + f.x1) / 2 - cx) < 3 && Math.abs((f.z0 + f.z1) / 2 - cz) < 3);
+        if (t) { const dx = (t.x0 + t.x1) / 2 - cx, dz = (t.z0 + t.z1) / 2 - cz; back = Math.abs(dx) > Math.abs(dz) ? [-Math.sign(dx), 0] : [0, -Math.sign(dz)]; }
+        PIECES.chair(this, mat, cx, cz, y0, sx, sy, sz, back);
+      } else if (piece === 'seating') PIECES.seating(this, mat, cx, cz, y0, sx, sy, sz, /chaise/.test(name) ? 'chaise' : 'sofa');
+      else PIECES[piece](this, mat, cx, cz, y0, sx, sy, sz, front);
+      return;
+    }
+    const m = this.boxE(mat, cx - sx / 2, cx + sx / 2, y0, y0 + sy, cz - sz / 2, cz + sz / 2);
+    m.userData.wall = w.id;
+  };
+  // a real piece of furniture, where one suits this box (32-models): it is chosen once the house is built, and the
+  // built one above is drawn then if the real one will not do; the built ones are for all the rest
+  if (!this.plain && this.realPiece && this.realPiece(name, w, cx, cz, y0, sx, sy, sz, built)) return w;
+  built();
   return w;
 };
 

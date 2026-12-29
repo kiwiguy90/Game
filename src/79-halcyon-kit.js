@@ -219,6 +219,11 @@ K.curvedSofa = (B, cx, cz, y0, R, a0, a1, o) => {
 /* A lounge chair: a walnut shell, leather cushions, an ottoman. */
 K.loungeChair = (B, x, z, y0, ry, o) => {
   o = o || {}; const f = frame(B, x, z, y0, ry), lm = o.mat || 'hLeather';
+  // (a real one, where the page carries it: a leather shell on a five-star foot; 32-models)
+  if (B.model && B.model('mid_century_lounge_chair', x, y0, z, 1.05, 1.0, 1.25, ry, { fit: 'true' })) {
+    if (o.ottoman !== false) { f.box('hWalnut', 0, 0.3, 0.95, 0.6, 0.05, 0.5); f.box(lm, 0, 0.38, 0.95, 0.56, 0.12, 0.46); f.box('hBlackSteel', 0, 0.14, 0.95, 0.05, 0.28, 0.05); }
+    f.collide(0.9, 1.6, 1.0, 'lounge chair'); return;
+  }
   f.box('hBlackSteel', 0, 0.12, 0, 0.06, 0.24, 0.06); f.box('hBlackSteel', 0, 0.02, 0, 0.7, 0.03, 0.06); f.box('hBlackSteel', 0, 0.02, 0, 0.06, 0.03, 0.7);
   f.box('hWalnut', 0, 0.36, 0.05, 0.8, 0.06, 0.8, -0.12); f.box(lm, 0, 0.45, 0.05, 0.72, 0.12, 0.72, -0.12);
   f.box('hWalnut', 0, 0.8, -0.36, 0.8, 0.8, 0.06, -0.32); f.box(lm, 0, 0.82, -0.3, 0.72, 0.74, 0.12, -0.32);

@@ -251,6 +251,7 @@ function photoTex(uri, fill, srgb, aniso, res) {
   } catch (e) { viaImage(); }
   return t;
 }
+BM.photoTex = photoTex;   // (32-models loads its own maps the same way)
 function photo(kind) {
   if (kind in PHOTO) return PHOTO[kind];
   const a = ASSETS[kind];

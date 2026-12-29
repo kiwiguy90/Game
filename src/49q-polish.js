@@ -108,7 +108,7 @@ BM.buildPolish = function (B, game) {
   const C = -3.2;
   B.furniture('wood', -17.5, -10.0, C, 0.6, 2.2, 2.6, 'wine rack');
   for (let r = 0; r < 6; r++) for (let i = 0; i < 7; i++) if ((r * 7 + i) % 5) { const b = B.mesh(G.cyl, 'darkGlass', -17.25, C + 0.25 + r * 0.33, -11.1 + i * 0.32, 0.08, 0.3, 0.08); b.rotation.z = Math.PI / 2; b.updateMatrix(); }
-  for (const [x, z] of [[-7.0, 1.1], [-7.85, 1.15], [-7.0, 0.25]]) { B.furniture(null, x, z, C, 0.78, 1.0, 0.78, 'barrel'); B.mesh(G.cyl, 'wood', x, C + 0.5, z, 0.8, 1.0, 0.8); for (const y of [C + 0.2, C + 0.8]) B.mesh(G.cyl, 'iron', x, y, z, 0.82, 0.05, 0.82); }
+  for (const [x, z] of [[-7.0, 1.1], [-7.85, 1.15], [-7.0, 0.25]]) { B.furniture(null, x, z, C, 0.78, 1.0, 0.78, 'barrel'); if (B.barrel && B.barrel(x, C, z, 0.8, 1.0, x * 3 + z)) continue; B.mesh(G.cyl, 'wood', x, C + 0.5, z, 0.8, 1.0, 0.8); for (const y of [C + 0.2, C + 0.8]) B.mesh(G.cyl, 'iron', x, y, z, 0.82, 0.05, 0.82); }
   for (const [x, z, y] of [[-7.2, -10.9, 0], [-7.95, -10.9, 0], [-7.55, -10.9, 0.6], [-7.2, -10.1, 0]]) B.solid('wood', x - 0.32, x + 0.32, C + y, C + y + 0.6, z - 0.32, z + 0.32, { kind: 'furniture', tag: 'crate' });
   // the furniture they put down here when the rooms upstairs were shut: shapes under dust sheets
   // a sideboard, a wing chair and a cabinet: the sheet takes the shape of what is under it, softly, and pools on the floor in folds

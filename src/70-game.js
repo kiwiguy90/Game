@@ -240,6 +240,7 @@ class Game {
     // which world: the haunted manor, or Halcyon House (the modern one, just for exploring)
     this.world = this.opts.world || (BM.storedWorld ? BM.storedWorld() : 'manor');
     if (this.world === 'modern') this.buildModern(); else this.buildManor();
+    this.realStats = BM.settleReal ? BM.settleReal(this.B) : null;   // real furniture is chosen and turned to the walls, tables and fires now they are all there (32-models)
     this.interactables = this.B.interactables;
     this.byId = {};
     for (const it of this.interactables) this.byId[it.id] = it;

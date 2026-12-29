@@ -18,7 +18,18 @@ if os.path.exists(os.path.join(A, 'manifest.json')):
             fp = os.path.join(A, kind + suffix)
             if os.path.exists(fp): e[key] = 'data:%s;base64,%s' % (mime, base64.b64encode(open(fp, 'rb').read()).decode())
         tex[kind] = e
-    parts.append('<script id="bm-assets">\nwindow.BM_ASSETS = %s;\n</script>' % json.dumps({'tex': tex}, separators=(',', ':')))
+    # real objects (assets/models): each one's thinned shape and its own maps
+    models = {}
+    MD = os.path.join(S, '..', 'assets', 'models')
+    if os.path.exists(os.path.join(MD, 'manifest.json')):
+        for mid, info in sorted(json.load(open(os.path.join(MD, 'manifest.json'))).items()):
+            e = {k: info[k] for k in ('nv', 'ni', 'bb', 'uv', 'res', 'mean', 'alpha', 'ao', 'rough', 'metal', 'top', 'cover')}
+            e['g'] = base64.b64encode(open(os.path.join(MD, mid + '.bin'), 'rb').read()).decode()
+            for key, suffix, mime in (('a', '_a.webp', 'image/webp'), ('n', '_n.jpg', 'image/jpeg'), ('r', '_r.jpg', 'image/jpeg')):
+                fp = os.path.join(MD, mid + suffix)
+                if os.path.exists(fp): e[key] = 'data:%s;base64,%s' % (mime, base64.b64encode(open(fp, 'rb').read()).decode())
+            models[mid] = e
+    parts.append('<script id="bm-assets">\nwindow.BM_ASSETS = %s;\n</script>' % json.dumps({'tex': tex, 'models': models}, separators=(',', ':')))
 for f in sorted(glob.glob(os.path.join(S, '*.js'))):
     name = os.path.basename(f)[:-3]
     parts.append('<script id="bm-%s">\n%s</script>' % (name, open(f).read()))

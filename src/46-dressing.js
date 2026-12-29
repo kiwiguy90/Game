@@ -206,6 +206,7 @@ BM.buildDressing = function (B, game) {
   B.levelName = 'cellar'; B.room = 'cellar e';
   for (const [x, z] of [[17.2, 0.9], [16.35, 1.1], [17.2, 0.05]]) {
     B.furniture(null, x, z, -3.2, 0.78, 1.0, 0.78, 'barrel');
+    if (B.barrel && B.barrel(x, -3.2, z, 0.8, 1.0, x * 3 + z)) continue;     // (a real one: 32-models)
     B.mesh(G.cyl, 'wood', x, -2.7, z, 0.8, 1.0, 0.8);
     for (const y of [-3.0, -2.4]) B.mesh(G.cyl, 'iron', x, y, z, 0.82, 0.05, 0.82);
   }

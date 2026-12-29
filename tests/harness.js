@@ -181,6 +181,7 @@ function load(opts) {
     console: opts.quiet ? { log() {}, warn() {}, error() {}, info() {} } : console,
     performance: { now: () => now },
     setTimeout, clearTimeout, setInterval, clearInterval,
+    atob: s => Buffer.from(String(s), 'base64').toString('binary'), btoa: s => Buffer.from(String(s), 'binary').toString('base64'),
     HTMLCanvasElement: Element, HTMLImageElement: function () {}, ImageBitmap: function () {}, OffscreenCanvas: undefined,
     Math, Date, JSON, Promise, Float32Array, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array, Uint8ClampedArray, Float64Array, ArrayBuffer, DataView, Map, Set, WeakMap, Symbol, Proxy, Reflect, Error, TypeError, Object, Array, Number, String, Boolean, RegExp, parseInt, parseFloat, isFinite, isNaN,
   };

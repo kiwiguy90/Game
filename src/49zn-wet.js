@@ -66,7 +66,13 @@ const FRAG_COLOR = [
   '  float wtPn = wtNoise(wtWP.xz * 0.42) * 0.65 + wtNoise(wtWP.xz * 1.9) * 0.35;',
   '  float wtT = 0.34 * smoothstep(0.3, 1.0, wtAmt);',
   '  wtP = wtO * smoothstep(0.92, 0.98, wtUp) * (1.0 - smoothstep(wtT - 0.035, wtT + 0.02, wtPn));',
+  // (grass, moss and leaves soak it up: darker and a little richer, with few puddles and no film to mirror the sky)
+  '#ifdef WT_SOFT',
+  '  wtP *= smoothstep(0.75, 1.0, wtAmt) * (1.0 - smoothstep(wtT * 0.45 - 0.03, wtT * 0.45 + 0.02, wtPn));',
+  '  diffuseColor.rgb *= mix(1.0, 0.74, wtK);',
+  '#else',
   '  diffuseColor.rgb *= mix(1.0, 0.56, wtK);',
+  '#endif',
   '  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.32 + vec3(0.006, 0.008, 0.01), wtP * 0.9);',
   '}',
   '#endif',
@@ -84,14 +90,19 @@ const FRAG_NORMAL = [
 ].join('\n');
 // in the light: wet things shine, puddles like glass
 const FRAG_LIGHT = [
+  '#ifdef WT_SOFT',
+  'float wtFilm = wtK * 0.2;',
+  '#else',
+  'float wtFilm = wtK;',
+  '#endif',
   '#if defined( PHONG )',
-  'material.specularColor = mix(material.specularColor, vec3(0.32), wtK * 0.85);',
-  'material.specularShininess = mix(material.specularShininess, 60.0, wtK);',
+  'material.specularColor = mix(material.specularColor, vec3(0.32), wtFilm * 0.85);',
+  'material.specularShininess = mix(material.specularShininess, 60.0, wtFilm);',
   'material.specularColor = mix(material.specularColor, vec3(0.85), wtP);',
   'material.specularShininess = mix(material.specularShininess, 500.0, wtP);',
   '#elif defined( STANDARD )',
-  // a film of water fills the grain of a surface: smoother, and a puddle is a mirror
-  'material.specularRoughness = mix(material.specularRoughness, min(material.specularRoughness, 0.3), wtK * 0.85);',
+  // a film of water fills the grain of a surface: smoother (a coarse one, gravel or rough stone, less so: its grain stands out of the film), and a puddle is a mirror
+  'material.specularRoughness = mix(material.specularRoughness, min(material.specularRoughness, 0.3 + 0.3 * smoothstep(0.7, 1.0, material.specularRoughness)), wtFilm * 0.85);',
   'material.specularRoughness = mix(material.specularRoughness, 0.045, wtP);',
   'material.specularColor = mix(material.specularColor, max(material.specularColor, vec3(0.04)), max(wtK, wtP));',
   '#endif',
@@ -99,16 +110,23 @@ const FRAG_LIGHT = [
 // and the sky, mirrored at a glancing angle
 const FRAG_OUT = [
   '#if defined( PHONG ) || defined( STANDARD )',
+  '#ifdef WT_SOFT',
+  '{ float wtR = wtP;',
+  '#else',
   '{ float wtR = max(wtP, wtK * 0.2);',
+  '#endif',
   '  if (wtR > 0.01) { float wtF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 5.0); gl_FragColor.rgb += wtSky * wtR * (0.04 + 0.96 * wtF) * 0.9; } }',
   '#endif',
 ].join('\n');
 
+const SOFT = /grass|turf|lawn|moss|hedge|leaves|ivy|yew|fern|shrub|planting|meadow/i;   // ground and growth that soaks the rain up
 function patch(mat, water) {
   if (!mat || mat.userData.wet || !(mat.isMeshPhongMaterial || mat.isMeshLambertMaterial || mat.isMeshStandardMaterial)) return;
   if (mat.userData.sway) return;   // grass and leaves stay as they are
   mat.userData.wet = true;
+  const soft = !water && SOFT.test(mat.name || '');
   if (water) mat.defines = Object.assign({}, mat.defines, { WT_WATER: '' });
+  if (soft) mat.defines = Object.assign({}, mat.defines, { WT_SOFT: '' });
   const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
   mat.onBeforeCompile = function (shader, renderer) {
     if (prev) prev.call(this, shader, renderer);
@@ -123,7 +141,7 @@ function patch(mat, water) {
     }
     shader.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => prevKey + '|wet' + (water ? 'W' : '');
+  mat.customProgramCacheKey = () => prevKey + '|wet' + (water ? 'W' : soft ? 'S' : '');
   mat.needsUpdate = true;
 }
 const isWater = m => m && (m.name === 'water' || (m.isMeshPhongMaterial && m.color && m.color.getHex() === 0x08262c));

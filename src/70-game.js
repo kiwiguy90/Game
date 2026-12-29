@@ -256,6 +256,7 @@ class Game {
     this.post = BM.Post && (!this.headless || this.opts.post) ? new BM.Post(this) : null;   // screen effects (56-post)
     this.body = BM.Body ? new BM.Body(this) : null;   // your hands and feet (57-body)
     this.light = BM.Light && (!this.headless || this.opts.light) ? new BM.Light(this) : null;   // sun shadows, the scene's own light, the eye (58-light)
+    this.dome = BM.Dome && !BM.noSky ? new BM.Dome(this) : null;   // the sky itself (59-dome)
     this.applyQuality(this.quality.settings);
     this.menu = BM.Menu ? new BM.Menu(this) : null; // pause, settings, mouse look
     if (this.menu) this.menu.apply();
@@ -340,6 +341,7 @@ class Game {
     if (this.fx.torch) { this.fx.torch.castShadow = s.shadowEvery > 0; this.shadowFrame = 0; }
     if (this.post) this.post.setLevel(s.post || 0);
     if (this.light) this.light.setLevel(s.post || 0);
+    if (this.dome) this.dome.setLevel(s.post || 0);
     // on High the nearest open flame (a hearth, candles) casts shadows too: a cube map of its own, refreshed when it changes and twice a second
     if (!this.fireShadow) { this.fireShadow = new THREE.PointLight(0xffa850, 0, 8, 2); this.scene.add(this.fireShadow); }
     const want = (s.post || 0) >= 2 && !this.headless, SL = this.fireShadow;
@@ -1241,6 +1243,7 @@ class Game {
     if (this.light) this.light.shadows(r);   // (a sun frame: the sun's map alone is redrawn)
     if (this.ui.mode === 'title' && !this.headless && this.world !== 'modern') this.titleCamera();
     if (this.body) this.body.update(this.lastDt || 1 / 60);
+    if (this.dome) this.dome.update(this.lastDt || 1 / 60);
     const p = this.player;
     this.fx.renderMirrors(r, this.roomAt(p.x, p.y, p.z) === 'library');
     // details too far away to matter are not drawn; a jump of more than a few metres updates all of them at once

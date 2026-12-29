@@ -369,7 +369,7 @@ K.tree = (B, x, z, s, kind, o) => {
 K.pine = (B, x, z, s, o) => {
   o = o || {}; const h = 3.0 * s, mat = o.dark ? 'pineDark' : 'pine';
   B.mesh(G.post, 'bark', x, h * 0.5, z, 0.3 * s, h, 0.3 * s);
-  for (let k = 0; k < 4; k++) { const w = (2.6 - k * 0.55) * s; B.mesh(G.cone, mat, x, h * 0.7 + k * 1.5 * s + 1.0 * s, z, w, 2.6 * s, w); }
+  for (let k = 0; k < 4; k++) { const w = (2.6 - k * 0.55) * s; B.mesh(G.fir, mat, x, h * 0.7 + k * 1.5 * s + 1.0 * s, z, w, 2.6 * s, w, BM.firTurn(x, z, k)); }
   if (!o.noCollide) B.phys.addWall(x - 0.2 * s, x + 0.2 * s, z - 0.2 * s, z + 0.2 * s, 0, h, { kind: 'tree', occludes: false, tag: 'tree' });
   return h;
 };

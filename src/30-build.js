@@ -37,6 +37,28 @@ G.spire = new THREE.ConeGeometry(0.5, 1, 8).rotateY(Math.PI / 8);     // octagon
 /* A grass blade: one tapering triangle, base on the ground, tip at y = 1 (drawn from both sides). */
 G.blade = (function () { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.08, 1, 0, 0.5, 0, 0, -0.5, 0, 0, 0.08, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0.25, 0, 1, 0.25, 0, 1, 0.25, 0, 1, -0.25, 0, 1, -0.25, 0, 1, -0.25], 3)); return g; })(); // both faces, lit like the ground
 for (const k in G) G[k].userData.canonical = k;
+/* A tier of a fir: a cone the size of G.cone (half a metre across at the foot, one high, centred), but made of boughs:
+   seven of them, each a ridge running down from the top and drooping at its tip, with the tree drawn in between them.
+   Stacked and turned against each other, tiers of it give a conifer its ragged edge. Closed underneath. */
+G.fir = (function () {
+  const N = 7, M = N * 2, pos = [], uv = [], idx = [];
+  const ring = (t, rBough, rBetween, yBough, yBetween) => { const at = pos.length / 3; for (let i = 0; i <= M; i++) { const a = i / M * Math.PI * 2, bough = i % 2 === 0; pos.push(Math.sin(a) * (bough ? rBough : rBetween), bough ? yBough : yBetween, Math.cos(a) * (bough ? rBough : rBetween)); uv.push(i / M * 3, 1 - t); } return at; };
+  const top = ring(0, 0, 0, 0.5, 0.5), mid = ring(0.5, 0.25, 0.17, 0.04, 0.09), rim = ring(1, 0.5, 0.29, -0.5, -0.33);
+  for (let i = 0; i < M; i++) {
+    idx.push(top + i, mid + i, mid + i + 1);
+    idx.push(mid + i, rim + i, rim + i + 1, mid + i, rim + i + 1, mid + i + 1);
+  }
+  // underneath: the same rim again (its own points, so the shading does not run round the edge), drawn to a point in the middle
+  const under = ring(1, 0.5, 0.29, -0.5, -0.33), c = pos.length / 3; pos.push(0, -0.3, 0); uv.push(0.5, 0.5);
+  for (let i = 0; i < M; i++) idx.push(c, under + i + 1, under + i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+  g.userData.canonical = 'fitting:fir';
+  return g;
+})();
+/* (which way a tier is turned: the same wherever it is asked, and no two alike) */
+BM.firTurn = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + (k || 0) * 37.719) * 43758.5453; return (v - Math.floor(v)) * Math.PI * 2; };
 
 /* ---------------- procedural textures ---------------- */
 function canvasTex(size, draw, repeat) {

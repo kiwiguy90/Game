@@ -163,15 +163,39 @@ The lamps were always real lights; now the daylight and the moonlight are too.
 Medium and High graphics draw all of it. Low keeps the roof-and-sky lighting and
 the eye, which cost nothing, and leaves out the shadows and the bounced light.
 
+### Sky
+The sky used to be one flat colour. Now it is a sky.
+
+- **Blue that deepens overhead** and pales toward the horizon, where it is
+  exactly the haze the far trees fade into, so land and sky meet without a line.
+- **The sun** has a disc and a glow round it, wide and warm when it is low: at
+  dusk it sets red through the trees and lights the cloud from underneath.
+- **Cloud.** Fair-weather cloud drifts over on a clear day, bright on the sun's
+  side and grey beneath. Rain, storm, fog and snow bring a low grey lid, mottled
+  and moving, and when the storm clears it tears open as the moon comes out.
+  Lightning lights the lid from inside.
+- **Night** is dark overhead and a little lighter along the horizon, with the
+  stars and the moon over it.
+
+Every weather, every hour (and time passing by itself) and every end of the
+world gets its own sky, worked out from what the weather already decides. You
+see the same sky through the windows, in the mirrors and on the security
+screens. It costs one extra thing to draw.
+
+The fir trees are no longer plain cones: each is five tiers of drooping boughs,
+turned against each other, so the forest has a ragged edge against that sky.
+
 ### Rain, water and your own body
 In rain everything the sky can reach gets wet: stone, brick, gravel and slate go
 dark and shine, lamplight smears across the drive, puddles gather on flat open
 ground with rings spreading where the drops land, and splashes jump off the
-ground around you. Never indoors or under a roof; when the rain stops it slowly
-dries. The lake, the pond and the fountain mirror the sky at a glancing angle and
-ring with the rain. With the torch on you see it in your gloved right hand; with
-the oil lamp lit you carry it in your left; look down and there are your legs and
-boots, stepping as you walk. On High graphics a lit hearth or candles near you
+ground around you. Lawns, moss, hedges and ivy soak the rain up instead: they go
+darker and richer, with only a few puddles in the lowest places, and do not
+shine like wet stone. Never indoors or under a roof; when the rain stops it
+slowly dries. The lake, the pond and the fountain mirror the sky at a glancing angle and
+ring with the rain. With the torch on you see it in your gloved right hand, the
+fingers curled round the barrel; with the oil lamp lit you carry it in your left;
+look down and there are your legs and round-toed boots, stepping as you walk. On High graphics a lit hearth or candles near you
 cast their own flickering shadows too.
 
 ### Title screen
@@ -376,13 +400,14 @@ draw-call counts are what the renderer actually issues.
 | furniture | No furniture penetrates a wall |
 | windows | Every window can be seen out of |
 | readables | No readable item is shadowed by a nearby control |
-| budgets | Draw calls under 2,200 from every interactable and key viewpoint, and at most 72 more for real pieces; canonical geometry only |
+| budgets | Draw calls under 2,200 from every interactable and key viewpoint, and at most 72 more for real pieces; canonical geometry only; every conifer is tiers of boughs, none a plain cone, and all of them together stay under a triangle limit |
 | real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; without the models the house is furnished as before |
 | random | 10,000 random interactions with no exceptions |
 | quality | Adaptive quality steps on the median frame time; one bad frame cannot stop the loop |
-| wet and body | Rain soaks the open ground and dries after; the torch, lamp and feet appear when they should |
+| wet and body | Rain soaks the open ground and dries after; grass, moss, hedges, ivy and leaves soak it up while stone, gravel, slate and brick take a shining film; the torch, lamp and feet appear when they should |
 | screen effects | The effects pipeline runs at every quality level, adds no scene draw calls, follows the menu switches, and shimmers over a lit fire |
 | light | Every lit surface knows roof from sky; sun and moon the same indoors and out; a clear day is mostly sun and an overcast one mostly sky; a room keeps its own warm daylight, and a fill of its own for one frame; the sun's shadow map redrawn only when you move; the bounce probe drawn a face at a time and never read while drawn; the eye opens indoors and at night, and closes further in the modern house's pale rooms; both passes inside their own draw budget |
+| sky | One sky shape drawn round whichever camera is looking, behind everything, writing no depth, unseen by the light's probe, one draw a frame; a clear day blue and deepest overhead with the horizon the haze's own colour, the sun where the light comes from, cloud bright above and grey beneath; a lid under rain; a low warm sun at dusk; dark overhead on a clear night with stars and moon; lightning lights the cloud; a tinted haze tints the whole sky; no sky under water; cloud detail follows the quality setting |
 
 ## How it is put together
 
@@ -425,6 +450,9 @@ The HTML holds one `<script>` per system, in load order:
   needed, a cube-map probe of the scene (three cubes in rotation, one face per
   frame or two) for bounced light and reflections, and eye adaptation. Its passes
   are counted apart from the frame's own draw calls and have their own budget.
+- `bm-59-dome` — the sky: one shape drawn at the far plane round whichever
+  camera is looking, after the solid world, with the gradient, the sun and the
+  cloud worked out per pixel from the weather's own haze, sun and cloud cover.
 - `bm-60-audio` — the Web Audio synth.
 - `bm-70-game` — the player, input, interaction, story, UI and frame loop.
 

@@ -132,7 +132,7 @@ BM.buildPoolGarden = function (B, game) {
 
   /* ---- planting: cypresses down the west, willows at the corners, shrubs along the rim ---- */
   B.room = 'grounds';
-  for (let z = D.z0 + 1.2; z < D.z1; z += 3.0) { const x = D.x0 - 1.4, h = 4.6 + rnd() * 1.6; B.mesh(G.cyl, 'bark', x, 0.5, z, 0.2, 1.0, 0.2); B.mesh(G.cone, 'pineDark', x, 0.7 + h / 2, z, 1.2, h, 1.2); B.mesh(G.cone, 'pine', x + 0.1, 1.5 + h * 0.55, z, 0.8, h * 0.5, 0.8); P.addWall(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 0, h, { kind: 'tree' }); }
+  for (let z = D.z0 + 1.2; z < D.z1; z += 3.0) { const x = D.x0 - 1.4, h = 4.6 + rnd() * 1.6; B.mesh(G.cyl, 'bark', x, 0.5, z, 0.2, 1.0, 0.2); B.mesh(G.fir, 'pineDark', x, 0.7 + h / 2, z, 1.2, h, 1.2, BM.firTurn(x, z, 0)); B.mesh(G.fir, 'pine', x + 0.1, 1.5 + h * 0.55, z, 0.8, h * 0.5, 0.8, BM.firTurn(x, z, 1)); P.addWall(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 0, h, { kind: 'tree' }); }
   const willow = (x, z) => {
     B.mesh(G.cyl, 'bark', x, 1.5, z, 0.55, 3.0, 0.55); P.addWall(x - 0.4, x + 0.4, z - 0.4, z + 0.4, 0, 6, { kind: 'tree' });
     for (let i = 0; i < 4; i++) { const a = i * 1.6; B.mesh(G.post, 'bark', x + Math.sin(a) * 0.8, 3.4, z + Math.cos(a) * 0.8, 0.18, 1.8, 0.18).rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); B.root.children[B.root.children.length - 1].updateMatrix(); }

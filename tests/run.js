@@ -1807,6 +1807,10 @@ suite('budgets', () => {
   assert(real <= 64, 'real pieces ' + real);
   let tris = 0, realTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) realTris += n; else tris += n; }
   assert(tris < 60000, 'unique triangles ' + tris);
+  // the conifers are tiers of boughs, never the plain cone, and there are not too many triangles of them
+  { let firTris = 0, coneTrees = 0;
+    game.scene.traverse(o => { if (!o.geometry || !o.material) return; const n = o.isInstancedMesh ? o.count : 1, name = o.material.name || ''; if (canon(o.geometry) === 'fitting:fir') firTris += n * o.geometry.index.count / 3; if (o.geometry === env.BM.G.cone && /^(pine|pineDark|yew)$/.test(name)) coneTrees += n; });
+    assert(coneTrees === 0 && firTris > 100000 && firTris < 360000, `conifers: ${coneTrees} plain cones, ${firTris} triangles of boughs`); }
   assert(realTris < 240000, 'triangles in real pieces ' + realTris);
   assert(game.optStats.instancedMeshes > 10, 'instancing pass did not run');
   // draw calls from every interactable's approach, plus the walk. The real pieces are counted apart: each one in view
@@ -2034,6 +2038,71 @@ suite('light', () => {
   return `${lit} surfaces; sun pass ${L.sunWorst} draws at most, probe face ${L.faceWorst}; eye ${lawn.exp.toFixed(2)} out, ${hall.exp.toFixed(2)} in, ${dark.exp.toFixed(2)} at night; the modern house ${in2.exp.toFixed(2)} in by day`;
 });
 
+suite('sky', () => {
+  const env = H.load({ quiet: true, gameOpts: { light: true } });
+  const { game, BM, THREE } = env, D = game.dome, fx = game.fx;
+  assert(D && D.mesh.parent === game.scene, 'there is a sky');
+  const m = D.mesh, mat = D.mat, U = D.u;
+  // one shape round whichever camera is looking, at the far plane, after the solid world, with no depth of its own
+  assert(mat.depthWrite === false && mat.depthTest && mat.side === THREE.BackSide && !mat.fog && mat.toneMapped === false && !mat.transparent, 'drawn behind everything, writing no depth');
+  assert(!m.frustumCulled && m.renderOrder > 100 && m.geometry === BM.G.sphere && !m.castShadow, 'one shared shape, never culled, last of the solid things');
+  assert(/gl_Position\.z = gl_Position\.w/.test(mat.vertexShader) && /viewMatrix \* vec4\(position, 0\.0\)/.test(mat.vertexShader), 'turned with the camera, never moved');
+  assert(!(m.layers.mask & (1 << 2)), 'the light\'s probe does not see it (it takes the sky as light)');
+  // …and it is one draw in the frame
+  let draws = 0; { const r = game.renderer, rbd = r.renderBufferDirect; r.renderBufferDirect = function (camera, scene, geometry, material, object) { if (object === m) draws++; return rbd.apply(this, arguments); }; }
+  const lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, far = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
+  const settle = (night, time) => {
+    BM.applyNight(game, night); BM.setTimeOfDay(game, time); game.teleport(6, 0, 34, 0);
+    for (let i = 0; i < 30; i++) game.frame(1 / 60, 16);
+    return { zen: U.uZen.value.clone(), hor: U.uHor.value.clone(), sun: U.uSun.value, cover: U.uCover.value, dir: U.uSunDir.value.clone(), lit: U.uLit.value.clone(), dark: U.uDark.value.clone(), dens: U.uDens.value };
+  };
+  // a clear day: blue, deepest overhead; the horizon is the haze the far trees fade into; the sun is out; a little cloud, bright above and grey beneath
+  const day = settle('clear', 'day');
+  draws = 0; game.render(); assert(draws === 1, 'the sky drawn ' + draws + ' times in a frame');
+  assert(day.hor.equals(BM.FOG.exterior.colour) && Math.abs(day.dens - BM.FOG.exterior.density) < 1e-9, 'the horizon is the haze, in colour and in thickness');
+  assert(day.zen.b > day.zen.r * 1.8 && lum(day.zen) < lum(day.hor), 'blue overhead, paler along the horizon');
+  assert(day.sun > 0.95 && day.cover > 0.25 && day.cover < 0.5, `a clear day: sun ${day.sun.toFixed(2)}, cloud ${day.cover.toFixed(2)}`);
+  assert(day.dir.distanceTo(fx.moon.position.clone().normalize()) < 1e-6 && day.dir.y > 0.5, 'the sun stands where the light comes from');
+  assert(lum(day.lit) > lum(day.hor) + 0.1 && lum(day.dark) < lum(day.hor), 'cloud bright on the sun\'s side and grey beneath');
+  assert(m.visible && !game.frameErrors, 'no errors: ' + game.lastError);
+  // under rain: a lid of cloud, no sun, the whole sky the lid's grey
+  const rain = settle('rain', 'day');
+  assert(rain.cover > 0.97 && rain.sun < 0.05 && far(rain.zen, rain.hor) < 0.12 && lum(rain.hor) < lum(day.hor), `under rain: cloud ${rain.cover.toFixed(2)}, sun ${rain.sun.toFixed(2)}`);
+  assert(far(rain.lit, rain.dark) < 0.3 && far(rain.lit, rain.dark) < far(day.lit, day.dark) * 0.6, 'and the lid is all of a greyness');
+  // dusk: the sun low and its light on the cloud warm
+  const dusk = settle('clear', 'dusk');
+  assert(dusk.dir.y < 0.3 && dusk.dir.y > 0.05 && dusk.sun > 0.9 && dusk.lit.r > dusk.lit.b * 1.3 && lum(dusk.zen) < lum(day.zen), 'dusk: a low sun and warm cloud');
+  // a clear night: no sun, dark overhead, the haze a little lighter along the horizon, hardly any cloud: the stars and the moon are out
+  const night = settle('clear', 'night');
+  assert(night.sun === 0 && lum(night.zen) < 0.06 && lum(night.zen) < lum(night.hor) * 0.5 && night.cover < 0.2, `a clear night: overhead ${lum(night.zen).toFixed(3)}, horizon ${lum(night.hor).toFixed(3)}, cloud ${night.cover.toFixed(2)}`);
+  assert(game.weather.stars.visible && game.weather.moon.visible, 'with the stars and the moon over it');
+  // the storm: the lid again, and the lightning lights it
+  const storm = settle('storm', 'night');
+  assert(storm.cover > 0.97 && storm.sun === 0 && U.uFlash.value === 0, 'a storm: the lid');
+  const t0 = U.uTime.value; fx.flash = 1; game.render();
+  assert(U.uFlash.value > 0.3, 'lightning lights the cloud'); fx.flash = 0;
+  assert(U.uTime.value > t0, 'and the cloud moves');
+  // whatever colours the air afterwards (the ends of the world) colours the whole sky
+  { const F = BM.FOG.exterior.colour, keep = F.clone(); D.update(0); const z0 = U.uZen.value.clone();
+    F.setRGB(keep.r * 2.5, keep.g * 0.5, keep.b * 0.5); D.update(0);
+    assert(U.uHor.value.equals(F) && U.uZen.value.r > z0.r * 1.5 && U.uZen.value.b < z0.b * 0.8, 'a red haze reddens the sky overhead too');
+    F.copy(keep); D.update(0); }
+  // under water there is no sky
+  { const fl = game.flood || (game.flood = {}), was = fl.under; fl.under = true; D.update(0); assert(!m.visible, 'under water: no sky'); fl.under = was; D.update(0); assert(m.visible, 'and back'); }
+  // the cloud's grain follows the quality
+  const Q = BM.QUALITY_LEVELS;
+  game.applyQuality(Q[0]); assert(mat.defines.OCT === 3 && !('SHADE' in mat.defines), 'low: a plainer cloud');
+  game.applyQuality(Q[2]); assert(mat.defines.OCT === 5 && 'SHADE' in mat.defines, 'high: the full cloud');
+  // the sky's numbers can be set on their own, and stay in range
+  D.set({ hor: new THREE.Color(0.5, 0.6, 0.7), zen: new THREE.Color(0.2, 0.4, 0.8), dens: 0.005, dir: new THREE.Vector3(0, 2, 0), sun: new THREE.Color(1, 1, 1), sw: 3, day: 1, overcast: -1, flash: 9 });
+  assert(U.uSun.value === 1 && Math.abs(U.uSunDir.value.length() - 1) < 1e-6 && U.uFlash.value <= 0.75 && U.uCover.value === 0.4, 'kept in range');
+  // and it can be left out
+  const e2 = H.load({ quiet: true, boot: false }); e2.BM.noSky = true;
+  const g2 = new e2.BM.Game({ headless: true }); g2.init(null); for (let i = 0; i < 5; i++) g2.frame(1 / 60, 16);
+  assert(!g2.dome && !g2.frameErrors, 'without the sky: ' + g2.lastError);
+  return `clear day: overhead #${day.zen.getHexString()}, horizon #${day.hor.getHexString()}, cloud ${day.cover.toFixed(2)}; rain ${rain.cover.toFixed(2)}; night overhead #${night.zen.getHexString()}`;
+});
+
 suite('wet and body', () => {
   const { game, BM } = H.load({ quiet: true, gameOpts: { post: true } });
   // a storm night starts soaked; every lit surface learns to be wet; a clear night dries
@@ -2043,6 +2112,12 @@ suite('wet and body', () => {
   for (let i = 0; i < 5; i++) game.update(1 / 30);
   let patched = 0; for (const z of Object.values(game.B.zones)) z.traverse(o => { if (o.material && o.material.userData && o.material.userData.wet) patched++; });
   assert(patched > 500, 'wet weather on ' + patched + ' surfaces');
+  // grass, moss, hedges and leaves soak the rain up (no shine, few puddles); stone, gravel and slate take the film
+  { const soft = {}, hard = {};
+    for (const z of Object.values(game.B.zones)) z.traverse(o => { const m = o.material; if (!m || !m.userData || !m.userData.wet) return; ((m.defines && 'WT_SOFT' in m.defines) ? soft : hard)[m.name] = 1; });
+    for (const k of ['grass', 'hedge', 'moss', 'ivy', 'leaves']) assert(soft[k] && !hard[k], 'the ' + k + ' soaks the rain up');
+    for (const k of ['gravel', 'stone', 'slate', 'brick']) assert(hard[k] && !soft[k], 'the ' + k + ' takes a film of water');
+    for (const k in soft) assert(/grass|turf|lawn|moss|hedge|leaves|ivy|yew|fern|shrub|planting|meadow/i.test(k), 'nothing hard is taken for soft ground: ' + k); }
   assert(BM.WET_UNIFORMS.wtAmt.value > 0.5, 'a storm night starts wet: ' + BM.WET_UNIFORMS.wtAmt.value);
   BM.applyNight(game, 'clear');
   for (let i = 0; i < 400; i++) game.update(1);

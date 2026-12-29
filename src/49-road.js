@@ -168,11 +168,14 @@ BM.buildRoad = function (B, game) {
   /* ---- the forest: tall black pines, with dead trees leaning out over the road ---- */
   const pine = (x, z, s) => {
     const h = (11 + rnd() * 7) * s;
-    B.mesh(G.cyl, 'bark', x, h * 0.3, z, 0.36 * s, h * 0.6, 0.36 * s);
-    const tiers = 4;
+    // (the same sixteen draws as when it was four plain cones, so everything after it falls where it always did)
+    const R = []; for (let i = 0; i < 16; i++) R.push(rnd());
+    B.mesh(G.cyl, 'bark', x, h * 0.42, z, 0.36 * s, h * 0.84, 0.36 * s);
+    // five tiers of boughs, each skirt overlapping the one below and turned against it
+    const tiers = 5;
     for (let k = 0; k < tiers; k++) {
-      const u = k / tiers, w = (3.6 - u * 2.6) * s * (0.85 + rnd() * 0.3), th = h * 0.36;
-      B.mesh(G.cone, rnd() < 0.5 ? 'pine' : 'pineDark', x + (rnd() - 0.5) * 0.3, h * (0.34 + u * 0.19) + th / 2, z + (rnd() - 0.5) * 0.3, w, th, w);
+      const u = k / (tiers - 1), r = j => R[(k * 4 + j) % 16], w = (4.2 - u * 3.3) * s * (0.85 + r(0) * 0.3), th = h * (0.3 - 0.1 * u);
+      B.mesh(G.fir, r(1) < 0.5 ? 'pine' : 'pineDark', x + (r(2) - 0.5) * 0.3, h * (0.2 + u * 0.6) + th / 2, z + (r(3) - 0.5) * 0.3, w, th, w, BM.firTurn(x, z, k));
     }
     stats.trees++;
   };

@@ -86,8 +86,8 @@ BM.deadTree = function (B, x, z, s, game, seed) {
 /* A black yew: a tall, dark, ragged cone. */
 function yew(B, x, z, s) {
   B.mesh(G.cyl, 'deadBark', x, 0.6 * s, z, 0.4 * s, 1.2 * s, 0.4 * s);
-  B.mesh(G.cone, 'yew', x, 2.8 * s, z, 2.6 * s, 4.6 * s, 2.6 * s);
-  B.mesh(G.cone, 'yew', x + 0.2 * s, 4.4 * s, z - 0.1 * s, 1.7 * s, 3.0 * s, 1.7 * s);
+  B.mesh(G.fir, 'yew', x, 2.8 * s, z, 2.6 * s, 4.6 * s, 2.6 * s, BM.firTurn(x, z, 0));
+  B.mesh(G.fir, 'yew', x + 0.2 * s, 4.4 * s, z - 0.1 * s, 1.7 * s, 3.0 * s, 1.7 * s, BM.firTurn(x, z, 1));
   B.phys.addWall(x - 0.35 * s, x + 0.35 * s, z - 0.35 * s, z + 0.35 * s, 0, 4 * s, { kind: 'tree' });
 }
 

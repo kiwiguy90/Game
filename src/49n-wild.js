@@ -97,13 +97,13 @@ BM.NIGHTS = {
 };
 /* the weather you can switch to at any time from the pause menu (the title offers the first three as the night) */
 BM.WEATHERS = { storm: 'Storm', rain: 'Rain', fog: 'Fog', clear: 'Clear', snow: 'Snow' };
-/* the time of day: the sky and the murk, the light from all round, and the sun (or the moon) */
+/* the time of day: the sky and the murk (`sky` is the haze along the horizon, `zen` the sky overhead: 59-dome), the light from all round, and the sun (or the moon) */
 const TIMES = {
-  night: { name: 'Night', sky: 0x161c26, cloud: 0x161a20, mix: 0, dens: 1, amb: 0, sun: 0x7f95b5, sunI: 0, dir: [0.55, 0.27, -0.79] },
-  dusk: { name: 'Dusk', sky: 0x5c4a64, cloud: 0x3e3a48, mix: 0.8, dens: 0.8, amb: 0.18, sun: 0xff9a60, sunI: 0.75, dir: [-0.85, 0.18, 0.3] },
-  dawn: { name: 'Dawn', sky: 0x8a8aa6, cloud: 0x585c68, mix: 0.8, dens: 0.8, amb: 0.22, sun: 0xffc890, sunI: 0.8, dir: [0.85, 0.2, -0.25] },
+  night: { name: 'Night', sky: 0x161c26, cloud: 0x161a20, zen: 0x070b16, mix: 0, dens: 1, amb: 0, sun: 0x7f95b5, sunI: 0, dir: [0.55, 0.27, -0.79] },
+  dusk: { name: 'Dusk', sky: 0x5c4a64, cloud: 0x3e3a48, zen: 0x2a2f55, mix: 0.8, dens: 0.8, amb: 0.18, sun: 0xff9a60, sunI: 0.75, dir: [-0.85, 0.18, 0.3] },
+  dawn: { name: 'Dawn', sky: 0x8a8aa6, cloud: 0x585c68, zen: 0x4a6396, mix: 0.8, dens: 0.8, amb: 0.22, sun: 0xffc890, sunI: 0.8, dir: [0.85, 0.2, -0.25] },
   // (a clear day is mostly sun: the sky only fills the shadows, so they read as shadows. A mid-morning sun, low enough to reach in at the windows.)
-  day: { name: 'Day', sky: 0x9ab4d2, cloud: 0x7c8690, mix: 0.92, dens: 0.5, amb: 0.3, sun: 0xfff2dc, sunI: 1.3, dir: [0.45, 0.62, 0.52] },
+  day: { name: 'Day', sky: 0x9ab4d2, cloud: 0x7c8690, zen: 0x4a82c8, mix: 0.92, dens: 0.5, amb: 0.3, sun: 0xfff2dc, sunI: 1.3, dir: [0.45, 0.62, 0.52] },
 };
 BM.TIMES = TIMES;
 /* Time can also pass by itself (the panel's "Time passes" row): an hour a minute, round the clock, night into
@@ -111,7 +111,7 @@ BM.TIMES = TIMES;
 const HOURS = { night: 0, dawn: 6, day: 12, dusk: 19 };
 const KEYS = [[0, 'night'], [4.6, 'night'], [6, 'dawn'], [7.6, 'day'], [17.2, 'day'], [19, 'dusk'], [20.5, 'night'], [24, 'night']];
 BM.DAY_RATE = 1 / 60;          // game hours per real second
-const BLEND = { name: '', sky: 0, cloud: 0, mix: 0, dens: 1, amb: 0, sun: 0, sunI: 0, dir: [0, 0, 0], day: 0 };
+const BLEND = { name: '', sky: 0, cloud: 0, zen: 0, mix: 0, dens: 1, amb: 0, sun: 0, sunI: 0, dir: [0, 0, 0], day: 0 };
 const cA = new THREE.Color(), cB = new THREE.Color();
 const DAYNESS = { night: 0, dawn: 0.35, dusk: 0.35, day: 1 };
 function blendAt(h) {
@@ -122,6 +122,7 @@ function blendAt(h) {
   BLEND.name = s < 0.5 ? n0 : n1;
   BLEND.sky = cA.setHex(A.sky).lerp(cB.setHex(B.sky), s).getHex();
   BLEND.cloud = cA.setHex(A.cloud).lerp(cB.setHex(B.cloud), s).getHex();
+  BLEND.zen = cA.setHex(A.zen).lerp(cB.setHex(B.zen), s).getHex();
   BLEND.sun = cA.setHex(A.sun).lerp(cB.setHex(B.sun), s).getHex();
   BLEND.mix = L(A.mix, B.mix); BLEND.dens = L(A.dens, B.dens); BLEND.amb = L(A.amb, B.amb); BLEND.sunI = L(A.sunI, B.sunI);
   for (let j = 0; j < 3; j++) BLEND.dir[j] = L(A.dir[j], B.dir[j]);
@@ -132,7 +133,7 @@ function blendAt(h) {
 BM.timeNow = function (game) {
   if (game.timeFlow) return blendAt(game.dayHour || 0);
   const T = TIMES[game.timeOfDay] || TIMES.night;
-  BLEND.name = game.timeOfDay; BLEND.sky = T.sky; BLEND.cloud = T.cloud; BLEND.sun = T.sun; BLEND.mix = T.mix; BLEND.dens = T.dens; BLEND.amb = T.amb; BLEND.sunI = T.sunI;
+  BLEND.name = game.timeOfDay; BLEND.sky = T.sky; BLEND.cloud = T.cloud; BLEND.zen = T.zen; BLEND.sun = T.sun; BLEND.mix = T.mix; BLEND.dens = T.dens; BLEND.amb = T.amb; BLEND.sunI = T.sunI;
   for (let j = 0; j < 3; j++) BLEND.dir[j] = T.dir[j];
   BLEND.day = DAYNESS[game.timeOfDay] || 0;
   return BLEND;
@@ -179,6 +180,7 @@ BM.updateWild = function (game, dt, t) {
     const T = BM.timeNow(game), overcast = (1 - c) * (game.night === 'clear' ? 0 : 1);
     if (game.timeFlow && T.name !== game.timeOfDay) { game.timeOfDay = T.name; game.story.time = T.name; }
     if (T.mix > 0.001) { const sky = new THREE.Color(T.sky).lerp(new THREE.Color(T.cloud), overcast * 0.8); BM.FOG.exterior.colour.lerp(sky, T.mix); BM.FOG.exterior.density *= 1 + (T.dens + (game.night === 'fog' ? 0.6 : 0) * (1 - c) - 1) * Math.min(1, T.mix / 0.8); }
+    (W.skyBase || (W.skyBase = new THREE.Color())).copy(BM.FOG.exterior.colour);   // (what the weather and the hour make of the haze, before anything else colours it: 59-dome)
     const outside = game.ctx && game.ctx.zone === 'exterior', show = (outside ? Math.max(0, (c - 0.35) / 0.65) : 0) * Math.max(0, 1 - T.mix * 2.5);
     // how much day there is: full at midday, a little at dusk and dawn, less under cloud
     const day = T.day * (1 - overcast * 0.3);

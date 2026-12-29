@@ -41,8 +41,12 @@ class Body {
     const ra = new THREE.Group(); R.add(ra); this.rightArm = ra;
     part(G.cyl, coat, 0, 0, 0.2, 0.095, 0.42, 0.095, ra, Math.PI / 2);                  // sleeve
     part(G.cyl, cuff, 0, 0, -0.005, 0.1, 0.03, 0.1, ra, Math.PI / 2);                   // the cuff's turned edge
-    part(G.box, glove, 0, -0.005, -0.06, 0.075, 0.06, 0.1, ra);                          // the gloved hand round the barrel
-    part(G.box, glove, -0.03, 0.02, -0.075, 0.03, 0.03, 0.07, ra, 0, 0.3, 0);           // thumb along the top
+    // the gloved hand round the barrel: the rounded back of it, four knuckles, the fingers curled underneath, the thumb along the top
+    part(G.sphere, glove, 0, 0.0, -0.058, 0.098, 0.082, 0.118, ra);
+    for (let i = 0; i < 4; i++) part(G.sphere, glove, 0.036 - i * 0.004, 0.012 - i * 0.012, -0.094 + i * 0.024, 0.036, 0.034, 0.03, ra);
+    part(G.cyl, glove, 0.0, -0.036, -0.06, 0.05, 0.088, 0.05, ra, Math.PI / 2);
+    part(G.sphere, glove, -0.032, 0.03, -0.082, 0.034, 0.03, 0.084, ra, 0, 0.3, 0);
+    part(G.cyl, cuff, 0, 0, -0.012, 0.084, 0.02, 0.084, ra, Math.PI / 2);               // the glove's wrist band
     part(G.cyl, rubber, 0, 0.0, -0.11, 0.044, 0.22, 0.044, ra, Math.PI / 2);             // the barrel
     part(G.cyl, chrome, 0, 0.0, -0.235, 0.062, 0.06, 0.062, ra, Math.PI / 2);            // the head
     part(G.cyl, rubber, 0, 0.026, -0.07, 0.016, 0.03, 0.016, ra);                       // the switch
@@ -52,7 +56,8 @@ class Body {
     const L = this.left = new THREE.Group(); S.add(L);
     const la = new THREE.Group(); L.add(la); this.leftArm = la;
     part(G.cyl, coat, 0, -0.03, 0.2, 0.095, 0.42, 0.095, la, Math.PI / 2 - 0.25);
-    part(G.box, glove, 0, 0.02, -0.04, 0.07, 0.09, 0.07, la);
+    part(G.sphere, glove, 0, 0.022, -0.04, 0.09, 0.108, 0.094, la);                     // the fist round the lamp's handle
+    for (let i = 0; i < 4; i++) part(G.sphere, glove, 0.0, 0.052 - i * 0.022, -0.078, 0.07, 0.026, 0.034, la);   // its fingers, one above another
     const lamp = new THREE.Group(); lamp.position.set(0, -0.03, -0.05); lamp.scale.setScalar(0.8); la.add(lamp);
     part(G.cyl, brass, 0, 0.06, 0, 0.11, 0.02, 0.11, lamp); part(G.sphere, brass, 0, 0.13, 0, 0.1, 0.08, 0.1, lamp);
     part(G.cyl, brass, 0, 0.19, 0, 0.05, 0.03, 0.05, lamp);
@@ -69,6 +74,7 @@ class Body {
       part(G.sphere, trouser, 0, 0.52, -0.12, 0.13, 0.12, 0.14, g);                      // the knee
       part(G.cyl, trouser, 0, 0.72, 0.0, 0.14, 0.5, 0.14, g, 0.52);                      // the thigh, running back up under you
       part(G.box, boot, 0, 0.05, -0.05, 0.11, 0.1, 0.28, g);                             // the boot
+      part(G.sphere, boot, 0, 0.052, -0.175, 0.112, 0.104, 0.13, g);                     // its rounded toe
       part(G.box, boot, 0, 0.012, -0.05, 0.115, 0.024, 0.29, g);                         // its sole
       part(G.cyl, boot, 0, 0.13, 0.03, 0.12, 0.1, 0.12, g);                              // the ankle
       this.legs.push(g);

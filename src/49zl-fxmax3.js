@@ -145,7 +145,7 @@ BM.updateFxMax = function (game, dt) {
   for (const tf of F.treeFires) { if (!tf.on) continue; tf.t += dt; const s = Math.max(0, 1 - tf.t / 60); tf.g.children.forEach((f, i) => { const k = s * (0.85 + 0.25 * Math.sin(game.time * 8 + i)); f.scale.set(k, 2.2 * k, k); f.matrixAutoUpdate = true; }); if (Math.random() < dt * 8 * s) emit(game, 'glow', tf.g.position.x, 6, tf.g.position.z, 2, { color: 0xffa040, vy: 2, speed: 1.2, life: 2, spread: 2 }); if (s <= 0 || key !== 'meteors') { tf.on = false; tf.g.visible = false; } }
   /* ---- the sun goes out ---- */
   if (on('sun')) {
-    const d = new THREE.Vector3(0.3, 0.8, 0.35).normalize();
+    const d = new THREE.Vector3().fromArray(BM.TIMES.day.dir).normalize();   // (where the day's sun stands: 49n)
     F.eclipse.visible = t > 15; F.eclipse.position.copy(cam).addScaledVector(d, 200); F.eclipse.lookAt(cam);
     const corona = t < 32 ? 0.3 : t < 260 ? 0.9 : 0.5; F.eclipseRing.material.opacity = corona * (0.85 + 0.15 * Math.sin(game.time * 3)); F.eclipseHalo.material.opacity = corona * 0.4;
     F.eclipse.traverse(o => { o.matrixAutoUpdate = true; });

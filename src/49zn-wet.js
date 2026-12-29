@@ -20,14 +20,13 @@ const MAP = { top: 60, depth: 80 };   // the snow's sky map (49x)
 const S = BM.SNOW_UNIFORMS;
 const U = BM.WET_UNIFORMS = {
   wtAmt: { value: 0 }, wtRain: { value: 0 }, wtTime: { value: 0 }, wtSky: { value: new THREE.Color(0x101418) },
-  wtMap: S.snMap, wtMat: S.snMat, wtReady: S.snReady,
 };
 
 const FRAG_PARS = [
   '#define wtWP bmWP',
   '#define wtWN bmWN',
   'uniform float wtAmt; uniform float wtRain; uniform float wtTime; uniform vec3 wtSky;',
-  'uniform sampler2D wtMap; uniform mat4 wtMat; uniform float wtReady;',
+  '#define wtMap snMap', '#define wtMat snMat', '#define wtReady snReady',   // (the sky map, declared once: BM.skyMapPars)
   'float wtHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float wtNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wtHash(i), wtHash(i + vec2(1.0, 0.0)), f.x), mix(wtHash(i + vec2(0.0, 1.0)), wtHash(i + vec2(1.0, 1.0)), f.x), f.y); }',
   // can the sky see this point? (the air half a metre out from it is open to the clouds)
@@ -114,7 +113,7 @@ function patch(mat, water) {
   mat.onBeforeCompile = function (shader, renderer) {
     if (prev) prev.call(this, shader, renderer);
     Object.assign(shader.uniforms, U);
-    BM.worldVaryings(shader);
+    BM.worldVaryings(shader); BM.skyMapPars(shader);
     let f = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG_COLOR);
     if (mat.isMeshPhongMaterial || mat.isMeshStandardMaterial) {
       const lit = mat.isMeshPhongMaterial ? '#include <lights_phong_fragment>' : '#include <lights_physical_fragment>';

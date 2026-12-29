@@ -254,6 +254,7 @@ class Game {
     this.quality = new BM.Quality(s => this.applyQuality(s), this.opts.quality !== undefined ? this.opts.quality : 2);
     this.post = BM.Post && (!this.headless || this.opts.post) ? new BM.Post(this) : null;   // screen effects (56-post)
     this.body = BM.Body ? new BM.Body(this) : null;   // your hands and feet (57-body)
+    this.light = BM.Light && (!this.headless || this.opts.light) ? new BM.Light(this) : null;   // sun shadows, the scene's own light, the eye (58-light)
     this.applyQuality(this.quality.settings);
     this.menu = BM.Menu ? new BM.Menu(this) : null; // pause, settings, mouse look
     if (this.menu) this.menu.apply();
@@ -337,6 +338,7 @@ class Game {
     this.renderer.shadowMap.autoUpdate = false;
     if (this.fx.torch) { this.fx.torch.castShadow = s.shadowEvery > 0; this.shadowFrame = 0; }
     if (this.post) this.post.setLevel(s.post || 0);
+    if (this.light) this.light.setLevel(s.post || 0);
     // on High the nearest open flame (a hearth, candles) casts shadows too: a cube map of its own, refreshed when it changes and twice a second
     if (!this.fireShadow) { this.fireShadow = new THREE.PointLight(0xffa850, 0, 8, 2); this.scene.add(this.fireShadow); }
     const want = (s.post || 0) >= 2 && !this.headless, SL = this.fireShadow;
@@ -1205,7 +1207,16 @@ class Game {
     c.updateMatrixWorld();
   }
 
+  /* A frame: the light's own spread-out passes first (58-light), then the scene. Those passes are counted
+     apart (light.sunCalls, light.faceCalls); lastDrawCalls is what the frame itself draws. */
   render() {
+    const L = this.light, r = this.renderer;
+    if (L) L.before(r);
+    this.renderScene();
+    if (L) { L.after(r); this.lastDrawCalls -= L.sunCalls; if (!(this.post && this.post.active)) r.toneMappingExposure = 1.15 * L.exposure; }
+    return this.lastDrawCalls;
+  }
+  renderScene() {
     const r = this.renderer;
     r.info.reset();
     const s = this.fx.quality;
@@ -1226,6 +1237,7 @@ class Game {
       SL.shadow.needsUpdate = lampUpd;
     }
     r.shadowMap.needsUpdate = torchUpd || lampUpd;
+    if (this.light) this.light.shadows(r);   // (a sun frame: the sun's map alone is redrawn)
     if (this.ui.mode === 'title' && !this.headless && this.world !== 'modern') this.titleCamera();
     if (this.body) this.body.update(this.lastDt || 1 / 60);
     const p = this.player;

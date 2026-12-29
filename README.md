@@ -101,6 +101,36 @@ The photographs are from [Poly Haven](https://polyhaven.com) and are in the publ
 domain (CC0); the list is under *Credits* below. They are packed inside the game
 file, so it still runs offline from one file, now about 13 MB.
 
+### Light
+The lamps were always real lights; now the daylight and the moonlight are too.
+
+- **Sun and moon shadows.** The sun (and at night the moon) casts shadows from
+  the house, the towers, the trees and the lamp posts, and its light comes in at
+  the windows and lies in patches on the floor. Lightning throws the same
+  shadows for an instant.
+- **A clear day is mostly sun.** The sun is strong and the sky only fills the
+  shadows, so shadows read as shadows and sunlit stone stands out. Under cloud it
+  is the other way round: the sun all but goes and the whole sky glows, flat and
+  soft. Dusk and dawn have a low, warm sun that throws long shadows.
+- **Under the sky or under a roof.** Each surface knows which it is, so a room
+  is lit by what comes through its windows whether you are standing in it or
+  looking in from the lawn. Ceilings are no longer black by day. A room has the
+  same warm daylight whatever the sky outside is doing, a little less under
+  cloud; lamps left on by day add only a little to it.
+- **Bounced light.** A small picture of everything round you is redrawn a few
+  times a second and used as the light that has bounced: a sunlit floor lifts
+  the ceiling, lamplit plaster fills the corners, the torch's patch on one wall
+  softly lights the rest of the room, and polished wood, brass and glazed tile
+  reflect what is really there.
+- **Your eye adjusts.** Step from the sun into the hall and the picture opens
+  up over a few seconds; step back out and it closes quickly. Dark rooms are
+  easier to see in than before, without the lamps looking burnt out. In the
+  modern house, where the ceilings are white and the floors pale, the eye closes
+  further indoors, so the rooms keep their shape instead of washing out.
+
+Medium and High graphics draw all of it. Low keeps the roof-and-sky lighting and
+the eye, which cost nothing, and leaves out the shadows and the bounced light.
+
 ### Rain, water and your own body
 In rain everything the sky can reach gets wet: stone, brick, gravel and slate go
 dark and shine, lamplight smears across the drive, puddles gather on flat open
@@ -315,6 +345,7 @@ draw-call counts are what the renderer actually issues.
 | quality | Adaptive quality steps on the median frame time; one bad frame cannot stop the loop |
 | wet and body | Rain soaks the open ground and dries after; the torch, lamp and feet appear when they should |
 | screen effects | The effects pipeline runs at every quality level, adds no scene draw calls, follows the menu switches, and shimmers over a lit fire |
+| light | Every lit surface knows roof from sky; sun and moon the same indoors and out; a clear day is mostly sun and an overcast one mostly sky; a room keeps its own warm daylight, and a fill of its own for one frame; the sun's shadow map redrawn only when you move; the bounce probe drawn a face at a time and never read while drawn; the eye opens indoors and at night, and closes further in the modern house's pale rooms; both passes inside their own draw budget |
 
 ## How it is put together
 
@@ -348,6 +379,11 @@ The HTML holds one `<script>` per system, in load order:
   flare, heat shimmer, film grade and FXAA as full-screen passes.
 - `bm-57-body` — your hands (torch, oil lamp) and feet, in a small scene of
   their own drawn after the world.
+- `bm-58-light` — daylight and moonlight: per-pixel roof-or-sky from the snow's
+  sky map, one sun/moon shadow map that follows you and is redrawn only when
+  needed, a cube-map probe of the scene (three cubes in rotation, one face per
+  frame or two) for bounced light and reflections, and eye adaptation. Its passes
+  are counted apart from the frame's own draw calls and have their own budget.
 - `bm-60-audio` — the Web Audio synth.
 - `bm-70-game` — the player, input, interaction, story, UI and frame loop.
 

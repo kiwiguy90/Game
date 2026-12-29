@@ -684,6 +684,8 @@ function M(name) {
   return MATS[name] = m;
 }
 BM.M = M;
+/* a matt surface of one colour, lit per pixel like everything else (sun shadows, sky light, bounce: 58-light) */
+BM.matte = o => new THREE.MeshPhongMaterial(Object.assign({ specular: 0x000000, shininess: 1 }, o));
 BM.MATS = MATS;
 BM.MAT_DEFS = MAT_DEFS;
 

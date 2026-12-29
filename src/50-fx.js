@@ -297,9 +297,11 @@ class FX {
     let f = 0;
     for (const s of this.flashSeq) if (this.flashT >= s.t) f = s.v;
     this.flash += (f - this.flash) * Math.min(1, dt * 40);
-    const outdoorFactor = ctx.zone === 'exterior' ? 1 : (ctx.zone === 'house' ? 0.3 : 0);
-    this.hemi.intensity = 0.06 + this.flash * 2.2 * outdoorFactor + (ctx.zone === 'exterior' ? 0.04 : 0);
-    this.moon.intensity = (ctx.zone === 'exterior' ? 0.06 : 0.0) + this.flash * 1.6 * outdoorFactor;
+    // (where the light is worked out per pixel, 58-light, the sky and the moon are the same wherever you stand: each surface knows whether it is under a roof)
+    const perPixel = !!(game.light && game.light.on), skyLit = perPixel || ctx.zone === 'exterior';
+    const outdoorFactor = skyLit ? 1 : (ctx.zone === 'house' ? 0.3 : 0);
+    this.hemi.intensity = 0.06 + this.flash * 2.2 * outdoorFactor + (skyLit ? 0.04 : 0);
+    this.moon.intensity = (skyLit ? 0.06 : 0.0) + this.flash * 1.6 * outdoorFactor;
 
     /* fog cross-fade */
     const target = FOG[ctx.zone] || FOG.exterior;

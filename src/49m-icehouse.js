@@ -57,7 +57,7 @@ BM.buildIcehouse = function (B, game) {
     if (Math.cos(a) > 0.85) continue;                                        // where the passage comes in
     P.addWall(x - 0.3, x + 0.3, z - 0.3, z + 0.3, FY, 3, { kind: 'wall', tag: 'the ice house wall' }); }
   // what is left: old straw, an ice saw and tongs on a nail, and the trunk
-  const straw = new THREE.MeshLambertMaterial({ color: 0x6e5e3a });
+  const straw = BM.matte({ color: 0x6e5e3a });
   for (const [dx, dz, w] of [[-1.3, -0.6, 1.1], [1.2, -0.9, 0.9], [-0.9, 0.9, 0.7]]) B.mesh(G.lowSphere, straw, cx + dx, FY + 0.05, cz + dz, w, 0.18, w * 0.8);
   { const s = B.box('rust', cx + 2.05, FY + 1.3, cz - 0.4, 0.04, 0.9, 0.16); s.rotation.x = 0.2; s.updateMatrix(); }
   for (const s of [-1, 1]) { const t = B.box('iron', cx + 2.05, FY + 1.25, cz + 0.4 + s * 0.08, 0.04, 0.7, 0.03); t.rotation.x = s * 0.25; t.updateMatrix(); }

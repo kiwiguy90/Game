@@ -36,7 +36,7 @@ function drawing(kind) {
     g.fillStyle = '#802020'; g.fillRect(40, 30, 50, 22); g.fillRect(96, 34, 34, 18);
     g.fillStyle = '#1a1a20'; g.font = '16px serif'; g.fillText('LONDON', 64, 26);
   }
-  return new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) });
+  return BM.matte({ map: new THREE.CanvasTexture(c) });
 }
 function tallies() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 384; const g = c.getContext('2d');

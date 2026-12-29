@@ -10,7 +10,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const GAME_FILE = path.join(__dirname, '..', 'blackthorn-manor.html');
+// (BM_GAME_FILE: run the suites against another build, e.g. one made to the side while a long run reads this one)
+const GAME_FILE = process.env.BM_GAME_FILE || path.join(__dirname, '..', 'blackthorn-manor.html');
 
 /* ---------------------------------------------------------------- WebGL -- */
 function makeGL() {

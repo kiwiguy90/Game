@@ -83,7 +83,7 @@ BM.buildPond = function (B, game) {
       B.mesh(G.post, 'longGrass', bx, h / 2, bz, 0.025, h, 0.025); B.mesh(G.cyl, 'bark', bx, h - 0.15, bz, 0.06, 0.24, 0.06); }
   }
   // lily pads, some in flower, in drifts on the open water
-  const padMat = new THREE.MeshLambertMaterial({ color: 0x2c4a22 });
+  const padMat = BM.matte({ color: 0x2c4a22 });
   for (let i = 0; i < 46; i++) {
     const a = rnd() * Math.PI * 2, r = 0.3 + rnd() * 0.55, [x, z] = shore(a, r);
     if (Math.hypot(x - PD.cx, z - PD.cz) < 2.2 && rnd() < 0.7) continue;
@@ -125,7 +125,7 @@ BM.buildPond = function (B, game) {
   // a Japanese maple by the cascade, red even at night, uplit
   const [mx, mz] = along(-1.2, -3.0);
   B.mesh(G.cyl, 'bark', mx, 0.9, mz, 0.22, 1.8, 0.22);
-  const mapleLeaf = new THREE.MeshLambertMaterial({ color: 0x8a2a18, emissive: 0x1a0402 });
+  const mapleLeaf = BM.matte({ color: 0x8a2a18, emissive: 0x1a0402 });
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = 0.7 + (i % 3) * 0.25; B.mesh(G.lowSphere, mapleLeaf, mx + Math.sin(a) * r, 1.9 + (i % 3) * 0.3, mz + Math.cos(a) * r, 1.0, 0.45, 1.0); }   // layered tiers of leaf
   B.mesh(G.lowSphere, mapleLeaf, mx, 2.55, mz, 1.3, 0.5, 1.3);
   for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4, br = B.mesh(G.post, 'bark', mx + Math.sin(a) * 0.35, 1.75, mz + Math.cos(a) * 0.35, 0.06, 0.9, 0.06); br.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); br.updateMatrix(); }
@@ -169,8 +169,8 @@ BM.buildPond = function (B, game) {
 
   /* ---- mallards ---- */
   const drakeHead = new THREE.MeshPhongMaterial({ color: 0x0e4a24, specular: 0x3a8a50, shininess: 70 });
-  const grey = new THREE.MeshLambertMaterial({ color: 0x9a9890 }), chestnut = new THREE.MeshLambertMaterial({ color: 0x5a2c18 });
-  const hen = new THREE.MeshLambertMaterial({ color: 0x7a5a38 }), henDark = new THREE.MeshLambertMaterial({ color: 0x4a3420 });
+  const grey = BM.matte({ color: 0x9a9890 }), chestnut = BM.matte({ color: 0x5a2c18 });
+  const hen = BM.matte({ color: 0x7a5a38 }), henDark = BM.matte({ color: 0x4a3420 });
   const billY = BM.Basic(0xc8b030), billO = BM.Basic(0xc87020), black = BM.Basic(0x141414), white = BM.Basic(0xe8e8e0), speculum = BM.Basic(0x2a3aa0);
   const ducks = [];
   for (let i = 0; i < 6; i++) {

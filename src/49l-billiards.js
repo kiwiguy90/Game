@@ -20,7 +20,7 @@ BM.buildBilliards = function (B, game) {
   B.box('carpet', TX, Y + 0.012, TZ, 6.4, 0.01, 4.8);
   // the table: a heavy mahogany body on six turned legs, green cloth, cushions, six leather pockets
   B.furniture(null, TX, TZ, Y, TW + 0.3, TH, TL + 0.3, 'billiard table');
-  const felt = new THREE.MeshLambertMaterial({ color: 0x1f5a34 });
+  const felt = BM.matte({ color: 0x1f5a34 });
   B.boxE('darkWood', TX - TW / 2 - 0.15, TX + TW / 2 + 0.15, Y + TH - 0.3, Y + TH - 0.04, TZ - TL / 2 - 0.15, TZ + TL / 2 + 0.15);
   B.boxE(felt, TX - TW / 2, TX + TW / 2, Y + TH - 0.05, Y + TH - 0.02, TZ - TL / 2, TZ + TL / 2);
   for (const s of [-1, 1]) {

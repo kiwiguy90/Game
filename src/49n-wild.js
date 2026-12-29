@@ -44,7 +44,7 @@ BM.buildWild = function (B, game) {
   game.weather = { clear: 0, rain: 1, moon, moonMat, stars, starMat, said: 0, fog0: BM.FOG.exterior.colour.clone(), dens0: BM.FOG.exterior.density, base: { colour: BM.FOG.exterior.colour.clone(), density: BM.FOG.exterior.density } };
 
   /* ---- the fox ---- */
-  const fur = new THREE.MeshLambertMaterial({ color: 0x9a4a1c }), white = new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }), dark = new THREE.MeshLambertMaterial({ color: 0x1a120c });
+  const fur = BM.matte({ color: 0x9a4a1c }), white = BM.matte({ color: 0xd8d0c0 }), dark = BM.matte({ color: 0x1a120c });
   const fox = new THREE.Group(); B.root.add(fox);
   B.mesh(G.sphere, fur, 0, 0.36, 0, 0.26, 0.24, 0.62, 0, fox);                               // body
   B.mesh(G.sphere, white, 0, 0.32, -0.2, 0.18, 0.16, 0.22, 0, fox);                           // chest
@@ -71,7 +71,7 @@ BM.buildWild = function (B, game) {
   B.zone = 'estate';
   const FO = BM.FOLLY;
   if (FO) {
-    const brown = new THREE.MeshLambertMaterial({ color: 0x5a4632 }), pale = new THREE.MeshLambertMaterial({ color: 0x9a8668 });
+    const brown = BM.matte({ color: 0x5a4632 }), pale = BM.matte({ color: 0x9a8668 });
     const owl = new THREE.Group(); owl.position.set(FO.cx - FO.hx - FO.t / 2, FO.floors[3] + FO.parapet * 0.7 + 0.4, FO.cz + 1.4); B.root.add(owl);
     B.mesh(G.sphere, brown, 0, 0.17, 0, 0.26, 0.36, 0.24, 0, owl);
     B.mesh(G.sphere, pale, 0, 0.14, -0.07, 0.18, 0.26, 0.12, 0, owl);
@@ -79,7 +79,7 @@ BM.buildWild = function (B, game) {
     B.mesh(G.sphere, brown, 0, 0, 0, 0.22, 0.2, 0.2, 0, oh);
     B.mesh(G.sphere, pale, 0, -0.01, -0.07, 0.17, 0.15, 0.08, 0, oh);                         // the facial disc
     for (const s of [-1, 1]) B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xd8b040 }), s * 0.045, 0.01, -0.105, 0.04, 0.04, 0.02, 0, oh);
-    B.mesh(G.cone, new THREE.MeshLambertMaterial({ color: 0x3a3020 }), 0, -0.04, -0.11, 0.025, 0.05, 0.025, 0, oh).rotation.x = Math.PI;
+    B.mesh(G.cone, BM.matte({ color: 0x3a3020 }), 0, -0.04, -0.11, 0.025, 0.05, 0.025, 0, oh).rotation.x = Math.PI;
     const wings = [-1, 1].map(s => { const w = new THREE.Group(); w.position.set(s * 0.11, 0.24, 0.02); owl.add(w); B.mesh(G.sphere, brown, s * 0.03, -0.08, 0, 0.08, 0.28, 0.2, 0, w); return w; });
     owl.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
     owl.scale.setScalar(1.5);                                                                    // a big tawny, to be seen from the path
@@ -100,9 +100,10 @@ BM.WEATHERS = { storm: 'Storm', rain: 'Rain', fog: 'Fog', clear: 'Clear', snow: 
 /* the time of day: the sky and the murk, the light from all round, and the sun (or the moon) */
 const TIMES = {
   night: { name: 'Night', sky: 0x161c26, cloud: 0x161a20, mix: 0, dens: 1, amb: 0, sun: 0x7f95b5, sunI: 0, dir: [0.55, 0.27, -0.79] },
-  dusk: { name: 'Dusk', sky: 0x5c4a64, cloud: 0x3e3a48, mix: 0.8, dens: 0.8, amb: 0.22, sun: 0xff9a60, sunI: 0.4, dir: [-0.85, 0.18, 0.3] },
-  dawn: { name: 'Dawn', sky: 0x8a8aa6, cloud: 0x585c68, mix: 0.8, dens: 0.8, amb: 0.3, sun: 0xffc890, sunI: 0.5, dir: [0.85, 0.2, -0.25] },
-  day: { name: 'Day', sky: 0x9ab4d2, cloud: 0x7c8690, mix: 0.92, dens: 0.5, amb: 0.75, sun: 0xfff2dc, sunI: 1.0, dir: [0.3, 0.8, 0.35] },
+  dusk: { name: 'Dusk', sky: 0x5c4a64, cloud: 0x3e3a48, mix: 0.8, dens: 0.8, amb: 0.18, sun: 0xff9a60, sunI: 0.75, dir: [-0.85, 0.18, 0.3] },
+  dawn: { name: 'Dawn', sky: 0x8a8aa6, cloud: 0x585c68, mix: 0.8, dens: 0.8, amb: 0.22, sun: 0xffc890, sunI: 0.8, dir: [0.85, 0.2, -0.25] },
+  // (a clear day is mostly sun: the sky only fills the shadows, so they read as shadows. A mid-morning sun, low enough to reach in at the windows.)
+  day: { name: 'Day', sky: 0x9ab4d2, cloud: 0x7c8690, mix: 0.92, dens: 0.5, amb: 0.3, sun: 0xfff2dc, sunI: 1.3, dir: [0.45, 0.62, 0.52] },
 };
 BM.TIMES = TIMES;
 /* Time can also pass by itself (the panel's "Time passes" row): an hour a minute, round the clock, night into
@@ -188,13 +189,15 @@ BM.updateWild = function (game, dt, t) {
     W.moon.position.copy(cam).addScaledVector(MOON_DIR, 180); W.moon.quaternion.copy(game.camera.quaternion); W.moon.visible = show > 0.01; W.moonMat.opacity = show;
     W.stars.position.copy(cam); W.stars.visible = show > 0.01; W.starMat.opacity = show * 0.9;
     if (game.fx && game.fx.moon) {
-      const sunI = T.sunI * (1 - overcast * 0.65);
+      // under cloud the sun all but goes and the whole sky glows instead
+      const sunI = T.sunI * (1 - overcast * 0.85), amb = T.amb * (1 + overcast * 0.8);
       // the sun by day, the moon by night, and in between a little of each
       const sw = Math.min(1, T.mix / 0.8);
       game.fx.moon.position.set(MOON_DIR.x + (T.dir[0] - MOON_DIR.x) * sw, MOON_DIR.y + (T.dir[1] - MOON_DIR.y) * sw, MOON_DIR.z + (T.dir[2] - MOON_DIR.z) * sw).normalize().multiplyScalar(100);
       game.fx.moon.color.setHex(T.sun);
-      game.fx.moon.intensity += sw * (outside ? 1 : 0.25) * sunI + (1 - sw) * (outside ? 0.32 : 0.06) * c;
-      if (game.fx.hemi) game.fx.hemi.intensity += T.amb * (outside ? 1 : 0.3) * (1 - overcast * 0.35) + (outside ? 0 : 0.42 * day);
+      const lit = outside || !!(game.light && game.light.on);   // (58-light: each surface knows for itself whether it is under a roof)
+      game.fx.moon.intensity += sw * (lit ? 1 : 0.25) * sunI + (1 - sw) * (lit ? 0.32 : 0.06) * c;
+      if (game.fx.hemi) game.fx.hemi.intensity += lit ? amb : T.amb * 2.5 * 0.3 * (1 - overcast * 0.35) + 0.42 * day;
     }
   }
   /* ---- the fox ---- */

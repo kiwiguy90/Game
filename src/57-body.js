@@ -124,8 +124,8 @@ class Body {
     }
     // light them like the room: the sky light, the two strongest lamps, the torch, the oil lamp
     const fx = g.fx;
-    if (fx && fx.hemi) { this.hemi.color.copy(fx.hemi.color); this.hemi.groundColor.copy(fx.hemi.groundColor); this.hemi.intensity = fx.hemi.intensity * 1.3 + 0.03; }
-    if (fx && fx.moon) { this.dir.position.copy(fx.moon.position).add(cam.position); this.dir.target.position.copy(cam.position); this.dir.color.copy(fx.moon.color); this.dir.intensity = (g.ctx && g.ctx.zone === 'exterior' ? 1 : 0.3) * fx.moon.intensity; }
+    if (fx && fx.hemi) { this.hemi.color.copy(fx.hemi.color); this.hemi.groundColor.copy(fx.hemi.groundColor); this.hemi.intensity = fx.hemi.intensity * (g.light ? g.light.eyeSky : 1) * 1.3 + 0.03; }
+    if (fx && fx.moon) { this.dir.position.copy(fx.moon.position).add(cam.position); this.dir.target.position.copy(cam.position); this.dir.color.copy(fx.moon.color); this.dir.intensity = (g.light && g.light.on ? 0.15 + 0.85 * g.light.open : (g.ctx && g.ctx.zone === 'exterior' ? 1 : 0.3)) * fx.moon.intensity; }
     for (let i = 0; i < 2; i++) {
       const src = fx && fx.points ? fx.points[i] : null, L = this.lamps[i];
       if (src && src.intensity > 0) { L.position.copy(src.position); L.color.copy(src.color); L.intensity = src.intensity; L.distance = src.distance; L.decay = src.decay; }

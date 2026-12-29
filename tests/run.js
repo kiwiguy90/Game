@@ -1801,6 +1801,119 @@ suite('screen effects', () => {
   return `scene draws ${plain}, effects add none`;
 });
 
+suite('light', () => {
+  const env = H.load({ quiet: true, gameOpts: { light: true } });
+  const { game, BM, THREE } = env;
+  const L = game.light, Q = BM.QUALITY_LEVELS, fx = game.fx, U = BM.LIGHT_UNIFORMS, K = BM.LIGHT_TUNE;
+  assert(L && L.built, 'the light is built');
+  // every lit surface is lit per pixel and has been taught what a roof is
+  let lit = 0, untaught = 0, vertexLit = 0;
+  const known = new Set(L.mats);
+  for (const z of Object.values(game.B.zones)) z.traverse(o => {
+    if (!o.material) return;
+    for (const m of [].concat(o.material)) { if (m.isMeshLambertMaterial) vertexLit++; if (m.isMeshPhongMaterial || m.isMeshStandardMaterial) { lit++; if (!known.has(m)) untaught++; } }
+  });
+  assert(vertexLit === 0, vertexLit + ' surfaces still lit per vertex');
+  assert(lit > 3000 && untaught === 0, `${untaught} of ${lit} lit surfaces not taught`);
+  // what the surfaces are taught: the sun masked under a roof, the sky map declared once however many effects read it
+  const count = (t, n) => t.split(n).length - 1;
+  for (const type of ['standard', 'phong']) {
+    const mat = L.mats.find(m => type === 'standard' ? m.isMeshStandardMaterial : m.isMeshPhongMaterial);
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib[type].vertexShader, fragmentShader: THREE.ShaderLib[type].fragmentShader };
+    mat.onBeforeCompile(sh, game.renderer);
+    const f = sh.fragmentShader;
+    assert(count(f, 'directLight.color *= bmSunMask;') === 1 && count(f, '#include <lights_fragment_begin>') === 0, type + ': the sun is masked once');
+    assert(count(f, 'uniform sampler2D snMap;') === 1 && count(f, 'float bmSkyOpen(') === 1, type + ': the sky map is declared once');
+    assert(f.indexOf('float bmSkyOpen(') < f.indexOf('#include <common>'), type + ': the sky map comes before everything that reads it');
+    assert(count(f, 'uniform vec4 bmLight;') + count(f, 'uniform vec4 bmLight; uniform vec3 bmTint;') >= 1 && count(f, 'irradiance *= mix(bmTint, vec3(1.0), bmOpen);') === 1, type + ': a roofed surface takes its share of the sky');
+    assert(sh.uniforms.bmLight === U.bmLight && sh.uniforms.bmEnv === U.bmEnv && sh.uniforms.snMap === BM.SNOW_UNIFORMS.snMap, type + ': uniforms shared');
+    assert(count(sh.vertexShader, 'varying vec3 bmWP;') === 1, type + ': world position passed once');
+  }
+  // the curve the probe's sky is written with is the inverse of the one the surfaces read it back with
+  const srgb = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  const back = d => { const y = srgb(Math.min(d, 0.93)), a = 0.983729 * y - 1, b = 0.432951 * y - 0.0245786, c = 0.238081 * y + 0.000090537; return Math.max(0, (-b - Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a) - 0.0033) * 0.6; };
+  for (const x of [0, 0.02, 0.1, 0.3, 0.6, 1.0, 1.4]) assert(Math.abs(back(BM.lightScreen(x)) - x) < 0.012, `light ${x} came back as ${back(BM.lightScreen(x)).toFixed(3)}`);
+  // quality: High and Medium draw the sun's shadows and the probe; Low keeps the free parts
+  game.applyQuality(Q[2]); assert(L.level === 2 && L.sunOn && L.probeOn && fx.moon.castShadow && L.probe.size === 128 && fx.moon.shadow.mapSize.x === 2048, 'high: sun shadows and a 128 probe');
+  const cubes = L.probe.rts.length; assert(cubes === 3, 'three cubes: one drawn while two are read');
+  game.applyQuality(Q[1]); assert(L.level === 1 && fx.moon.castShadow && L.probe.size === 64 && fx.moon.shadow.mapSize.x === 1024, 'medium: smaller maps');
+  game.applyQuality(Q[0]); assert(L.level === 0 && !fx.moon.castShadow && !L.probeOn, 'low: no extra passes');
+  for (let i = 0; i < 20; i++) game.frame(1 / 60, 16);
+  assert(L.faces === 0 && L.sunPasses === 0 && U.bmProbe.value.lengthSq() === 0 && !game.frameErrors, 'low: nothing drawn for the light: ' + game.lastError);
+  assert(L.on && U.bmLight.value.x < 1 && L.exposure > 0, 'low: still knows a roof from the sky, and the eye still adapts');
+  game.applyQuality(Q[2]);
+  // by day the sky and the sun are the same wherever you stand: the surfaces know for themselves
+  BM.applyNight(game, 'clear'); BM.setTimeOfDay(game, 'day');
+  const at = (x, y, z) => { game.teleport(x, y, z, 0); L.settle(); for (let i = 0; i < 40; i++) game.frame(1 / 60, 16); return { hemi: fx.hemi.intensity, sun: fx.moon.intensity, exp: L.exposure, open: L.open, sky: L.eyeSky }; };
+  const lawn = at(6, 0, 34), hall = at(0, 0, 9.5);
+  assert(Math.abs(lawn.hemi - hall.hemi) < 1e-6 && Math.abs(lawn.sun - hall.sun) < 1e-6 && lawn.sun > 0.9, `sky and sun differ indoors and out: ${lawn.hemi}/${hall.hemi}, ${lawn.sun}/${hall.sun}`);
+  assert(lawn.open > 0.9 && hall.open < 0.1 && Math.abs(lawn.sky - 1) < 1e-6, 'the eye knows it has come indoors');
+  // a clear day is mostly sun; a room has the windows' own light, the same whatever the sky outside is doing
+  assert(lawn.sun > 2.5 * lawn.hemi, `a clear day: the sun ${lawn.sun.toFixed(2)} well over the sky ${lawn.hemi.toFixed(2)}`);
+  const d2 = game.grid.daylight * game.grid.daylight;
+  assert(Math.abs(L.fill - K.roomDay * d2) < 1e-6 && Math.abs(U.bmLight.value.y * hall.hemi - L.fill) < 1e-6, `by day a room has the windows' light: ${L.fill.toFixed(3)}`);
+  assert(U.bmTint.value.x > U.bmTint.value.y && U.bmTint.value.y > U.bmTint.value.z && Math.abs(U.bmTint.value.y - U.bmLight.value.y) < 1e-6, 'and it is warm: ' + U.bmTint.value.toArray().map(v => v.toFixed(2)));
+  { // under cloud the sun all but goes and the sky glows instead; the room is a little dimmer, not brighter
+    const fillClear = L.fill;
+    BM.applyNight(game, 'rain'); const grey = at(6, 0, 34), greyHall = at(0, 0, 9.5);
+    assert(grey.sun < 0.4 * lawn.sun && grey.hemi > lawn.hemi, `an overcast day: sun ${grey.sun.toFixed(2)}, sky ${grey.hemi.toFixed(2)}`);
+    assert(L.fill < fillClear && L.fill > 0.4 * fillClear && greyHall.exp > hall.exp - 1e-6, `and the rooms dim a little: ${L.fill.toFixed(3)} from ${fillClear.toFixed(3)}`);
+    // a room that lights itself (a modern house's ceilings) adds its own fill, for one frame at a time
+    L.room = 0.3; game.render(); const withRoom = L.fill;
+    game.render();
+    const lampK = 1 - (1 - K.lampDay) * game.grid.daylight * game.grid.daylight;   // (lamps left on by day count for little beside the windows)
+    assert(Math.abs(withRoom - L.fill - 0.3 * lampK) < 1e-6 && lampK < 0.75 && L.room === 0, `a room's own fill is added and then forgotten: ${withRoom.toFixed(3)} / ${L.fill.toFixed(3)}`);
+    BM.applyNight(game, 'clear'); at(0, 0, 9.5);
+  }
+  assert(hall.exp > lawn.exp && lawn.exp >= K.eyeMin - 1e-6 && hall.exp <= K.eyeMax + 1e-6, `the eye opens indoors: ${lawn.exp.toFixed(2)} out, ${hall.exp.toFixed(2)} in`);
+  assert(Math.abs(game.renderer.toneMappingExposure - 1.15 * L.exposure) < 1e-6, 'exposure follows the eye');
+  // the probe: a face at a time, three cubes in rotation, nothing until two are whole
+  assert(L.faces > 12 && L.probeK > 0.9 && U.bmProbe.value.x > 0 && U.bmEnv.value === L.probe.rts[L.probe.front].texture && U.bmEnv0.value === L.probe.rts[L.probe.old].texture, 'the probe is feeding the surfaces');
+  assert(new Set([L.probe.back, L.probe.front, L.probe.old]).size === 3, 'the cube being drawn is never one being read');
+  // …and never in the same frame as the sun's map; the frame's own count leaves both out
+  let both = 0, f0 = L.faces, s0 = L.sunPasses, plain = 0, withSun = 0;
+  for (let i = 0; i < 60; i++) { game.frame(1 / 60, 16); if (L.sunCalls && L.faceCalls) both++; if (!L.sunCalls) plain = game.lastDrawCalls; }
+  assert(both === 0, 'a probe face and a sun pass shared a frame');
+  assert(L.faces - f0 >= 28 && L.faces - f0 <= 30, 'high: a face every other frame (' + (L.faces - f0) + ' in 60)');
+  assert(L.sunPasses - s0 <= 1, 'standing still, the sun\'s map is left alone (' + (L.sunPasses - s0) + ' passes in a second)');
+  // walking on redraws it, once
+  s0 = L.sunPasses; game.teleport(0, 0, 9.5 + 14, 0);
+  for (let i = 0; i < 30; i++) { game.frame(1 / 60, 16); if (L.sunCalls) withSun = game.lastDrawCalls; else plain = game.lastDrawCalls; }
+  assert(L.sunPasses - s0 === 1, 'moved 14 m: the sun\'s map redrawn once, not ' + (L.sunPasses - s0));
+  assert(withSun > 0 && Math.abs(withSun - plain) < 40, `the frame's count leaves the sun's pass out: ${withSun} with, ${plain} without`);
+  assert(fx.moon.shadow.needsUpdate === false && L.castOn.every(o => !o.castShadow), 'after a sun frame everything is put back');
+  // by night the eye opens further, and a room still keeps the old floor of sky light
+  BM.setTimeOfDay(game, 'night');
+  const dark = at(0, 0, 9.5);
+  assert(dark.exp > hall.exp && dark.exp <= K.eyeMax + 1e-6, `night indoors ${dark.exp.toFixed(2)} vs day indoors ${hall.exp.toFixed(2)}`);
+  assert(Math.abs(U.bmLight.value.y - K.skyNight) < 1e-6 && Math.abs(U.bmTint.value.x - U.bmTint.value.z) < 1e-6, 'by night the share is the plain night one');
+  // their own budget, over a tour of the estate: neither pass may grow past what a frame can carry
+  openEverything(game); BM.setTimeOfDay(game, 'day');
+  L.sunWorst = 0; L.faceWorst = 0; let worstFrame = 0;
+  const its = game.interactables;
+  for (let i = 0; i < its.length; i += 6) {
+    const it = its[i]; game.teleport(it.approach.x, it.approach.y, it.approach.z, Math.atan2(it.n.x, it.n.z)); L.settle();
+    for (let k = 0; k < 13; k++) { game.frame(1 / 60, 16); worstFrame = Math.max(worstFrame, L.sunCalls + L.faceCalls); }
+  }
+  assert(L.sunWorst > 0 && L.sunWorst < 900, 'the sun\'s pass drew ' + L.sunWorst);
+  assert(L.faceWorst > 0 && L.faceWorst < 480, 'a probe face drew ' + L.faceWorst);
+  assert(!game.frameErrors, 'frame errors: ' + game.lastError);
+  // the modern house: white ceilings and pale oak throw more of the light back, so the eye shuts further indoors there,
+  // and the lights it switches on fill its own rooms without lighting the garden
+  const env2 = H.load({ quiet: true, gameOpts: { world: 'modern', light: true } }), g2 = env2.game, L2 = g2.light;
+  g2.ui.mode = null; env2.BM.beginHalcyon(g2); env2.BM.applyNight(g2, 'clear'); env2.BM.setTimeOfDay(g2, 'day');
+  assert(L2 && L2.pale > 1.5, 'its rooms are pale');
+  const see = (x, y, z) => { g2.teleport(x, y, z, 0); L2.settle(); for (let i = 0; i < 40; i++) g2.frame(1 / 60, 16); return { exp: L2.exposure, open: L2.open, fill: L2.fill }; };
+  const out2 = see(0, 0, 40), in2 = see(0, 0, 2);
+  assert(in2.open < 0.1 && in2.exp < hall.exp - 0.1 && in2.exp >= K.eyeMin * Math.pow(L2.pale, -K.eyePow) - 1e-6, `a pale room by day: the eye at ${in2.exp.toFixed(2)}, the manor's hall ${hall.exp.toFixed(2)}`);
+  assert(Math.abs(out2.exp - lawn.exp) < 0.05, 'outdoors it is the same day: ' + out2.exp.toFixed(2));
+  env2.BM.setTimeOfDay(g2, 'night'); for (let i = 0; i < 40; i++) g2.update(1 / 10);
+  const night2 = see(0, 0, 2), hemi2 = Math.max(0.03, g2.fx.hemi.intensity);
+  assert(night2.fill > K.skyNight * hemi2 + 0.1, 'by night its lights fill its rooms: ' + night2.fill.toFixed(2));
+  assert(!g2.frameErrors, 'frame errors: ' + g2.lastError);
+  return `${lit} surfaces; sun pass ${L.sunWorst} draws at most, probe face ${L.faceWorst}; eye ${lawn.exp.toFixed(2)} out, ${hall.exp.toFixed(2)} in, ${dark.exp.toFixed(2)} at night; the modern house ${in2.exp.toFixed(2)} in by day`;
+});
+
 suite('wet and body', () => {
   const { game, BM } = H.load({ quiet: true, gameOpts: { post: true } });
   // a storm night starts soaked; every lit surface learns to be wet; a clear night dries

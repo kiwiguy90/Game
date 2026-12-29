@@ -480,7 +480,7 @@ class Post {
     this.frame++;
     // 1. the scene, once, into colour + depth
     const st = game.menu && game.menu.settings;
-    r.toneMappingExposure = 1.15 * (st && st.brightness ? st.brightness : 1);
+    r.toneMappingExposure = 1.15 * (st && st.brightness ? st.brightness : 1) * (this.game.light ? this.game.light.exposure : 1);
     r.setRenderTarget(T.scene);
     r.render(scene, cam);
     const calls = r.info.render.calls;

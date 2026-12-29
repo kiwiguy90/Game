@@ -437,6 +437,7 @@ BM.halcyonSlider = (B, game, o) => slider(B, game, o);
 /* ---- once the game is up: the power on, the lights steady, you at the gate ---- */
 BM.afterHalcyonInit = function (game) {
   const g = game.grid;
+  if (game.light) game.light.pale = 1.8;   // (58-light: white ceilings and pale oak, where the manor is panelled and papered)
   g.failureRate = 0; g.stormHasTripped = true;
   g.setLodge(true); g.throwMain();
   for (const l of g.lights) { l.noFail = true; if (l.base) l.on = true; }
@@ -463,8 +464,13 @@ BM.halcyonAfterFx = function (game) {
   for (const l of k) { n++; if (l.intensity > 0.05) on += Math.min(1, l.intensity / Math.max(0.01, l.target || 1)); }
   const f = n ? on / n : 0, inHouse = game.ctx && game.ctx.zone === 'house';
   const p = game.player, inCinema = HC.cinema && p.x > 14 && p.z > 2 && p.y < 4 && inHouse;
-  game.fx.hemi.intensity += (inHouse ? 0.55 : 0.08) * f * HC.bright * (inCinema ? 1 - 0.9 * HC.cinema.dim : 1);
-  if (inHouse) game.fx.hemi.color.lerp(HC.tint || (HC.tint = new THREE.Color(0xffe2c0)), 0.5 * f);
+  const fill = f * HC.bright * (inCinema ? 1 - 0.9 * HC.cinema.dim : 1);
+  // (58-light: the fill belongs to the roofed surfaces themselves, so the garden beyond the glass stays as dark as the night is)
+  if (game.light && game.light.on) game.light.room = 0.5 * fill;
+  else {
+    game.fx.hemi.intensity += (inHouse ? 0.55 : 0.08) * fill;
+    if (inHouse) game.fx.hemi.color.lerp(HC.tint || (HC.tint = new THREE.Color(0xffe2c0)), 0.5 * f);
+  }
   if (HC.ceilMat) HC.ceilMat.emissive.setHex(0x3a3228).multiplyScalar(f * HC.bright * (inCinema ? 1 - HC.cinema.dim : 1));
   const gl = mats().glazing; gl.emissive.setHex(HC.glow || 0xffd9a8).multiplyScalar(0.11 * f * HC.bright * (1 + 2.5 * (HC.frost || 0)));
 };

@@ -57,6 +57,24 @@ function buildSkyMap(game) {
   game.snow.px = px; game.snow.cam = cam;
   return true;
 }
+/* The sky map in a shader: declared once however many effects read it (the snow, the rain, the light),
+   and ahead of everything else so any of them may use it. bmSkyOpen(q) is 1 where the sky can see q,
+   0 under a roof, and 1 beyond the map's edge (open country). */
+BM.skyMapPars = function (shader) {
+  shader.uniforms.snMap = U.snMap; shader.uniforms.snMat = U.snMat; shader.uniforms.snReady = U.snReady;
+  if (shader.fragmentShader.indexOf('uniform sampler2D snMap;') >= 0) return;
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', [
+    'uniform sampler2D snMap; uniform mat4 snMat; uniform float snReady;',
+    'float bmSkyOpen(vec3 q) {',
+    '  if (snReady < 0.5) return 1.0;',
+    '  vec4 c = snMat * vec4(q, 1.0); vec2 uv = c.xy * 0.5 + 0.5;',
+    '  if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return 1.0;',
+    '  vec4 v = texture2D(snMap, uv); float top = ' + (MAP.top - MAP.depth).toFixed(1) + ' + (v.r * 255.0 + v.g) / 255.0 * ' + MAP.depth.toFixed(1) + ';',
+    '  return smoothstep(top - 0.3, top + 0.05, q.y);',
+    '}',
+    '#include <common>',
+  ].join('\n'));
+};
 /* the height of the first thing the sky sees at x,z (CPU side) */
 function skyTop(S, x, z) {
   if (!S.px) return -Infinity;
@@ -77,7 +95,7 @@ BM.ensureSkyMap = function (game) {
 const FRAG_PARS = [
   '#define snWP bmWP',
   '#define snWN bmWN',
-  'uniform float snAmt; uniform sampler2D snMap; uniform mat4 snMat; uniform float snReady;',
+  'uniform float snAmt;',
   'float snHeight(vec4 v) { return ' + (MAP.top - MAP.depth).toFixed(1) + ' + (v.r * 255.0 + v.g) / 255.0 * ' + MAP.depth.toFixed(1) + '; }',
   'float snHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float snNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(snHash(i), snHash(i + vec2(1.0, 0.0)), f.x), mix(snHash(i + vec2(0.0, 1.0)), snHash(i + vec2(1.0, 1.0)), f.x), f.y); }',
@@ -103,7 +121,7 @@ function patch(mat) {
   mat.onBeforeCompile = function (shader, renderer) {
     if (prev) prev.call(this, shader, renderer);
     Object.assign(shader.uniforms, U);
-    BM.worldVaryings(shader);
+    BM.worldVaryings(shader); BM.skyMapPars(shader);
     let f = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG);
     // under the snow there is no metal, no polish and no grain: only snow
     if (mat.isMeshStandardMaterial) f = f.replace('#include <normal_fragment_begin>', 'metalnessFactor *= 1.0 - snK; roughnessFactor = mix(roughnessFactor, 0.86, snK);\n#include <normal_fragment_begin>')
@@ -150,7 +168,7 @@ BM.buildSnow = function (B, game) {
   flakes.frustumCulled = false; flakes.visible = false; flakes.userData.dynamic = true;
   scene.add(flakes);
   /* footprints: pressed into it, a little blue-grey */
-  const NP = 260, fm = new THREE.MeshLambertMaterial({ color: 0x6e7888, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const NP = 260, fm = BM.matte({ color: 0x6e7888, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const fp = S.printMesh = new THREE.InstancedMesh(G.plane, fm, NP);
   fp.instanceMatrix.setUsage(THREE.DynamicDrawUsage); fp.count = 0; fp.frustumCulled = false; fp.userData.dynamic = true;
   scene.add(fp);
@@ -221,6 +239,6 @@ BM.updateSnow = function (game, dt) {
 BM.snowAfterFx = function (game) {
   const S = game.snow; if (!S || S.cover <= 0 || !game.fx || !game.fx.hemi) return;
   const out = game.ctx && game.ctx.zone === 'exterior';
-  game.fx.hemi.intensity += (out ? 0.16 : 0.05) * S.cover;
+  game.fx.hemi.intensity += (out || (game.light && game.light.on) ? 0.16 : 0.05) * S.cover;
 };
 })();

@@ -89,7 +89,7 @@ BM.buildGroundsLights = function (B, game) {
   for (let i = 0; i < 14; i++) B.box('black', TC.x0 + 1 + rnd() * 32, 0.041, TC.z0 + 1 + rnd() * 15, 0.03, 0.004, 1 + rnd() * 3, rnd() * 3); // cracks
   // the net, sagging, its tape grey
   for (const z of [cz - Wd - 0.9, cz + Wd + 0.9]) { B.mesh(G.post, 'paintedWood', 0, 0.54, z, 0.09, 1.07, 0.09); P.addWall(-0.1, 0.1, z - 0.1, z + 0.1, 0, 1.1, { kind: 'furniture', tag: 'net post' }); }
-  const netMat = new THREE.MeshLambertMaterial({ map: chainLink(), color: 0x2a2a2a, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  const netMat = BM.matte({ map: chainLink(), color: 0x2a2a2a, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
   netMat.map.repeat.set(24, 2);
   const net = B.mesh(G.plane, netMat, 0, 0.6, cz, Wd * 2 + 1.8, 0.85, 1, Math.PI / 2); void net;
   B.box('linen', 0, 0.96, cz, 0.03, 0.06, Wd * 2 + 1.8);
@@ -103,7 +103,7 @@ BM.buildGroundsLights = function (B, game) {
   P.addWall(8.7, 10.3, TC.z1 - 1.3, TC.z1 - 0.5, 0, 0.8, { kind: 'furniture', tag: 'roller' });
   B.readable('note-tennis', 'A scorecard in the umpire\'s chair', 'A pencilled card, swollen with damp:\n\nCHARLES v. EDMUND — 6–4, 6–3\nE. B. v. CHARLES — (no score)\n\nUnder it, in a girl\'s hand: "He would not play me. He said girls lose."\n\nAnd under that, in his: "She was winning."', [0.78, 1.85, cz + Wd + 1.75], [1, 0], { visual: false });
   // the chain-link fence, with a gate on the north side
-  const linkMat = new THREE.MeshLambertMaterial({ map: chainLink(), color: 0x6a7074, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  const linkMat = BM.matte({ map: chainLink(), color: 0x6a7074, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
   const FH = 3.0, gateX = -4.5;
   const fence = (axis, c, a0, a1) => {
     const len = a1 - a0, mid = (a0 + a1) / 2, m = linkMat.clone(); m.map = linkMat.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(len / 0.6, FH / 0.6);

@@ -59,7 +59,7 @@ BM.buildEstatePlaces = function (B, game) {
     if (glowR) glow(l, x, LK.y + 0.02, z, glowR);
     return l;
   };
-  const hay = new THREE.MeshLambertMaterial({ color: 0xb09a62 });
+  const hay = BM.matte({ color: 0xb09a62 });
   const white = 'white';
 
   /* ======================= THE GLASS HOUSE ======================= */
@@ -113,7 +113,7 @@ BM.buildEstatePlaces = function (B, game) {
       B.boxE('soil', x0 + 0.5, x1 - 0.9, 0.55, 0.6, a + 0.1, b - 0.1);
     }
     // palms, orange trees in tubs, ferns
-    const orange = new THREE.MeshLambertMaterial({ color: 0xe0801c, emissive: 0x2a1000 });
+    const orange = BM.matte({ color: 0xe0801c, emissive: 0x2a1000 });
     const palm = (x, z, h) => {
       B.mesh(G.cyl, 'bark', x, 0.6 + h / 2, z, 0.18, h, 0.18);
       for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2;
@@ -245,7 +245,7 @@ BM.buildEstatePlaces = function (B, game) {
       const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setX(i, p.getX(i) * (1 - 0.75 * Math.max(0, z) * Math.max(0, z))); }
       g.computeVertexNormals(); return g; });
-    const hullMat = new THREE.MeshLambertMaterial({ color: 0x3e4a3a, side: THREE.DoubleSide });
+    const hullMat = BM.matte({ color: 0x3e4a3a, side: THREE.DoubleSide });
     const boats = [];
     const boat = (x, z, ry) => {
       const g = new THREE.Group(); g.position.set(x, LK.y + 0.32, z); g.rotation.y = ry; B.root.add(g);
@@ -292,7 +292,7 @@ BM.buildEstatePlaces = function (B, game) {
     boat(xm, -19.4, 0.03);
     // oars and a lifebuoy on the walls, a workbench by the door
     for (const z of [-20.5, -19.2]) { const o = B.box('wood', x0 + 0.2, 1.4, z, 0.05, 0.05, 2.4); o.rotation.x = 1.2; o.updateMatrix(); }
-    { const buoy = B.mesh(G.ring, new THREE.MeshLambertMaterial({ color: 0xb03a28, side: THREE.DoubleSide }), x1 - 0.14, 1.6, -18.0, 0.6, 0.6, 0.6, Math.PI / 2); void buoy; }
+    { const buoy = B.mesh(G.ring, BM.matte({ color: 0xb03a28, side: THREE.DoubleSide }), x1 - 0.14, 1.6, -18.0, 0.6, 0.6, 0.6, Math.PI / 2); void buoy; }
     B.furniture('wood', x0 + 0.55, -15.4, 0, 0.7, 0.85, 1.6, 'workbench');
     B.readable('boathouse-log', 'A chalkboard', 'A blackboard screwed to the boathouse wall, for who had the boats out:\n\nSKIFF — Mr B. — fishing\nPUNT — Miss E. — island\n\nThe chalk under Miss E.\'s line has been gone over again and again, as if someone kept rewriting it so it would not fade.', [x0 + 0.15, 1.5, -16.0], [1, 0], { plaque: true });
     // the roof, gable to the lake

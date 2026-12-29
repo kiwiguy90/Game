@@ -215,33 +215,143 @@ function normalTex(name, strength) {
 }
 BM.normalTex = normalTex;
 
-/* World-space (box-projected) texturing for scaled canonical geometry. */
+/* ---------------- photographed surfaces (Poly Haven, CC0) ----------------
+   Colour, relief and gloss photographed from real stone, brick, timber and cloth, packed into the
+   page by the build (assets/tex). Each loads in the background; until it has, a flat tile of its
+   average stands in, so nothing ever waits on them. */
+const ASSETS = (window.BM_ASSETS && window.BM_ASSETS.tex) || {};
+const PHOTO = {};
+BM.photoPending = 0;
+BM.photoHalf = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.deviceMemory && navigator.deviceMemory < 4);
+function flatTile(rgb) {
+  const c = document.createElement('canvas'); c.width = c.height = 2;
+  const g = c.getContext('2d'); g.fillStyle = 'rgb(' + rgb.join(',') + ')'; g.fillRect(0, 0, 2, 2);
+  return c;
+}
+function photoTex(uri, fill, srgb, aniso, res) {
+  const t = new THREE.Texture(flatTile(fill));
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+  if (srgb) t.encoding = THREE.sRGBEncoding;
+  t.needsUpdate = true;
+  if (!uri) return t;
+  BM.photoPending++;
+  const done = (img, flipped) => {
+    if (img) { t.image = img; t.flipY = !flipped; t.needsUpdate = true; }
+    BM.photoPending--;
+    if (img && BM.onPhoto) BM.onPhoto(t);
+  };
+  const viaImage = () => { const im = new Image(); im.onload = () => done(im, false); im.onerror = () => done(null); im.src = uri; };
+  try {
+    if (typeof createImageBitmap !== 'function') throw 0;
+    const cut = uri.indexOf(','), bin = atob(uri.slice(cut + 1)), n = bin.length, u8 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    if (BM.photoHalf && res > 256) { o.resizeWidth = o.resizeHeight = res >> 1; o.resizeQuality = 'medium'; }
+    createImageBitmap(new Blob([u8], { type: uri.slice(5, uri.indexOf(';')) }), o).then(b => done(b, true), viaImage);
+  } catch (e) { viaImage(); }
+  return t;
+}
+function photo(kind) {
+  if (kind in PHOTO) return PHOTO[kind];
+  const a = ASSETS[kind];
+  if (!a || !a.a || BM.noPhotos) return PHOTO[kind] = null;
+  const b8 = v => Math.round(v * 255);
+  return PHOTO[kind] = {
+    kind, size: a.size, mean: a.mean, grey: !!a.grey, grainU: a.grain < 0.8, rough: a.rough, ao: a.ao,
+    map: photoTex(a.a, a.meanS.map(b8), true, 8, a.res[0]),
+    normalMap: BM.photoLite ? null : photoTex(a.n, [128, 128, 255], false, 4, a.res[1]),
+    armMap: BM.photoLite ? null : photoTex(a.r, [b8(a.ao), b8(a.rough), b8(a.metal)], false, 2, a.res[2]),
+  };
+}
+BM.photo = photo;
+
+/* One small tile of smooth noise, shared by everything: slow blotches (r), finer mottling (g),
+   streaks for running damp (b), grain (a). It breaks up the repeat of a photograph over a long
+   wall or a lawn. */
+BM.noiseTex = (function () {
+  const S = 128, d = new Uint8Array(S * S * 4), rnd = BM.mulberry32(4711);
+  const lattice = n => { const a = new Float32Array(n * n); for (let i = 0; i < a.length; i++) a[i] = rnd(); return { a, n }; };
+  const at = (L, u, v) => {
+    const n = L.n, x = u * n, y = v * n, x0 = Math.floor(x), y0 = Math.floor(y);
+    let fx = x - x0, fy = y - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const i0 = x0 % n, i1 = (i0 + 1) % n, j0 = y0 % n, j1 = (j0 + 1) % n, a = L.a;
+    return (a[j0 * n + i0] * (1 - fx) + a[j0 * n + i1] * fx) * (1 - fy) + (a[j1 * n + i0] * (1 - fx) + a[j1 * n + i1] * fx) * fy;
+  };
+  const R = [lattice(4), lattice(8), lattice(16)], Gn = [lattice(16), lattice(32), lattice(64)], Bn = [lattice(8), lattice(32)], An = [lattice(64)];
+  const st = v => Math.max(0, Math.min(255, Math.round(((v - 0.5) * 2.1 + 0.5) * 255)));
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, i = (y * S + x) * 4;
+    d[i] = st(0.55 * at(R[0], u, v) + 0.3 * at(R[1], u, v) + 0.15 * at(R[2], u, v));
+    d[i + 1] = st(0.5 * at(Gn[0], u, v) + 0.3 * at(Gn[1], u, v) + 0.2 * at(Gn[2], u, v));
+    d[i + 2] = st(0.65 * at(Bn[0], u, v) + 0.35 * at(Bn[1], u, v));
+    d[i + 3] = st(at(An[0], u, v));
+  }
+  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+})();
+
+/* ---------------- how a surface is drawn ----------------
+   Every material made here is physically based: rough or smooth, metal or not, lit the way real
+   surfaces are. Textures are laid in world space (box-projected), so scaled boxes never stretch
+   them and a wall of many boxes reads as one wall. Furniture and moving parts are laid in the
+   piece's own space instead: the grain stays put when a door swings, and runs along the length
+   of each piece of timber. */
 BM.wind = { value: 0 }; // shared time uniform for everything that sways in the storm
 BM.windAmp = { value: 1 }; // and how hard: a gale bends everything much further
-function worldMapped(mat, scale, sway, weather) {
-  mat.userData.texScale = scale;
-  mat.userData.sway = !!sway;
-  mat.userData.weather = !!weather;
+/* where in the world each pixel is, and which way it faces: asked for by the texturing here, and by the snow, the rain and the light */
+BM.worldVaryings = function (shader) {
+  if (shader.vertexShader.indexOf('varying vec3 bmWP;') >= 0) return;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 bmWP;\nvarying vec3 bmWN;')
+    .replace('#include <fog_vertex>', [
+      '#include <fog_vertex>',
+      '{ vec4 bmW = vec4(transformed, 1.0); mat3 bmN = mat3(modelMatrix);',
+      '#ifdef USE_INSTANCING',
+      'bmW = instanceMatrix * bmW; bmN = bmN * mat3(instanceMatrix);',
+      '#endif',
+      'bmWP = (modelMatrix * bmW).xyz; bmWN = bmN * objectNormal; }',
+    ].join('\n'));
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 bmWP;\nvarying vec3 bmWN;');
+};
+const SURF = new WeakMap();
+BM.surfaceOf = m => SURF.get(m);
+function surface(mat, o) {
+  SURF.set(mat, o);
+  const sway = o.sway, weather = !!o.weather, local = !!o.local, ud = mat.userData;
+  ud.texScale = o.scale || 0; ud.sway = !!sway; ud.weather = weather; ud.local = local;
+  mat.extensions = { derivatives: true, shaderTextureLOD: true };
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.bmTexScale = { value: scale };
-    // the world-space varyings first: the sway below replaces the projection include they hang off
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 bmWP;\nvarying vec3 bmWN;')
-      .replace('#include <project_vertex>', [
-        '#include <project_vertex>',
-        'vec4 bmW = vec4(transformed, 1.0);',
-        'mat3 bmN = mat3(modelMatrix);',
+    const lite = BM.photoLite, hasMap = !!mat.map, hasN = !lite && !!o.normal, hasA = !lite && !!o.arm, det = hasMap && !lite ? o.detail : null, hasN2 = hasN && !!o.normal2, uv = hasMap || hasN || hasA, U = shader.uniforms;
+    const keep = hasMap && o.keep !== undefined && o.keep < 1 && o.mean;
+    BM.worldVaryings(shader);
+    U.bmTexScale = { value: o.scale || 1 }; U.bmNoise = { value: BM.noiseTex };
+    U.bmMacro = { value: new THREE.Vector2(o.macro === undefined ? 0.2 : o.macro, o.macro === undefined ? 0.09 : o.macro * 0.45) };
+    if (keep) U.bmKeep = { value: new THREE.Vector4(o.mean[0], o.mean[1], o.mean[2], o.keep) };
+    if (det) { U.bmDetail = { value: det.map }; U.bmDet = { value: new THREE.Vector3(det.scale, det.k, det.amt) }; }
+    if (hasN2) { U.bmNormal2 = { value: o.normal2 }; U.bmNormal2K = { value: o.normal2Scale === undefined ? 1 : o.normal2Scale }; }
+    if (hasN) { U.bmNormal = { value: o.normal }; U.bmNormalScale = { value: o.normalScale === undefined ? 1 : o.normalScale }; }
+    if (hasA) { U.bmArm = { value: o.arm }; U.bmAO = { value: new THREE.Vector2(o.ao === undefined ? 1 : o.ao, o.aoGain || 1) }; }
+    let vs = shader.vertexShader;
+    if (local && uv) {
+      // the piece's own space, in metres; the grain along its longer side
+      vs = vs.replace('#include <common>', '#include <common>\nvarying vec2 bmLUV;').replace('#include <fog_vertex>', [
+        '#include <fog_vertex>',
+        '{ mat4 bmM = modelMatrix;',
         '#ifdef USE_INSTANCING',
-        'bmW = instanceMatrix * bmW; bmN = bmN * mat3(instanceMatrix);',
+        'bmM = bmM * instanceMatrix;',
         '#endif',
-        'bmWP = (modelMatrix * bmW).xyz;',
-        'bmWN = bmN * objectNormal;',
+        'vec3 bmSc = vec3(length(bmM[0].xyz), length(bmM[1].xyz), length(bmM[2].xyz));',
+        'vec3 bmP = position * bmSc; vec3 bmA = abs(normal); vec2 bmS2;',
+        'if (bmA.y > 0.6) { bmLUV = bmP.xz; bmS2 = bmSc.xz; } else if (bmA.x > bmA.z) { bmLUV = bmP.zy; bmS2 = bmSc.zy; } else { bmLUV = bmP.xy; bmS2 = bmSc.xy; }',
+        o.grainU ? 'if (bmS2.y > bmS2.x) bmLUV = bmLUV.yx; }' : 'if (bmS2.x > bmS2.y) bmLUV = bmLUV.yx; }',
       ].join('\n'));
+    }
     if (sway) {
       // branches, grass and willow strands bend with the wind; more the higher they are
-      shader.uniforms.bmTime = BM.wind; shader.uniforms.bmAmp = BM.windAmp;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float bmTime;\nuniform float bmAmp;')
+      U.bmTime = BM.wind; U.bmAmp = BM.windAmp;
+      vs = vs.replace('#include <common>', '#include <common>\nuniform float bmTime;\nuniform float bmAmp;')
         .replace('#include <project_vertex>', [
           'vec4 bmS = vec4(transformed, 1.0);',
           '#ifdef USE_INSTANCING',
@@ -256,48 +366,101 @@ function worldMapped(mat, scale, sway, weather) {
           'gl_Position = projectionMatrix * mvPosition;',
         ].join('\n'));
     }
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 bmWP;\nvarying vec3 bmWN;\nuniform float bmTexScale;')
-      .replace('#include <map_fragment>', [
-        '#ifdef USE_MAP',
-        'vec3 bmA = abs(normalize(bmWN));',
-        'vec2 bmUV = bmA.y > 0.6 ? bmWP.xz : (bmA.x > bmA.z ? bmWP.zy : bmWP.xy);',
-        'vec4 texelColor = texture2D(map, bmUV * bmTexScale);',
-        'texelColor = mapTexelToLinear(texelColor);',
-        'diffuseColor *= texelColor;',
-        weather ? [
-          // damp rising at the base, moss green; soot and rain streaks running down
-          'float bmDamp = 1.0 - smoothstep(0.0, 2.4, bmWP.y);',
-          'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.6, 0.42), bmDamp * 0.75);',
-          'float bmStreak = texture2D(map, vec2((bmWP.x + bmWP.z) * 0.173, 0.41)).g;',
-          'float bmStreak2 = texture2D(map, vec2((bmWP.x - bmWP.z) * 0.61, 0.77)).r;',
-          'diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.2, 0.7, bmStreak) * (0.8 + 0.2 * bmStreak2);',
-        ].join('\n') : '',
-        '#endif',
-      ].join('\n'))
-      .replace('#include <normal_fragment_maps>', [
-        '#ifdef USE_NORMALMAP',
-        'vec3 bmMapN = texture2D(normalMap, bmUV * bmTexScale).xyz * 2.0 - 1.0;',
-        'bmMapN.xy *= normalScale;',
-        'normal = bmPerturb(-vViewPosition, normal, bmMapN, bmUV * bmTexScale);',
-        '#endif',
-      ].join('\n'))
-      .replace('void main() {', [
-        '#ifdef USE_NORMALMAP',
-        'vec3 bmPerturb(vec3 eye_pos, vec3 surf_norm, vec3 mapN, vec2 uv) {',
-        '  vec3 q0 = dFdx(eye_pos); vec3 q1 = dFdy(eye_pos); vec2 st0 = dFdx(uv); vec2 st1 = dFdy(uv);',
-        '  vec3 N = surf_norm; vec3 q1perp = cross(q1, N); vec3 q0perp = cross(N, q0);',
-        '  vec3 T = q1perp * st0.x + q0perp * st1.x; vec3 B = q1perp * st0.y + q0perp * st1.y;',
-        '  float det = max(dot(T, T), dot(B, B)); float sc = (det == 0.0) ? 0.0 : inversesqrt(det);',
-        '  return normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + N * mapN.z);',
-        '}',
-        '#endif',
-        'void main() {',
-      ].join('\n'));
+    shader.vertexShader = vs;
+
+    let fs = shader.fragmentShader;
+    const pars = ['uniform float bmTexScale;', 'uniform sampler2D bmNoise;', 'uniform vec2 bmMacro;'];
+    if (hasN) pars.push('uniform sampler2D bmNormal;', 'uniform float bmNormalScale;');
+    if (hasA) pars.push('uniform sampler2D bmArm;', 'uniform vec2 bmAO;');
+    if (keep) pars.push('uniform vec4 bmKeep;');
+    if (det) pars.push('uniform sampler2D bmDetail;', 'uniform vec3 bmDet;');
+    if (hasN2) pars.push('uniform sampler2D bmNormal2;', 'uniform float bmNormal2K;');
+    if (local && uv) pars.push('varying vec2 bmLUV;');
+    pars.push(
+      // sampled with the slope of the surface itself, so the seam between two projections never shows
+      '#if __VERSION__ >= 300 || defined( GL_EXT_shader_texture_lod )',
+      '#define bmTex( s, c ) texture2DGradEXT( s, c, bmDx, bmDy )',
+      '#define bmTexP( s ) texture2DGradEXT( s, bmUVp, bmPdx, bmPdy )',
+      '#else',
+      '#define bmTex( s, c ) texture2D( s, c )',
+      '#define bmTexP( s ) texture2D( s, bmUVp )',
+      '#endif',
+      'vec3 bmPerturb(vec3 eye_pos, vec3 surf_norm, vec3 mapN, vec2 st0, vec2 st1, float face) {',
+      '  vec3 q0 = dFdx(eye_pos); vec3 q1 = dFdy(eye_pos);',
+      '  vec3 N = surf_norm; vec3 q1perp = cross(q1, N); vec3 q0perp = cross(N, q0);',
+      '  vec3 T = q1perp * st0.x + q0perp * st1.x; vec3 B = q1perp * st0.y + q0perp * st1.y;',
+      '  float det = max(dot(T, T), dot(B, B)); float sc = (det == 0.0) ? 0.0 : face * inversesqrt(det);',
+      '  return normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + N * mapN.z);',
+      '}');
+    fs = fs.replace('#include <common>', '#include <common>\n' + pars.join('\n'));
+    const head = !uv ? [] : (local ? [
+      'vec2 bmUV0 = bmLUV; vec2 bmDx = dFdx(bmLUV) * bmTexScale; vec2 bmDy = dFdy(bmLUV) * bmTexScale;',
+    ] : [
+      'vec3 bmA = abs(normalize(bmWN)); vec3 bmPx = dFdx(bmWP); vec3 bmPy = dFdy(bmWP);',
+      'vec2 bmUV0; vec2 bmDx; vec2 bmDy;',
+      'if (bmA.y > 0.6) { bmUV0 = bmWP.xz; bmDx = bmPx.xz; bmDy = bmPy.xz; }',
+      'else if (bmA.x > bmA.z) { bmUV0 = bmWP.zy; bmDx = bmPx.zy; bmDy = bmPy.zy; }',
+      'else { bmUV0 = bmWP.xy; bmDx = bmPx.xy; bmDy = bmPy.xy; }',
+      'bmDx *= bmTexScale; bmDy *= bmTexScale;',
+    ]);
+    if (uv) head.push(
+      'vec2 bmUV = bmUV0 * bmTexScale;',
+      'vec4 bmNz = texture2D(bmNoise, bmUV0 * 0.047);',
+      // where the photographed maps are read: at the drawn texture's own scale, or (lent to a drawn pattern) at the photograph's real size
+      det ? 'vec2 bmUVp = bmUV0 * bmDet.x; vec2 bmPdx = bmDx * (bmDet.x / bmTexScale); vec2 bmPdy = bmDy * (bmDet.x / bmTexScale);' : 'vec2 bmUVp = bmUV; vec2 bmPdx = bmDx; vec2 bmPdy = bmDy;');
+    if (hasMap) head.push(
+      'vec4 texelColor = bmTex(map, bmUV);',
+      'texelColor = mapTexelToLinear(texelColor);',
+      keep ? 'texelColor.rgb = mix(bmKeep.rgb, texelColor.rgb, bmKeep.w);' : '',   // (a stained photograph, calmed toward its own average)
+      'diffuseColor *= texelColor;');
+    // a drawn pattern (a papered wall, a bordered carpet, a panelled dado) takes the grain of the real thing over it
+    if (det) head.push(
+      'float bmDl = dot(sRGBToLinear(bmTexP(bmDetail)).rgb, vec3(0.2126, 0.7152, 0.0722)) * bmDet.y;',
+      'diffuseColor.rgb *= mix(1.0, clamp(bmDl, 0.25, 2.2), bmDet.z);');
+    if (uv) head.push('diffuseColor.rgb *= 1.0 + (bmNz.r - 0.5) * bmMacro.x + (bmNz.g - 0.5) * bmMacro.y;');
+    if (uv && weather && !local) head.push(
+      // damp rising at the base, moss green; soot and rain streaks running down
+      'float bmDamp = (1.0 - smoothstep(0.0, 2.4, bmWP.y)) * (0.55 + 0.9 * bmNz.g);',
+      'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.6, 0.42), min(1.0, bmDamp) * 0.75);',
+      'float bmStreak = texture2D(bmNoise, vec2((bmWP.x + bmWP.z) * 0.09, bmWP.y * 0.011 + 0.3)).b;',
+      'float bmStreak2 = texture2D(bmNoise, vec2((bmWP.x - bmWP.z) * 0.31, bmWP.y * 0.02)).a;',
+      'diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.3, 0.62, bmStreak) * (0.8 + 0.2 * bmStreak2);');
+    fs = fs.replace('#include <map_fragment>', head.join('\n'));
+    const gloss = [];
+    if (hasA) gloss.push('vec3 bmArmV = bmTexP(bmArm).rgb;', 'roughnessFactor *= bmArmV.g;' + (o.metalMap ? ' metalnessFactor *= bmArmV.b;' : ''));
+    if (uv) gloss.push('roughnessFactor = clamp(roughnessFactor * (1.0 + (bmNz.g - 0.5) * bmMacro.y * 1.6), 0.04, 1.0);');
+    if (gloss.length) fs = fs.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + gloss.join('\n'));
+    if (hasN) fs = fs.replace('#include <normal_fragment_maps>', [
+      '{ vec3 bmMapN = bmTexP(bmNormal).xyz * 2.0 - 1.0; bmMapN.xy *= bmNormalScale;',
+      hasN2 ? '  bmMapN.xy += (bmTex(bmNormal2, bmUV).xy * 2.0 - 1.0) * bmNormal2K;' : '',
+      '  normal = bmPerturb(-vViewPosition, normal, bmMapN, bmPdx, bmPdy, faceDirection); }',
+      '#include <normal_fragment_maps>',
+    ].join('\n'));
+    // what a shine reflects when nothing else is said: the sky overhead, the dark ground below (the light itself says more, later)
+    fs = fs.replace('#include <lights_fragment_maps>', [
+      '#include <lights_fragment_maps>',
+      '#if defined( RE_IndirectSpecular ) && ! defined( BM_SKYLIGHT ) && ( NUM_HEMI_LIGHTS > 0 )',
+      '{ vec3 bmR = reflect(-geometry.viewDir, geometry.normal);',
+      '  bmR = normalize(mix(bmR, geometry.normal, material.specularRoughness * material.specularRoughness));',
+      '  radiance += mix(hemisphereLights[ 0 ].groundColor, hemisphereLights[ 0 ].skyColor, 0.5 + 0.5 * dot(bmR, hemisphereLights[ 0 ].direction)); }',
+      '#endif',
+    ].join('\n'));
+    // the creases of the photographed surface hold less light
+    if (hasA) fs = fs.replace('#include <lights_fragment_end>', [
+      '#include <lights_fragment_end>',
+      '{ float bmOcc = mix(1.0, min(1.0, bmArmV.r * bmAO.y), bmAO.x);',
+      '  reflectedLight.indirectDiffuse *= bmOcc; reflectedLight.indirectSpecular *= bmOcc;',
+      '  reflectedLight.directDiffuse *= mix(1.0, bmOcc, 0.5); reflectedLight.directSpecular *= mix(1.0, bmOcc, 0.7); }',
+    ].join('\n'));
+    shader.fragmentShader = fs;
   };
-  mat.customProgramCacheKey = () => 'bm-wm' + (sway ? '-sway-' + sway.base + '-' + sway.amount : '') + (weather ? '-weather' : '') + (mat.normalMap ? '-n' : '');
+  mat.customProgramCacheKey = () => 'bm3|' + [mat.map ? 1 : 0, o.normal ? 1 : 0, o.arm ? 1 : 0, o.metalMap ? 1 : 0, local ? 1 : 0, o.grainU ? 1 : 0, o.detail ? 1 : 0, o.normal2 ? 1 : 0, o.keep !== undefined && o.keep < 1 ? 1 : 0, BM.photoLite ? 1 : 0,
+    sway ? sway.base + '/' + sway.amount : 0, weather ? 1 : 0].join('|');
+  // a copy keeps the way it is drawn (three's own clone would drop it)
+  mat.clone = function () { const c = Object.getPrototypeOf(this).clone.call(this); surface(c, Object.assign({}, o)); c.name = this.name; return c; };
   return mat;
 }
+BM.surface = surface;
 
 /* ---------------- materials ---------------- */
 const MATS = {};
@@ -311,6 +474,7 @@ const MAT_DEFS = {
   floor: [0xb8a890, 'floorboards', 0.5, 20, { bump: 1.5 }],
   carpet: [0xb09090, 'carpet', 0.4, 2],
   stone: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5, weather: true }],
+  flag: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5 }],   // stone flags underfoot: the cellar, the porch
   limestone: [0xffffff, 'limestone', 0.25, 3],
   gravel: [0xffffff, 'gravel', 0.3, 2],
   grass: [0xffffff, 'grass', 0.2, 2],
@@ -410,17 +574,112 @@ const MAT_DEFS = {
   glass: [0x9fb6c2, null, 0, 120, { transparent: true, opacity: 0.16, depthWrite: false }],
   scorch: [0x050403, null, 0, 0, { transparent: true, opacity: 0.85, depthWrite: false }],
 };
+/* What each material is made of. The table above says what it was designed to look like (its
+   colour, the drawn texture it used, how shiny); here is the real thing that now stands in:
+     p  the photographed surface            d  a photographed surface lent for relief and gloss only (drawn colour kept)
+     s  metres one tile of it covers        r  roughness (times the photograph's own, where there is one)
+     m  how metallic (0..1)                 n  strength of the relief
+     k  brighter or darker than designed    c  how much of the designed hue to keep (0..1)
+     local  laid in the piece's own space   flat  colour only (blades and twigs)   macro  blotchiness over distance */
+const KIND = {   // by the drawn texture a material used
+  plaster: { p: 'plaster', macro: 0.16 }, distemper: { p: 'distemper', f: 0.4, macro: 0.08 }, hPlaster: { p: 'smooth', macro: 0.1 },
+  panel: { d: 'mahogany', r: 0.6, da: 0.9, s: 0.8, macro: 0.1 }, oakpanel: { d: 'oak', r: 0.75, da: 0.9, macro: 0.1 },
+  floorboards: { p: 'floorboards', r: 0.66, macro: 0.14 }, parquet: { p: 'parquet', r: 3.2, macro: 0.1 },
+  carpet: { d: 'carpet', r: 1.2, da: 0.85, n: 1, macro: 0.1 }, rugPile: { p: 'carpet', r: 1.2, macro: 0.08 },
+  stone: { p: 'stone', c: 0.9, r: 1.6 }, ashlar: { p: 'ashlar', c: 0.9 }, limestone: { p: 'limestone', c: 0.9 }, brick: { p: 'brick' },
+  gravel: { p: 'gravel', r: 1.7, macro: 0.14 }, grass: { p: 'grass', r: 1.25, c: 1, macro: 0.3 }, turf: { p: 'grass', r: 1.25, c: 1, macro: 0.15 },
+  asphalt: { p: 'asphalt', r: 1.1 }, concrete: { p: 'concrete', f: 0.6 }, setts: { p: 'setts', r: 1.3 }, hSetts: { p: 'setts', r: 1.3 },
+  bark: { p: 'bark' }, hedge: { p: 'foliage', macro: 0.4 },
+  metal: { p: 'metal', m: 0.85, r: 1.35, macro: 0.2 },
+  tile: { p: 'tile', s: 1.5, r: 0.8, macro: 0.1 }, roof: { p: 'roof' }, slate: { p: 'slate', r: 1.2 }, oldwood: { p: 'oldwood', r: 1.25 },
+  linenWeave: { p: 'linen', r: 1.4, macro: 0.1 }, boucle: { p: 'linen', r: 1.4, macro: 0.1 }, leatherGrain: { p: 'leather', r: 0.8, macro: 0.1 },
+  walnutGrain: { p: 'walnut', r: 0.62, macro: 0.1 },
+  // papers and tiles with a pattern: the pattern stays as drawn, on a real wall's surface
+  wallpaper: { d: 'plaster', r: 0.9, da: 0.5 }, flock: { d: 'plaster', r: 1, da: 0.5 }, damask: { d: 'plaster', r: 0.85, da: 0.5 }, trellis: { d: 'plaster', r: 0.9, da: 0.5 }, daisy: { d: 'plaster', r: 0.9, da: 0.5 },
+  willow: { d: 'plaster', r: 0.9, da: 0.5 }, floral: { d: 'plaster', r: 0.9, da: 0.5 }, frieze: { d: 'plaster', r: 0.9, da: 0.5 }, lincrusta: { d: 'plaster', r: 0.6, da: 0.4 }, anaglypta: { d: 'plaster', r: 0.8, da: 0.4 },
+  minton: { d: 'smooth', r: 0.4, da: 0.4, n: 0.4 }, whitetile: { d: 'smooth', r: 0.25, da: 0.3, n: 0.3 }, geoTile: { d: 'smooth', r: 0.4, da: 0.4, n: 0.4 },
+  // the modern house: drawn boards, battens and slabs, with real grain and stone over them
+  oakPlank: { d: 'oak', r: 0.8, da: 0.8 }, battens: { d: 'oak', r: 0.9, da: 0.8 }, fluted: { d: 'oak', r: 0.9, da: 0.7 }, stoneStack: { d: 'limestone', da: 0.7 },
+  marbleVein: { d: 'smooth', r: 0.22, da: 0.3, n: 0.3 }, concretePol: { d: 'concrete', r: 0.5, da: 0.6 }, travertine: { d: 'slab', r: 0.9, da: 0.5, n: 0.5 }, soapstone: { d: 'smooth', r: 0.4, da: 0.4, n: 0.4 },
+  hSlab: { d: 'concrete', da: 0.5, n: 0.6 },
+};
+const PBR = {   // and by name, where a material wants something of its own
+  floor: { r: 0.6 }, flag: { p: 'flag', r: 1.15, c: 0.9 }, tarPatch: { r: 0.8 }, gravelOld: { r: 1.8 }, soil: { r: 2 }, moss: { p: 'foliage' },
+  metal: { m: 0.85 }, metalDark: { m: 0.85 }, armour: { m: 1, r: 1.1 }, garageGreen: { m: 0, r: 1.5, c: 1 }, rust: { p: 'rust', m: 0, r: 1.7 },
+  longGrass: { flat: true, macro: 0.5 }, dryGrass: { flat: true, macro: 0.5 }, deadGrass: { flat: true, macro: 0.5 }, deadTwig: { flat: true }, thorn: { flat: true },
+  pine: { r: 1 }, pineDark: { r: 1 }, birch: { c: 1 },
+  dustSheet: { p: 'linen', s: 0.5, r: 1.4 }, drape: { p: 'velvet', s: 0.5, r: 1.25 }, linen: { p: 'linen', s: 0.4, r: 1.4 },
+  marble: { p: 'smooth', r: 0.32, s: 2.4 }, statue: { r: 0.9 }, statueWorn: {},
+  shutter: { local: true }, boards: { local: true }, doorGreen: { local: true, c: 1, r: 0.8 }, pole: {},
+  // what was plain colour: now timber, cloth and hide
+  wood: { p: 'walnut', local: true, r: 0.62, macro: 0.1 }, darkWood: { p: 'mahogany', local: true, r: 0.55, s: 0.9, macro: 0.1 }, frame: { p: 'mahogany', local: true, r: 0.5, s: 0.9, macro: 0.1 },
+  fabricRed: { p: 'velvet', local: true, s: 0.4, r: 1.25, macro: 0.1 }, fabricGreen: { p: 'velvet', local: true, s: 0.4, r: 1.25, macro: 0.1 }, fabricCream: { p: 'linen', local: true, s: 0.35, r: 1.4, macro: 0.1 },
+  leather: { p: 'leather', local: true, r: 0.75, s: 0.6, macro: 0.1 }, dollDress: { p: 'linen', local: true, s: 0.15, r: 1.4 }, canvas: { p: 'linen', local: true, s: 0.3, r: 1.4 },
+  // metals
+  brass: { m: 1, r: 0.36 }, gilt: { m: 1, r: 0.34 }, iron: { m: 0.7, r: 0.52 }, castIron: { m: 0.75, r: 0.6 }, wire: { m: 0.6, r: 0.5 },
+  alloy: { m: 1, r: 0.3 }, chrome: { m: 1, r: 0.08 }, carPaint: { m: 0.45, r: 0.24 }, suvPaint: { m: 0.5, r: 0.2 }, carTrim: { r: 0.4 },
+  hBronze: { m: 1, r: 0.42 }, hBrass: { m: 1, r: 0.3 }, hBlackSteel: { m: 0.85, r: 0.42 }, hChrome: { m: 1, r: 0.08 }, hMirror: { m: 1, r: 0.05 }, hFoil: { m: 1, r: 0.3 },
+  hKettle: { m: 0.8, r: 0.35 }, hRackPerf: { m: 0.7, r: 0.5 },
+  // glazes, glass and lacquer
+  porcelain: { r: 0.14 }, insulator: { r: 0.18 }, piano: { r: 0.08 }, hPianoBlack: { r: 0.07 }, white: { r: 0.42 }, wax: { r: 0.45 }, doll: { r: 0.3 },
+  glass: { r: 0.05 }, darkGlass: { r: 0.06 }, podGlass: { r: 0.06 }, algaeGlass: { r: 0.12 }, hBronzeGlass: { r: 0.05 }, hBlackGlass: { r: 0.05 },
+  hBottleGreen: { r: 0.08 }, hBottleRed: { r: 0.08 }, hBottleAmber: { r: 0.08 }, hBottleClear: { r: 0.06 }, hCeramic: { r: 0.2 }, hCeramicDark: { r: 0.2 },
+  water: { r: 0.1 }, scum: { r: 0.3 },
+};
+BM.PBR = PBR; BM.PBR_KIND = KIND;
+/* the average colour of each drawn texture, as it was lit (measured once): a photograph is tinted to land on the same */
+const OLD_MEAN = {
+  plaster: [0.807, 0.764, 0.687], panel: [0.286, 0.18, 0.111], floorboards: [0.466, 0.318, 0.19], carpet: [0.372, 0.126, 0.125], stone: [0.531, 0.504, 0.452],
+  limestone: [0.72, 0.693, 0.612], gravel: [0.536, 0.506, 0.452], grass: [0.211, 0.263, 0.161], hedge: [0.155, 0.271, 0.124], bark: [0.2, 0.161, 0.127],
+  brick: [0.496, 0.272, 0.214], metal: [0.358, 0.373, 0.379], asphalt: [0.229, 0.229, 0.225], concrete: [0.332, 0.343, 0.351], tile: [0.506, 0.494, 0.459],
+  roof: [0.193, 0.195, 0.217], ashlar: [0.415, 0.408, 0.377], slate: [0.191, 0.202, 0.224], oldwood: [0.157, 0.12, 0.09], parquet: [0.477, 0.354, 0.204],
+  distemper: [0.834, 0.806, 0.729], setts: [0.367, 0.361, 0.329], oakpanel: [0.337, 0.221, 0.133], walnutGrain: [0.331, 0.211, 0.13], leatherGrain: [0.987, 0.987, 0.987],
+  hSetts: [0.383, 0.383, 0.367], hPlaster: [0.776, 0.752, 0.714], turf: [0.242, 0.469, 0.22], linenWeave: [0.947, 0.947, 0.947], boucle: [0.88, 0.86, 0.819], rugPile: [0.993, 0.993, 0.993],
+};
+const LUMA = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+/* the tint that lands a photograph (average `have`) on the designed colour `want`: all of the brightness, `keep` of the hue */
+function tintTo(col, want, have, keep, k) {
+  const lw = Math.max(LUMA(want), 1e-3), lh = Math.max(LUMA(have), 1e-3), L = Math.min(2.6, lw / lh) * k, out = [0, 0, 0];   // (a dark photograph is only lifted so far: more and its grain turns harsh)
+  for (let i = 0; i < 3; i++) out[i] = Math.min(6, L * (1 + ((want[i] / lw) / Math.max(have[i] / lh, 0.08) - 1) * keep));
+  return col.setRGB(out[0], out[1], out[2]);
+}
+/* how rough a surface the old shine number meant */
+function roughOf(shine) {
+  let r = Math.pow(2 / ((shine || 0) + 2), 0.25);
+  if (shine > 60) r *= 1 - Math.min(1, (shine - 60) / 120) * 0.75;
+  return Math.max(0.06, Math.min(1, r));
+}
 function M(name) {
   if (MATS[name]) return MATS[name];
   if (name === 'cobweb') { const m = new THREE.MeshBasicMaterial({ map: tex('cobweb'), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xb8b8b0 }); m.name = name; return MATS[name] = m; }
   const d = MAT_DEFS[name] || (BM.MAT_EXTRA && BM.MAT_EXTRA[name]) || [0xff00ff, null, 0, 10];
   const extra = Object.assign({}, d[4] || {}), sway = extra.sway, weather = extra.weather, bump = extra.bump;
-  delete extra.sway; delete extra.weather; delete extra.bump;
-  const o = Object.assign({ color: d[0], shininess: d[3], specular: 0x222222 }, extra);
-  if (d[1]) o.map = tex(d[1]);
-  if (d[1] && bump) { o.normalMap = normalTex(d[1], bump); o.normalScale = new THREE.Vector2(1, 1); }
-  const m = new THREE.MeshPhongMaterial(o);
-  if (d[1]) worldMapped(m, d[2], sway, weather);
+  delete extra.sway; delete extra.weather; delete extra.bump; delete extra.specular;
+  const P = Object.assign({}, KIND[d[1]], PBR[name]);
+  const ph = P.p ? photo(P.p) : null, lent = !ph && P.d ? photo(P.d) : null;
+  const col = new THREE.Color(d[0]);
+  const s = { scale: d[2], sway, weather, local: !!P.local, macro: P.macro };
+  let rough = P.r !== undefined ? P.r : roughOf(d[3]), map = null;
+  if (ph) {
+    const om = OLD_MEAN[d[1]] || [1, 1, 1];
+    tintTo(col, [col.r * om[0], col.g * om[1], col.b * om[2]], ph.mean, ph.grey ? 1 : (P.c === undefined ? 0.75 : P.c), P.k || 1);
+    map = ph.map; s.scale = 1 / (P.s || ph.size); s.grainU = ph.grainU; s.keep = P.f; s.mean = ph.mean;
+    if (!P.flat) { s.normal = ph.normalMap; s.normalScale = P.n; s.arm = ph.armMap; s.metalMap = !!P.m; s.aoGain = Math.min(2.2, Math.pow(1 / Math.max(ph.ao, 0.2), 0.7)); }   // (a deeply creased photograph is not a darker wall)
+    rough = P.flat ? 0.9 : (P.r === undefined ? 1 : P.r);
+  } else {
+    if (d[1]) map = tex(d[1]);
+    if (lent && map) {
+      // the drawn pattern keeps its colours and its lines; the photograph gives it grain, relief and gloss at its real size
+      s.detail = { map: lent.map, k: 1 / Math.max(LUMA(lent.mean), 1e-3), amt: P.da === undefined ? 0.7 : P.da, scale: 1 / (P.s || lent.size) };
+      s.normal = lent.normalMap; s.normalScale = P.n === undefined ? 0.8 : P.n; s.arm = lent.armMap; s.ao = 0.7;
+      s.aoGain = Math.min(2.2, Math.pow(1 / Math.max(lent.ao, 0.2), 0.7));
+      if (bump) { s.normal2 = normalTex(d[1], bump); s.normal2Scale = 0.8; }
+      rough = P.r === undefined ? 1 : P.r;
+    } else if (d[1] && bump) s.normal = normalTex(d[1], bump);
+  }
+  const o = Object.assign({ color: col, roughness: rough, metalness: P.m || 0 }, extra);
+  if (map) o.map = map;
+  const m = surface(new THREE.MeshStandardMaterial(o), s);
   m.name = name;
   return MATS[name] = m;
 }

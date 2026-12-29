@@ -7,6 +7,18 @@ three_path = os.path.join(S, '..', 'vendor', 'three-r128.min.js')
 if not os.path.exists(three_path): three_path = os.path.join(S, '..', 'package', 'build', 'three.min.js')
 three = open(three_path).read().replace('</script', '<\\/script')
 parts = []
+# the photographed surfaces (assets/tex): packed in as data, so the game stays one file that runs offline
+import base64, json
+A = os.path.join(S, '..', 'assets', 'tex')
+if os.path.exists(os.path.join(A, 'manifest.json')):
+    tex = {}
+    for kind, info in sorted(json.load(open(os.path.join(A, 'manifest.json'))).items()):
+        e = {k: info[k] for k in ('size', 'res', 'grey', 'mean', 'meanS', 'grain', 'ao', 'rough', 'metal')}
+        for key, suffix, mime in (('a', '_a.webp', 'image/webp'), ('n', '_n.jpg', 'image/jpeg'), ('r', '_r.jpg', 'image/jpeg')):
+            fp = os.path.join(A, kind + suffix)
+            if os.path.exists(fp): e[key] = 'data:%s;base64,%s' % (mime, base64.b64encode(open(fp, 'rb').read()).decode())
+        tex[kind] = e
+    parts.append('<script id="bm-assets">\nwindow.BM_ASSETS = %s;\n</script>' % json.dumps({'tex': tex}, separators=(',', ':')))
 for f in sorted(glob.glob(os.path.join(S, '*.js'))):
     name = os.path.basename(f)[:-3]
     parts.append('<script id="bm-%s">\n%s</script>' % (name, open(f).read()))

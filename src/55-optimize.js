@@ -17,8 +17,10 @@ function matKey(m) {
   if (m.isShaderMaterial || m.userData.unique) return null;
   const c = m.color ? m.color.getHexString() : '';
   const e = m.emissive ? m.emissive.getHexString() : '';
+  const s = BM.surfaceOf && BM.surfaceOf(m);   // how it is drawn: the photographed relief and gloss, whose space it is laid in
   return [m.type, c, e, m.map ? m.map.uuid : '', m.transparent, m.opacity, m.side, m.blending, m.depthWrite, m.depthTest,
-    m.shininess, m.userData.texScale || 0, m.vertexColors, m.wireframe].join('|');
+    m.shininess, m.roughness, m.metalness, m.userData.texScale || 0, m.vertexColors, m.wireframe,
+    s ? [s.normal ? s.normal.uuid : '', s.arm ? s.arm.uuid : '', s.local ? 1 : 0, s.weather ? 1 : 0, s.sway ? s.sway.base + '/' + s.sway.amount : 0].join(',') : ''].join('|');
 }
 
 /* Replace geometries and materials that are equal in all but identity. */
@@ -127,6 +129,7 @@ BM.updateDynamicInstances = function (game, force) {
   }
 };
 
+const GROUND = { asphalt: 1, tarPatch: 1, gravel: 1, gravelOld: 1, grass: 1, turf: 1, soil: 1, setts: 1, flag: 1, tile: 1, concrete: 1 };
 BM.optimize = function (game) {
   const stats = { before: 0, after: 0 };
   game.scene.traverse(o => { if (o.isMesh) stats.before++; });
@@ -142,6 +145,8 @@ BM.optimize = function (game) {
     if (!o.isMesh) return;
     o.receiveShadow = !o.material.transparent;
     if (o.userData.wall === undefined && !o.material.transparent && !(o.material.isMeshBasicMaterial)) o.castShadow = true;
+    // the ground itself casts nothing: a road, a lawn, a paved floor laid on the slab has nothing beneath it to shade
+    if (o.castShadow && !o.isInstancedMesh && GROUND[o.material.name] && o.scale.y <= 0.4 && o.scale.x * o.scale.z >= 9 && o.geometry === BM.G.box) o.castShadow = false;
   });
   game.scene.traverse(o => { if (o.isMesh) stats.after++; });
   // small static details: drawn only within a distance that grows with their size

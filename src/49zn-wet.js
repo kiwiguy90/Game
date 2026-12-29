@@ -23,16 +23,10 @@ const U = BM.WET_UNIFORMS = {
   wtMap: S.snMap, wtMat: S.snMat, wtReady: S.snReady,
 };
 
-const VERT_PARS = 'varying vec3 wtWP;\nvarying vec3 wtWN;\n';
-const VERT = [
-  'vec4 wtW = vec4(transformed, 1.0); vec3 wtN = objectNormal;',
-  '#ifdef USE_INSTANCING',
-  'wtW = instanceMatrix * wtW; wtN = mat3(instanceMatrix) * wtN;',
-  '#endif',
-  'wtW = modelMatrix * wtW; wtWP = wtW.xyz; wtWN = mat3(modelMatrix) * wtN;',
-].join('\n');
 const FRAG_PARS = [
-  'varying vec3 wtWP; varying vec3 wtWN; uniform float wtAmt; uniform float wtRain; uniform float wtTime; uniform vec3 wtSky;',
+  '#define wtWP bmWP',
+  '#define wtWN bmWN',
+  'uniform float wtAmt; uniform float wtRain; uniform float wtTime; uniform vec3 wtSky;',
   'uniform sampler2D wtMap; uniform mat4 wtMat; uniform float wtReady;',
   'float wtHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float wtNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wtHash(i), wtHash(i + vec2(1.0, 0.0)), f.x), mix(wtHash(i + vec2(0.0, 1.0)), wtHash(i + vec2(1.0, 1.0)), f.x), f.y); }',
@@ -80,7 +74,7 @@ const FRAG_COLOR = [
 ].join('\n');
 // in the normal: puddles are flat, and ring with rain
 const FRAG_NORMAL = [
-  '#if defined( PHONG )',
+  '#if defined( PHONG ) || defined( STANDARD )',
   'if (wtP > 0.01) {',
   '#ifndef FLAT_SHADED',
   '  normal = normalize(mix(normal, normalize(vNormal) * faceDirection, wtP * 0.85));',
@@ -96,11 +90,16 @@ const FRAG_LIGHT = [
   'material.specularShininess = mix(material.specularShininess, 60.0, wtK);',
   'material.specularColor = mix(material.specularColor, vec3(0.85), wtP);',
   'material.specularShininess = mix(material.specularShininess, 500.0, wtP);',
+  '#elif defined( STANDARD )',
+  // a film of water fills the grain of a surface: smoother, and a puddle is a mirror
+  'material.specularRoughness = mix(material.specularRoughness, min(material.specularRoughness, 0.3), wtK * 0.85);',
+  'material.specularRoughness = mix(material.specularRoughness, 0.045, wtP);',
+  'material.specularColor = mix(material.specularColor, max(material.specularColor, vec3(0.04)), max(wtK, wtP));',
   '#endif',
 ].join('\n');
 // and the sky, mirrored at a glancing angle
 const FRAG_OUT = [
-  '#if defined( PHONG )',
+  '#if defined( PHONG ) || defined( STANDARD )',
   '{ float wtR = max(wtP, wtK * 0.2);',
   '  if (wtR > 0.01) { float wtF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 5.0); gl_FragColor.rgb += wtSky * wtR * (0.04 + 0.96 * wtF) * 0.9; } }',
   '#endif',
@@ -115,11 +114,12 @@ function patch(mat, water) {
   mat.onBeforeCompile = function (shader, renderer) {
     if (prev) prev.call(this, shader, renderer);
     Object.assign(shader.uniforms, U);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <fog_vertex>', '#include <fog_vertex>\n' + VERT);
+    BM.worldVaryings(shader);
     let f = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG_COLOR);
-    if (mat.isMeshPhongMaterial) {
+    if (mat.isMeshPhongMaterial || mat.isMeshStandardMaterial) {
+      const lit = mat.isMeshPhongMaterial ? '#include <lights_phong_fragment>' : '#include <lights_physical_fragment>';
       f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FRAG_NORMAL)
-        .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + FRAG_LIGHT)
+        .replace(lit, lit + '\n' + FRAG_LIGHT)
         .replace('#include <tonemapping_fragment>', FRAG_OUT + '\n#include <tonemapping_fragment>');
     }
     shader.fragmentShader = f;

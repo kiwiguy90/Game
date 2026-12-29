@@ -211,6 +211,8 @@ class Game {
   init(container) {
     const W = this.opts.width || window.innerWidth || 1280, H = this.opts.height || window.innerHeight || 720;
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', canvas: this.opts.canvas });
+    // an old graphics chip with few texture slots keeps the photographed colour and drops the relief maps
+    { const cap = this.renderer.capabilities; BM.photoLite = !cap.isWebGL2 || cap.maxTextures < 16; }
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(W, H);
     this.renderer.shadowMap.enabled = true;
@@ -1354,5 +1356,12 @@ BM.boot = function (opts) {
   return game;
 };
 // let the loading screen paint before the house is built
-if (!window.__BM_NO_AUTOSTART__) window.addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => { BM.boot({}); const l = document.getElementById('loading'); if (l) { l.style.transition = 'opacity .8s'; l.style.opacity = '0'; setTimeout(() => { l.style.display = 'none'; }, 850); } }, 20)));
+if (!window.__BM_NO_AUTOSTART__) window.addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => {
+  BM.boot({});
+  const l = document.getElementById('loading'), t0 = performance.now();
+  const lift = () => { if (l) { l.style.transition = 'opacity .8s'; l.style.opacity = '0'; setTimeout(() => { l.style.display = 'none'; }, 850); } };
+  // the photographs of the surfaces unpack in the background: the curtain stays down until they are in (but never for long)
+  const wait = () => { if (!BM.photoPending || performance.now() - t0 > 9000) lift(); else setTimeout(wait, 60); };
+  wait();
+}, 20)));
 })();

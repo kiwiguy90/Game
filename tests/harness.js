@@ -175,7 +175,8 @@ function load(opts) {
     location: { href: 'file:///blackthorn-manor.html', protocol: 'file:' },
     fetch: (...a) => { networkCalls.push(['fetch', a[0]]); return Promise.reject(new Error('network disabled')); },
     XMLHttpRequest: function () { networkCalls.push(['xhr']); this.open = () => {}; this.send = () => {}; },
-    Image: function () { networkCalls.push(['image']); },
+    // a picture packed into the page as data is not the network; anything else is
+    Image: function () { Object.defineProperty(this, 'src', { set(v) { if (!/^data:/.test(String(v))) networkCalls.push(['image', String(v).slice(0, 80)]); } }); },
     console: opts.quiet ? { log() {}, warn() {}, error() {}, info() {} } : console,
     performance: { now: () => now },
     setTimeout, clearTimeout, setInterval, clearInterval,

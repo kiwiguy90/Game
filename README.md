@@ -84,6 +84,23 @@ a note or a keyhole and what lies behind it goes soft. Turn them all off with
 *Screen effects* in the pause menu, or just the blur with *Motion blur*. Low
 graphics draws the plain picture.
 
+### Real materials
+Every surface is now photographed from the real thing rather than drawn. Stone,
+brick, slate, gravel, grass, bark, floorboards, parquet, plaster, tile, leather,
+linen and velvet each use a scanned photograph with three layers: colour, relief
+(the bumps and joints catch the light as you move a lamp across them) and gloss
+(polished wood and glazed tile shine, plaster and stone stay matt). Metals behave
+as metal: brass, iron and chrome take their colour from what they reflect. Papered
+walls, panelling and patterned carpets keep the pattern drawn for the house, with
+the grain of real plaster, mahogany or wool worked into it. Long walls and lawns
+are broken up with slow changes of tone so the photograph never visibly repeats,
+and outdoor stone weathers darker towards the ground. On an old graphics chip the
+game keeps the photographed colour and leaves out the relief and gloss layers.
+
+The photographs are from [Poly Haven](https://polyhaven.com) and are in the public
+domain (CC0); the list is under *Credits* below. They are packed inside the game
+file, so it still runs offline from one file, now about 13 MB.
+
 ### Rain, water and your own body
 In rain everything the sky can reach gets wet: stone, brick, gravel and slate go
 dark and shine, lamplight smears across the drive, puddles gather on flat open
@@ -262,6 +279,10 @@ assembled into the single `blackthorn-manor.html` with Three.js r128 from
 
     python3 src/assemble.py blackthorn-manor.html
 
+The photographed materials in `assets/tex/` (colour `_a.webp`, relief `_n.jpg`,
+and `_r.jpg` holding shading, gloss and metal; `manifest.json` lists them) are
+packed into the same file as data.
+
 ## Tests
 
 ```
@@ -329,3 +350,43 @@ The HTML holds one `<script>` per system, in load order:
   their own drawn after the world.
 - `bm-60-audio` — the Web Audio synth.
 - `bm-70-game` — the player, input, interaction, story, UI and frame loop.
+
+## Credits
+
+Photographed materials: [Poly Haven](https://polyhaven.com), CC0 (public domain). With thanks to the people who made them:
+
+- Asphalt 02 (`asphalt_02`), by Rob Tuytel
+- Bark Brown 02 (`bark_brown_02`), by Rob Tuytel
+- Blue Metal Plate (`blue_metal_plate`), by Rob Tuytel
+- Castle Wall Slates (`castle_wall_slates`), by Rob Tuytel
+- Cobblestone Floor 08 (`cobblestone_floor_08`), by Rob Tuytel
+- Dirty Carpet (`dirty_carpet`), by Rohit Seervi
+- Dirty Concrete (`dirty_concrete`), by Rob Tuytel
+- Fabric Leather 01 (`fabric_leather_01`), by Rob Tuytel
+- Floor Tiles 06 (`floor_tiles_06`), by Rob Tuytel
+- Gravel Floor 02 (`gravel_floor_02`), by Dimitrios Savva, Jenelle van Heerden
+- Grey Roof Tiles 02 (`grey_roof_tiles_02`), by Rob Tuytel
+- Herringbone Parquet (`herringbone_parquet`), by Jenelle van Heerden, Sergej Majboroda
+- Large Floor Tiles 02 (`large_floor_tiles_02`), by Rob Tuytel
+- Leafy Grass (`leafy_grass`), by Charlotte Baglioni
+- Marble 01 (`marble_01`), by Rob Tuytel
+- Medieval Blocks 03 (`medieval_blocks_03`), by Rob Tuytel
+- Medieval Red Brick (`medieval_red_brick`), by Rob Tuytel
+- Oak Veneer 01 (`oak_veneer_01`), by Jenelle van Heerden
+- Old Planks 02 (`old_planks_02`), by Rob Tuytel
+- Old Wood Floor (`old_wood_floor`), by Guillaume Monsergent
+- Painted Plaster Wall (`painted_plaster_wall`), by Amal Kumar
+- Plastered Wall 04 (`plastered_wall_04`), by Rob Tuytel
+- Rock Surface (`rock_surface`), by Amal Kumar
+- Roof Slates 02 (`roof_slates_02`), by Rob Tuytel
+- Rough Linen (`rough_linen`), by Rico Cilliers, colormass
+- Rusty Metal 02 (`rusty_metal_02`), by Rob Tuytel
+- Sapele Veneer (`sapele_veneer`), by Jenelle van Heerden
+- Sparse Grass (`sparse_grass`), by Amal Kumar
+- Velour Velvet (`velour_velvet`), by Rico Cilliers, colormass
+- Walnut Veneer (`walnut_veneer`), by Jenelle van Heerden
+- White Plaster 02 (`white_plaster_02`), by Rob Tuytel
+- Wood Cabinet Worn Long (`wood_cabinet_worn_long`), by Dimitrios Savva, Rico Cilliers
+- Wood Floor Worn (`wood_floor_worn`), by Dimitrios Savva
+
+Three.js r128 (MIT licence) is included in `vendor/`.

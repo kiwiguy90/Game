@@ -74,21 +74,16 @@ BM.ensureSkyMap = function (game) {
 };
 
 /* ---- every lit surface learns to carry snow ---- */
-const VERT_PARS = 'varying vec3 snWP;\nvarying vec3 snWN;\n';
-const VERT = [
-  'vec4 snW = vec4(transformed, 1.0); vec3 snN = objectNormal;',
-  '#ifdef USE_INSTANCING',
-  'snW = instanceMatrix * snW; snN = mat3(instanceMatrix) * snN;',
-  '#endif',
-  'snW = modelMatrix * snW; snWP = snW.xyz; snWN = mat3(modelMatrix) * snN;',
-].join('\n');
 const FRAG_PARS = [
-  'varying vec3 snWP; varying vec3 snWN; uniform float snAmt; uniform sampler2D snMap; uniform mat4 snMat; uniform float snReady;',
+  '#define snWP bmWP',
+  '#define snWN bmWN',
+  'uniform float snAmt; uniform sampler2D snMap; uniform mat4 snMat; uniform float snReady;',
   'float snHeight(vec4 v) { return ' + (MAP.top - MAP.depth).toFixed(1) + ' + (v.r * 255.0 + v.g) / 255.0 * ' + MAP.depth.toFixed(1) + '; }',
   'float snHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float snNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(snHash(i), snHash(i + vec2(1.0, 0.0)), f.x), mix(snHash(i + vec2(0.0, 1.0)), snHash(i + vec2(1.0, 1.0)), f.x), f.y); }',
 ].join('\n');
 const FRAG = [
+  'float snK = 0.0;',
   'if (snAmt > 0.001) {',
   '  float snUp = smoothstep(0.25, 0.6, normalize(snWN).y);',   // flat ground, and roofs up to a steep pitch
   '  float snOpen = 1.0;',
@@ -96,7 +91,7 @@ const FRAG = [
   '    if (snUV.x > 0.0 && snUV.x < 1.0 && snUV.y > 0.0 && snUV.y < 1.0) { float snTop = snHeight(texture2D(snMap, snUV)); snOpen = smoothstep(snTop - 0.45, snTop - 0.15, snWP.y); } }',
   // it lies in drifts and patches first, then everywhere
   '  float snPatch = snNoise(snWP.xz * 0.35) * 0.6 + snNoise(snWP.xz * 1.7) * 0.4;',
-  '  float snK = snUp * snOpen * smoothstep(snPatch - 0.15, snPatch + 0.15, snAmt * 1.35 - 0.1);',
+  '  snK = snUp * snOpen * smoothstep(snPatch - 0.15, snPatch + 0.15, snAmt * 1.35 - 0.1);',
   '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(' + SNOW_RGB.join(', ') + '), snK * 0.96);',
   '}',
 ].join('\n');
@@ -108,8 +103,12 @@ function patch(mat) {
   mat.onBeforeCompile = function (shader, renderer) {
     if (prev) prev.call(this, shader, renderer);
     Object.assign(shader.uniforms, U);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <fog_vertex>', '#include <fog_vertex>\n' + VERT);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG);
+    BM.worldVaryings(shader);
+    let f = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS).replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG);
+    // under the snow there is no metal, no polish and no grain: only snow
+    if (mat.isMeshStandardMaterial) f = f.replace('#include <normal_fragment_begin>', 'metalnessFactor *= 1.0 - snK; roughnessFactor = mix(roughnessFactor, 0.86, snK);\n#include <normal_fragment_begin>')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, geometryNormal, snK * 0.85));');
+    shader.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => prevKey + '|snow';
   mat.needsUpdate = true;

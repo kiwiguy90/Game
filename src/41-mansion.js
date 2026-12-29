@@ -52,7 +52,7 @@ BM.buildMansion = function (B, game) {
   game.frontDoors = B.hingedDoor({ id: 'front-doors', axis: 'x', at: 0, c: 12.0, w: 2.4, h: 3.1, hinge: 'both', swing: -1, mat: 'darkWood', dur: 3.2, sound: 'groan', label: 'the front doors', wallT: 0.4, maxAngle: 1.7 });
   B.mesh(G.ring, 'brass', -0.3, 1.5, 12.26, 0.18, 0.18, 0.18); B.mesh(G.ring, 'brass', 0.3, 1.5, 12.26, 0.18, 0.18, 0.18); // the knockers
   // porch steps and lanterns
-  B.boxE('stone', -3, 3, 0, 0.06, 12.2, 15.2);
+  B.boxE('flag', -3, 3, 0, 0.06, 12.2, 15.2);
   for (const sx of [-1, 1]) {
     B.solid('stone', sx * 2.2 - 0.3, sx * 2.2 + 0.3, 0, 3.4, 12.2, 12.8, { kind: 'furniture', tag: 'porch column' });
     B.fixture({ id: 'porch' + sx, name: 'Porch lantern', room: 'porch', circuit: 'ground', on: false, kind: 'incandescent', style: 'lantern', pos: [sx * 2.2, 2.6, 12.95], nz: 1, colour: 0xffb366, target: 1.0, range: 7 });
@@ -460,7 +460,7 @@ BM.buildMansion = function (B, game) {
   /* ======================= CELLAR ======================= */
   B.levelName = 'cellar'; B.room = 'cellar';
   const CY = -3.2;
-  B.floor('stone', -18, 18, -12, 2, CY, 0.3);
+  B.floor('flag', -18, 18, -12, 2, CY, 0.3);
   const CEL = { t: 0.4, mat: 'brick', y0: CY, y1: 0 };
   B.wall('x', 2, -18, 18, CEL);
   B.wall('z', -18, -12, 2, CEL); B.wall('z', 18, -12, 2, CEL);

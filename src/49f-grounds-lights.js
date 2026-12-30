@@ -85,7 +85,7 @@ BM.buildGroundsLights = function (B, game) {
   for (const x of [-S, S]) line(x - 0.025, x + 0.025, cz - Ws, cz + Ws);                          // service lines
   line(-S, S, cz - 0.025, cz + 0.025);                                                            // centre service line
   const rnd = BM.mulberry32(1974);
-  for (let i = 0; i < 26; i++) B.box('moss', TC.x0 + 1 + rnd() * 32, 0.042, TC.z0 + 1 + rnd() * 15, 0.5 + rnd() * 2.5, 0.004, 0.2 + rnd() * 1.0, rnd() * 3);
+  for (let i = 0; i < 26; i++) BM.softPatch(B, 'moss', TC.x0 + 1 + rnd() * 32, 0.0425, TC.z0 + 1 + rnd() * 15, (0.5 + rnd() * 2.5) * 1.4, (0.2 + rnd() * 1.0) * 1.6, rnd() * 3);   // moss creeping over the court (soft patches: they had been square mats)
   for (let i = 0; i < 14; i++) B.box('black', TC.x0 + 1 + rnd() * 32, 0.041, TC.z0 + 1 + rnd() * 15, 0.03, 0.004, 1 + rnd() * 3, rnd() * 3); // cracks
   // the net, sagging, its tape grey
   for (const z of [cz - Wd - 0.9, cz + Wd + 0.9]) { B.mesh(G.post, 'paintedWood', 0, 0.54, z, 0.09, 1.07, 0.09); P.addWall(-0.1, 0.1, z - 0.1, z + 0.1, 0, 1.1, { kind: 'furniture', tag: 'net post' }); }

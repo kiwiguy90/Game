@@ -18,6 +18,7 @@
 (function () {
 'use strict';
 const BM = window.BM;
+const G = BM.G;
 
 function towelGeo(w, front, back, r) {
   return BM.statuaryGeo('towel:' + [w, front, back, r].join(':'), () => {
@@ -74,7 +75,21 @@ BM.coat = function (B, mat, x, y, z, ry, o) {
   const len = (o && o.len) || 0.9, k = len / 0.9, c = Math.cos(ry || 0), sn = Math.sin(ry || 0);
   const body = B.mesh(coatGeo(), mat, x, y - len, z, 1, k, 0.32, ry || 0);
   for (const e of [-1, 1]) B.mesh(BM.G.cyl, mat, x + c * e * 0.2 + sn * 0.012, y - 0.47 * k, z - sn * e * 0.2 + c * 0.012, 0.085, 0.58 * k, 0.07, ry || 0);
+  if (!(o && o.plain)) {
+    // a coat and not a robe: its collar turned down round the neck, two lapels, the front edge lapped over and three buttons on it.
+    // (Without them it was a smooth shape with two tubes at its sides, and from the front it read as a paper cut-out.)
+    const P = (lx, ly, lz) => [x + c * lx + sn * lz, y + ly * k, z - sn * lx + c * lz], r = ry || 0;
+    { const p = P(0, -0.05, 0.004); B.mesh(BM.G.cyl, mat, p[0], p[1], p[2], 0.18, 0.055 * k, 0.1, r); }
+    for (const e of [-1, 1]) { const p = P(e * 0.046, -0.24, 0.066), m = B.mesh(BM.G.box, mat, p[0], p[1], p[2], 0.07, 0.2 * k, 0.014, r); m.rotation.set(0, r, -e * 0.24, 'YXZ'); m.updateMatrix(); }
+    { const p = P(0.012, -0.645, 0.0695); B.mesh(BM.G.box, 'black', p[0], p[1], p[2], 0.006, 0.63 * k, 0.006, r); }
+    for (const by of [-0.4, -0.55, -0.7]) { const p = P(0.04, by, 0.073), m = B.mesh(BM.G.cyl, 'black', p[0], p[1], p[2], 0.026, 0.008, 0.026); m.rotation.set(Math.PI / 2, r, 0, 'YXZ'); m.updateMatrix(); }
+  }
   return body;
+};
+
+/* A bowler hat: a brim, a crown and its dome. */
+BM.bowler = function (B, x, y, z) {
+  B.mesh(BM.G.cyl, 'black', x, y + 0.006, z, 0.3, 0.012, 0.27); B.mesh(BM.G.cyl, 'black', x, y + 0.052, z, 0.2, 0.08, 0.18); B.mesh(BM.G.sphere, 'black', x, y + 0.09, z, 0.2, 0.085, 0.18);
 };
 
 /* Wicker: willow rods woven over upright stakes, each rod over one stake and under the next, the rows stepped. */
@@ -94,6 +109,40 @@ BM.TEX_EXTRA.wicker = { size: 128, draw(g, s, r) {
 } };
 BM.MAT_EXTRA = BM.MAT_EXTRA || {};
 BM.MAT_EXTRA.wicker = [0xffffff, 'wicker', 5, 10, { bump: 2 }];
+// overcoat cloth: a dark loden green, woven (the pale green of the cushions had made a mint-green overcoat)
+BM.MAT_EXTRA.coatLoden = [0x070d09, null, 0, 4];   // (colours here are taken as light, not as paint: 0x1b2a20 came out the green of a billiard table)
+if (BM.PBR) Object.assign(BM.PBR, { coatLoden: { p: 'linen', local: true, s: 0.4, r: 1.4, macro: 0.1 } });
+/* A wicker tub chair for a conservatory: a round woven base, the back coming up out of it in one sweep and running down
+   into the arms, a cushion in the seat. (It had been an armchair of plain white blocks.) Its front is toward +z before
+   it is turned. */
+BM.wickerChair = function (B, x, y, z, ry) {
+  const geo = BM.statuaryGeo('wickerTub', () => {
+    const R = 0.33, T = 0.028, N = 26, MAX = 2.25, base = 0.38, pos = [], idx = [];
+    const top = a => 0.44 + 0.46 * (a < 0.3 ? 1 : a < 0.55 ? 1 - (a - 0.3) / 0.25 * 0.5 : a < 0.9 ? 0.5 : 0.5 - (a - 0.9) / 0.1 * 0.3);
+    // four rings of points along the sweep: outer foot, outer top, inner top, inner foot
+    for (let i = 0; i <= N; i++) {
+      const th = -MAX + 2 * MAX * i / N, h = top(Math.abs(th) / MAX), sx = Math.sin(th), cz = -Math.cos(th);
+      pos.push(sx * R, base, cz * R, sx * (R + 0.012), h, cz * (R + 0.012), sx * (R - T), h, cz * (R - T), sx * (R - T), base, cz * (R - T));
+    }
+    for (let i = 0; i < N; i++) { const a = i * 4, b = a + 4;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);             // the outside
+      idx.push(a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);  // the rolled top edge
+      idx.push(a + 2, b + 2, a + 3, a + 3, b + 2, b + 3);  // the inside
+    }
+    for (const e of [0, N * 4]) { const f = e ? [e, e + 3, e + 1, e + 1, e + 3, e + 2] : [e, e + 1, e + 3, e + 1, e + 2, e + 3]; idx.push(...f); }   // the two ends, at the front of the arms
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2));
+    g.setIndex(idx); const flat = g.toNonIndexed(); flat.computeVertexNormals(); return flat;
+  });
+  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = ry || 0; grp.matrixAutoUpdate = false; grp.updateMatrix(); B.root.add(grp);
+  B.mesh(geo, 'wicker', 0, 0, 0, 1, 1, 1, 0, grp);
+  B.mesh(G.cyl, 'wicker', 0, 0.225, 0, 0.66, 0.35, 0.66, 0, grp);                 // the round base, woven down to the floor
+  B.mesh(G.cyl, 'wicker', 0, 0.045, 0, 0.6, 0.03, 0.6, 0, grp);                   // its foot rim
+  B.mesh(G.cyl, 'fabricCream', 0, 0.435, 0.01, 0.56, 0.08, 0.56, 0, grp);         // the seat cushion
+  { const c = B.mesh(G.sphere, 'fabricCream', 0, 0.62, -0.22, 0.4, 0.3, 0.1, 0, grp); c.rotation.x = -0.2; c.updateMatrix(); }   // and one at the back
+  for (const [u, v] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) B.mesh(G.post, 'wood', u, 0.015, v, 0.04, 0.03, 0.04, 0, grp);
+  return grp;
+};
 /* Hay, and the straw of a stable's bedding: dry stalks lying every way over one another, gold where the light catches one and
    dark in between. (They had been a plain fawn colour: a rack of hay was a smooth block, a bale a box.) */
 BM.TEX_EXTRA.hay = { size: 128, draw(g, s, r) {
@@ -109,6 +158,19 @@ BM.TEX_EXTRA.hay = { size: 128, draw(g, s, r) {
   }
 } };
 BM.MAT_EXTRA.hay = [0xd9c88f, 'hay', 2.4, 3, { bump: 2 }];
+/* A baled face: the stalks pressed flat and lying mostly one way, a few strays across them, dark between the layers. */
+BM.TEX_EXTRA.bale = { size: 256, draw(g, s, r) {
+  g.fillStyle = '#4f4424'; g.fillRect(0, 0, s, s);
+  const tones = ['#b8a865', '#a39558', '#cdbf7e', '#8f8449', '#7d7440', '#d9cc90', '#9aa05c', '#aa9a5a'];
+  for (let i = 0; i < 3400; i++) {
+    const x = r() * s, y = r() * s, a = r() < 0.12 ? r() * Math.PI : (r() - 0.5) * 0.5, l = 14 + r() * 70, dx = Math.cos(a) * l, dy = Math.sin(a) * l;
+    g.strokeStyle = i < 800 ? 'rgba(30,24,10,0.5)' : tones[Math.floor(r() * tones.length)]; g.lineWidth = i < 800 ? 2.2 : 0.9 + r() * 1.3;
+    const wx = x + dx > s ? -s : x + dx < 0 ? s : 0, wy = y + dy > s ? -s : y + dy < 0 ? s : 0;
+    const line = (ox, oy) => { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + dx + ox, y + dy + oy); g.stroke(); };
+    line(0, 0); if (wx) line(wx, 0); if (wy) line(0, wy); if (wx && wy) line(wx, wy);
+  }
+} };
+BM.MAT_EXTRA.bale = [0xc4b87e, 'bale', 2.0, 3, { bump: 2 }];
 BM.MAT_EXTRA.straw = [0xf0e3b0, 'hay', 1.8, 4, { bump: 2 }];
 /* Perforated zinc: the dull grey sheet, pricked all over with small holes, that fills the doors of a meat safe. */
 BM.TEX_EXTRA.zinc = { size: 64, draw(g, s, r) {

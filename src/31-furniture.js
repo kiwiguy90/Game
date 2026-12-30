@@ -100,6 +100,23 @@ const PIECES = {
       for (let i = 0; i < 3; i++) { const y = y0 + 0.14 + i * (sy - 0.2) / 3; b.box('darkWood', px, y, cz + sz / 2 + 0.005, pw - 0.08, (sy - 0.2) / 3 - 0.04, 0.01); b.mesh(G.sphere, 'brass', px, y, cz + sz / 2 + 0.02, 0.018); }
     }
   },
+  /* A hall stand for coats and hats: a turned post on a heavy round foot, a ball on the top of it, and eight bentwood hooks in two
+     rows, each curling out and up to a knob. (It had been built as a side table 1.9 m high: a post with a board on the top.)
+     The upper hooks point along the axes, their knobs 0.153 m out and 0.098 m below the top; the lower ones between them. */
+  coatstand(b, mat, cx, cz, y0, sx, sy, sz) {
+    const r = Math.min(sx, sz, 0.5) / 2;
+    const foot = Math.max(r * 1.7, 0.38);
+    b.mesh(G.cyl, mat, cx, y0 + 0.02, cz, foot, 0.04, foot); b.mesh(G.sphere, mat, cx, y0 + 0.04, cz, foot * 0.68, 0.1, foot * 0.68);      // the foot: a turned disc, a boss on it
+    b.mesh(G.post, mat, cx, y0 + sy / 2, cz, 0.048, sy - 0.04, 0.048);                                                                    // the post
+    for (const [f, k] of [[0.14, 1.9], [0.5, 1.6], [0.72, 1.7]]) b.mesh(G.sphere, mat, cx, y0 + sy * f, cz, 0.048 * k, 0.075, 0.048 * k);  // its turnings
+    b.mesh(G.sphere, mat, cx, y0 + sy - 0.01, cz, 0.085, 0.085, 0.085);                                                                    // the ball on the top
+    for (const [row, a0] of [[0.12, 0], [0.36, Math.PI / 4]]) for (let i = 0; i < 4; i++) {
+      const a = a0 + i * Math.PI / 2, dx = Math.sin(a), dz = Math.cos(a), y = y0 + sy - row;
+      BM.rod(b, mat, [cx + dx * 0.015, y - 0.07, cz + dz * 0.015], [cx + dx * 0.1, y - 0.045, cz + dz * 0.1], 0.009);
+      BM.rod(b, mat, [cx + dx * 0.096, y - 0.048, cz + dz * 0.096], [cx + dx * 0.15, y + 0.015, cz + dz * 0.15], 0.009);
+      b.mesh(G.sphere, mat, cx + dx * 0.153, y + 0.022, cz + dz * 0.153, 0.03, 0.03, 0.03);
+    }
+  },
   stand(b, mat, cx, cz, y0, sx, sy, sz) {
     b.box(mat, cx, y0 + sy - 0.02, cz, sx, 0.04, sz);
     b.mesh(G.post, mat, cx, y0 + sy / 2, cz, 0.06, sy - 0.04, 0.06);
@@ -630,6 +647,7 @@ function pieceOf(name) {
   if (/^wc$|lavatory/.test(n)) return 'wc';
   if (/^range$/.test(n)) return 'range';
   if (/desk/.test(n)) return 'desk';
+  if (/coat stand|hat stand/.test(n)) return 'coatstand';
   if (/stand$|side table|bedside|landing table|nursery table|shelf$/.test(n)) return 'stand';
   if (/lectern/.test(n)) return 'lectern';
   if (/table|bench|lectern/.test(n)) return 'table';

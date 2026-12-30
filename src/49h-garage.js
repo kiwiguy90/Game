@@ -96,7 +96,10 @@ function shootingBrake(B, cx, cz) {
     B.mesh(G.plane, plate, cx, 0.62, zu(-2.262), 0.46, 0.1, 1);
   }
   // the wipers, parked along the foot of the screen (the card is under the nearside one); the filler cap; the tail pipe
-  for (const dx of [-0.45, 0.3]) { B.box('black', cx + dx, 0.966, zu(0.885), 0.44, 0.012, 0.02); B.box('chrome', cx + dx + 0.2, 0.958, zu(0.86), 0.03, 0.02, 0.05); }
+  // (lying on the glass a hand's breadth up from where it meets the scuttle, tilted to it: they had been set where the bonnet's
+  //  rounded edge covers them, and the card with them)
+  for (const dx of [-0.45, 0.3]) { const w = B.box('black', cx + dx, 1.0324, zu(0.75), 0.44, 0.012, 0.02); w.rotation.x = -0.574; w.updateMatrix(); B.mesh(G.cyl, 'chrome', cx + dx + 0.2, 1.008, zu(0.8), 0.03, 0.02, 0.03); }
+  { const c = B.box('paper', cx - 0.57, 1.0401, zu(0.725), 0.13, 0.002, 0.09); c.rotation.set(-0.574, 0.25, 0); c.updateMatrix(); }   // the card, its foot under the nearside blade
   B.mesh(G.cyl, 'chrome', cx - W / 2 + 0.02, 0.8, zu(-1.9), 0.09, 0.02, 0.09).rotation.z = Math.PI / 2;
   { const t = B.mesh(G.cyl, 'chrome', cx - 0.5, 0.3, zu(-2.22), 0.05, 0.2, 0.05); t.rotation.x = Math.PI / 2; t.updateMatrix(); }
   B.phys.addWall(cx - W / 2 - 0.05, cx + W / 2 + 0.05, cz - L / 2, cz + L / 2 + 0.05, 0, 1.46, { kind: 'furniture', tag: 'shooting brake' });
@@ -148,7 +151,7 @@ BM.buildCoachHouse = function (B, game) {
   }
   // bay two: the shooting brake, uncovered, the dust on it like felt
   shootingBrake(B, G2, -1.15);
-  B.readable('note-brake', 'A card under the wiper', 'Pencil, on the back of a garage bill:\n\n"E. — the keys are with your father and they are staying there. You are not to take it out again. Not in this weather and not on your own. — M."\n\nThe car has not moved since. The tyres have sat flat on the concrete in the same four places for fifty years.', [G2 - 0.6, 0.955, -2.05], [-1, 0], { ry: 0.3 });
+  B.readable('note-brake', 'A card under the wiper', 'Pencil, on the back of a garage bill:\n\n"E. — the keys are with your father and they are staying there. You are not to take it out again. Not in this weather and not on your own. — M."\n\nThe car has not moved since. The tyres have sat flat on the concrete in the same four places for fifty years.', [G2 - 0.57, 1.04, -1.875], [-1, 0], { visual: false });   // (the card itself is drawn with the wipers, on the screen)
 
   // the back wall: a bench, a battery on charge, shelves, a pegboard of tools
   B.furniture('wood', 36.8, -5.42, 0, 3.0, 0.9, 0.7, 'workbench');

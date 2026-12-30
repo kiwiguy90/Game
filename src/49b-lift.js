@@ -106,7 +106,7 @@ BM.buildLift = function (B, game) {
     cb('brass', LIFT.x1 - 0.06, LIFT.x1 - 0.04, y0 + 1.05, y0 + 1.45, -2.88, -1.8); // the button plate
     const lamp = B.mesh(G.sphere, glowMat.clone(), (LIFT.x0 + LIFT.x1) / 2, y0 + 2.48, (LIFT.z0 + LIFT.z1) / 2, 0.3, 0.12, 0.3); car.add(lamp);
     const plate = BM.labelMat('BLACKTHORN & SONS   4 PERSONS', { w: 256, h: 32, size: 14, bg: '#b8964a', fg: '#2a1e0c', border: '#6a5020' });
-    const pl = B.mesh(G.plane, plate, LIFT.x1 - 0.065, y0 + 1.52, -2.34, 0.5, 0.06, 1, -Math.PI / 2); car.add(pl);
+    const pl = B.mesh(G.plane, plate, LIFT.x1 - 0.042, y0 + 1.52, -2.34, 0.5, 0.06, 1, -Math.PI / 2); car.add(pl);   // (on the panelling: it had hung a thumb's width off it)
     FLOORS.forEach((t, k) => {
       const z = BUTTON_Z(k);
       const b = B.mesh(G.cyl, 'porcelain', LIFT.x1 - 0.07, y0 + 1.25, z, 0.07, 0.03, 0.07); b.rotation.z = Math.PI / 2; b.updateMatrix(); car.add(b);

@@ -29,7 +29,7 @@ BM.buildSideGate = function (B, game) {
     pts.forEach(([x, y], i) => { B.box('iron', x, y, 88, 0.05, 0.05, 0.05); if (i) { const [px, py] = pts[i - 1], l = Math.hypot(x - px, y - py); const r = B.box('iron', (x + px) / 2, (y + py) / 2, 88, l, 0.025, 0.025); r.rotation.z = Math.atan2(y - py, x - px); r.updateMatrix(); } }); }
   B.box('iron', cx, 2.87, 88, 0.05, 0.05, 0.05);
   // the leaf: a hinged door whose panels are swapped for iron bars and a scroll
-  const door = B.hingedDoor({ id: 'side-gate-leaf', axis: 'x', at: cx, c: SG.z, w, h: SG.h, y0: 0, hinge: 'low', swing: 1, mat: 'iron', panelMat: 'iron', dur: 1.3, sound: 'creak', label: 'the side gate', wallT: 0.2, interact: false });
+  const door = B.hingedDoor({ id: 'side-gate-leaf', fit: false, axis: 'x', at: cx, c: SG.z, w, h: SG.h, y0: 0, hinge: 'low', swing: 1, mat: 'iron', panelMat: 'iron', dur: 1.3, sound: 'creak', label: 'the side gate', wallT: 0.2, interact: false });
   const pivot = door.leaves[0].pivot;
   for (const c of [...pivot.children]) pivot.remove(c);
   const bar = (x, y, sx, sy) => { const m = B.box('iron', x, y, 0, sx, sy, 0.035, 0, pivot); m.userData.dynamic = true; };

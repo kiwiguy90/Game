@@ -245,6 +245,7 @@ class Game {
     if (BM.leafHedges) BM.leafHedges(this.B, this);   // every hedge is hung with real leaves, now they are all planted (33-plants)
     this.realStats = BM.settleReal ? BM.settleReal(this.B) : null;   // real furniture is chosen and turned to the walls, tables and fires now they are all there (32-models)
     this.propStats = BM.restProps ? BM.restProps(this.B) : null;    // then every small real thing comes to rest on what is under it (32-models)
+    this.noteStats = BM.settleNotes ? BM.settleNotes(this.B) : null;   // and every loose note on the table or the seat it was left on
     this.interactables = this.B.interactables;
     this.byId = {};
     for (const it of this.interactables) this.byId[it.id] = it;

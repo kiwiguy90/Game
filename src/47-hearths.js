@@ -110,7 +110,7 @@ BM.buildHearths = function (B, game) {
     if (BM.hasModel && BM.hasModel('candlestick_brass')) {    // a real brass chamber stick with its candle (assets/models)
       stick = B.prop('candlestick_brass', x, y, z, 1.2, (x * 1.7 + z * 2.3) % 6.28, { reach: 18 });
     } else {
-      B.mesh(G.disc, 'brass', x, y + 0.005, z, 0.1); B.mesh(G.cyl, 'brass', x, y + 0.06, z, 0.03, 0.12, 0.03);
+      B.mesh(G.cyl, 'brass', x, y + 0.004, z, 0.1, 0.008, 0.1); B.mesh(G.cyl, 'brass', x, y + 0.06, z, 0.03, 0.12, 0.03);
       B.mesh(G.cyl, 'brass', x, y + 0.13, z, 0.07, 0.03, 0.07);
       B.mesh(G.cyl, 'wax', x, y + 0.26, z, 0.028, 0.24, 0.028);
     }
@@ -183,12 +183,12 @@ BM.buildHearths = function (B, game) {
   B.levelName = 'upper'; B.room = "eleanor's sitting room";
   B.furniture('darkWood', -15.5, -0.5, 4.2, 0.4, 0.75, 0.4, 'side table'); candle({ id: 'candle-eleanor', pos: [-15.5, 4.95, -0.5], n: [1, 0] });
   B.levelName = 'upper'; B.room = 'gallery';
-  B.furniture('darkWood', 12.0, -0.2, 4.2, 0.5, 0.8, 0.5, 'gallery stand'); candle({ id: 'candle-gallery', pos: [12.0, 5.0, -0.2], n: [0, 1] });
+  B.furniture('darkWood', 13.0, 3.45, 4.2, 0.5, 0.8, 0.5, 'gallery stand'); candle({ id: 'candle-gallery', pos: [13.0, 5.0, 3.45], n: [0, -1] });   // (against the wall between two of the portraits: it had stood in the middle of the gallery, on the runner)
   B.levelName = 'upper'; B.room = "eleanor's bedroom";
   B.furniture('wood', -13.95, -11.4, 4.2, 0.4, 0.7, 0.4, 'bedside stand'); candle({ id: 'candle-eleanor-bed', pos: [-13.95, 4.9, -11.4], n: [1, 0] });
   B.levelName = 'upper'; B.room = 'nursery';
   B.furniture('wood', 12.5, -8.5, 4.2, 0.5, 0.8, 0.5, 'nursery table'); candle({ id: 'candle-nursery', pos: [12.5, 5.0, -8.5], n: [0, 1] });
-  C('candle-linen', 'linen', [0.88, 5.15, -11.36], [0, 1], 'upper');                   // on the second shelf, in the place left among the sheets
+  C('candle-linen', 'linen', [1.68, 5.15, -11.36], [0, 1], 'upper');                   // on the second shelf, in the place left among the sheets
   C('candle-attic', 'attic', [-12.4, 8.8, 2.15], [0, -1], 'attic');
   B.levelName = 'cellar'; B.room = 'cellar';
   B.furniture('wood', -10.0, -11.5, -3.2, 0.5, 0.8, 0.5, 'cellar stand'); candle({ id: 'candle-cellar', pos: [-10.0, -2.4, -11.5], n: [0, 1] });

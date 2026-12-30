@@ -333,24 +333,65 @@ BM.Builder.prototype.realPiece = function (name, w, cx, cz, y0, sx, sy, sz, buil
   (this.realQueue || (this.realQueue = [])).push(q);
   return true;
 };
-/* A paper left lying on a seat: put it on the real seat, wherever that is under it (the highest part of the piece below
-   the paper's middle, found in the piece's own triangles). */
-function layOn(m, paper) {
-  m.updateMatrixWorld(true); paper.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(), p = new THREE.Vector3().setFromMatrixPosition(paper.matrixWorld), q = p.clone().applyMatrix4(inv);
-  const P = m.geometry.attributes.position, I = m.geometry.index; let best = -Infinity;
+/* The top of a real piece under a point: the highest part of it below the height `under`, found in the piece's own
+   triangles (its box would give the tips of its finials). */
+function topUnder(m, x, z, under) {
+  const P = m.geometry.attributes.position, I = m.geometry.index; if (!I) return null;
+  m.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(), q = new THREE.Vector3(x, under, z).applyMatrix4(inv); let best = -Infinity;
   for (let i = 0; i < I.count; i += 3) {
     const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2);
     const ax = P.getX(a), az = P.getZ(a), bx = P.getX(b), bz = P.getZ(b), cx = P.getX(c), cz = P.getZ(c);
     const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-12) continue;
     const u = ((bz - cz) * (q.x - cx) + (cx - bx) * (q.z - cz)) / d, v = ((cz - az) * (q.x - cx) + (ax - cx) * (q.z - cz)) / d, w = 1 - u - v;
     if (u < 0 || v < 0 || w < 0) continue;
-    const y = u * P.getY(a) + v * P.getY(b) + w * P.getY(c); if (y > best && y < q.y + 0.3 / m.scale.y) best = y;
+    const y = u * P.getY(a) + v * P.getY(b) + w * P.getY(c); if (y > best && y < q.y) best = y;
   }
-  if (best === -Infinity) return;
-  const top = new THREE.Vector3(q.x, best, q.z).applyMatrix4(m.matrixWorld).y;
-  paper.position.y += top + 0.006 - p.y; paper.updateMatrix(); paper.updateMatrixWorld(true);
+  return best === -Infinity ? null : new THREE.Vector3(q.x, best, q.z).applyMatrix4(m.matrixWorld).y;
 }
+/* A paper left lying on a seat: put it on the real seat, wherever that is under it. */
+function layOn(m, paper) {
+  paper.updateMatrixWorld(true);
+  const p = new THREE.Vector3().setFromMatrixPosition(paper.matrixWorld), top = topUnder(m, p.x, p.z, p.y + 0.3);
+  if (top === null) return;
+  paper.position.y += top + 0.0026 - p.y; paper.updateMatrix(); paper.updateMatrixWorld(true);
+}
+/* Every loose note comes to rest: on the highest thing under it (a built top, or a real piece's own top), a hair
+   above it. They had been set a finger's breadth over where the tops were thought to be, and hung there. */
+BM.settleNotes = function (B) {
+  const notes = B.notes || [], stats = { notes: notes.length, moved: 0, air: [] }; if (!notes.length) return stats;
+  const G = BM.G, box = new THREE.Box3(), inv = new THREE.Matrix4(), q = new THREE.Vector3(), p = new THREE.Vector3(), tops = [];
+  for (const z in B.zones) { const root = B.zones[z]; root.updateMatrixWorld(true);
+    root.traverse(o => {
+      if (!o.isMesh || !o.visible || !o.geometry || o.userData.dynamic || o.userData.paper) return;
+      const m = o.material; if (!m || m.isMeshBasicMaterial || m.isShaderMaterial || m.transparent || /^(glass|water|cobweb|damp|peel|plant:)/.test(m.name || '')) return;
+      const real = o.userData.model && o.geometry.index, flat = o.geometry === G.box || o.geometry === G.ground || o.geometry === G.cyl;
+      if (!real && !flat) return;
+      const e = o.matrixWorld.elements;
+      if (flat && Math.abs(e[1]) + Math.abs(e[4]) + Math.abs(e[6]) + Math.abs(e[9]) > 1e-6) return;          // (standing level, whichever way it is turned)
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      tops.push({ o, real, x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z0: box.min.z, z1: box.max.z });
+    }); }
+  for (const n of notes) {
+    n.updateMatrixWorld(true); p.setFromMatrixPosition(n.matrixWorld); const under = p.y - 0.002; let best = -Infinity;
+    for (const [dx, dz] of [[0, 0], [0.05, 0.07], [-0.05, 0.07], [0.05, -0.07], [-0.05, -0.07]]) {             // (its middle, and four places about it: a slatted bench has gaps)
+      const x = p.x + dx, z = p.z + dz;
+      for (const t of tops) {
+        if (x < t.x0 || x > t.x1 || z < t.z0 || z > t.z1 || t.y0 > under + 0.012 || t.y1 < under - 0.3) continue;
+        let top;
+        if (t.real) { top = topUnder(t.o, x, z, under + 0.012); if (top === null) continue; }
+        else { inv.copy(t.o.matrixWorld).invert(); q.set(x, p.y, z).applyMatrix4(inv);
+          if (t.o.geometry === G.cyl ? q.x * q.x + q.z * q.z > 0.25 : Math.abs(q.x) > 0.5 || Math.abs(q.z) > 0.5) continue; top = t.y1; }
+        if (top < under + 0.012 && top > under - 0.3 && top > best) best = top;
+      }
+    }
+    if (best === -Infinity) { stats.air.push(p.x.toFixed(2) + ', ' + p.y.toFixed(2) + ', ' + p.z.toFixed(2)); continue; }
+    const dy = best + 0.0006 - under; if (Math.abs(dy) < 1e-4) continue;
+    n.position.y += dy; n.updateMatrix(); n.updateMatrixWorld(true); stats.moved++;
+  }
+  return stats;
+};
 BM.settleReal = function (B) {
   const Q = B.realQueue || [], stats = { real: 0, built: 0, why: [] };
   B.realQueue = null; B.realSettled = true;

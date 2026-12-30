@@ -181,7 +181,7 @@ BM.buildHauntedGarden = function (B, game) {
       const a = rnd() * 6.283, r = 0.5 + rnd() * shade;
       const x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r;
       if (nearPath(x, z, 0)) continue;
-      B.box(k % 2 ? 'leafLitter' : 'leafLitter2', x, 0.012, z, 0.16, 0.012, 0.1, rnd() * 3);
+      { const ry = rnd() * 3; if (k % 3 === 0) BM.softPatch(B, k ? 'leaves' : 'leaves2', x, 0.014, z, 1.15, 1.0, ry); }   // a drift of fallen leaves (31c-fittings), not a brown card
     }
     if (rnd() < 0.4) for (let k = 0; k < 3; k++) {
       const a = rnd() * 6.283, r = 0.45 + rnd() * 0.4, x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r, h = 0.06 + rnd() * 0.08;

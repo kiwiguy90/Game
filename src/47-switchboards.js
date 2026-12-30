@@ -56,9 +56,12 @@ BM.buildSwitchboards = function (B, game) {
     F.box('metalDark', 0, y - H / 2 - 0.03, 0.08, W + 0.06, 0.04, 0.16);
     F.box('metalDark', -W / 2 - 0.03, y, 0.08, 0.04, H + 0.1, 0.16);
     F.box('metalDark', W / 2 + 0.03, y, 0.08, 0.04, H + 0.1, 0.16);
-    const [dx, dz] = F.at(W / 2 + 0.05, 0.16);
-    const door = B.box('metalDark', dx, y, dz, 0.025, H + 0.08, W * 0.55, F.ry + Math.PI / 2 + 0.55);
-    door.position.set(dx + Math.sin(F.ry + 1.0) * W * 0.27, y, dz + Math.cos(F.ry + 1.0) * W * 0.27); door.updateMatrix();
+    // the door hangs open on two hinges at the cabinet's side, swung most of the way back toward the wall. (It had been drawn turned the
+    // other way about, across its own swing: a steel plate standing loose in the room, one edge near the wall 70 cm from the cabinet
+    // it belonged to, and at the lodge its corner in the window curtain.)
+    { const hs = o.hinge || 1, [dx, dz] = F.at(hs * (W / 2 + 0.05), 0.16), dl = W * 0.55, da = F.ry + hs * 1.0, dc = dl / 2 + 0.014;
+      B.box('metalDark', dx + Math.sin(da) * dc, y, dz + Math.cos(da) * dc, 0.025, H + 0.08, dl, da);
+      for (const hy of [-0.32, 0.32]) B.mesh(G.post, 'iron', dx, y + hy * H, dz, 0.024, 0.09, 0.024); }
     for (let i = 0; i < (o.conduits || 3); i++) {
       const lx = -W / 2 + 0.15 + i * 0.12;
       F.mesh(G.post, 'metal', lx, (y + H / 2 + o.ceiling) / 2, 0.06, 0.035, o.ceiling - y - H / 2, 0.035);
@@ -99,7 +102,7 @@ BM.buildSwitchboards = function (B, game) {
 
   /* ---- the estate lighting panel ---- */
   board({
-    n: [0, 1], px: -12.2, pz: 80.2, y: 1.45, w: 1.5, h: 0.9, ceiling: 3.2, title: 'ESTATE LIGHTING', conduits: 4,
+    n: [0, 1], px: -12.2, pz: 80.2, y: 1.45, w: 1.5, h: 0.9, ceiling: 3.2, title: 'ESTATE LIGHTING', conduits: 4, hinge: -1,   // (hung on the corner side: the window's curtain is on the other)
     build: ({ lever, lamp, label }) => {
       game.estateGroups.forEach(([k], i) => {
         const col = i % 7, row = Math.floor(i / 7);

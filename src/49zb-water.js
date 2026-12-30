@@ -62,7 +62,11 @@ BM.buildWater = function (B, game) {
   { const d = new THREE.Group(); d.position.set(-4.4, y0 + 0.05, -8.6); d.rotation.y = 0.8; left.add(d);
     B.box('fabricCream', 0, 0, 0, 0.14, 0.06, 0.22, 0, d); B.mesh(G.sphere, 'porcelain', 0, 0.02, -0.15, 0.09, 0.08, 0.09, 0, d); B.box('fabricCream', 0.09, 0, -0.03, 0.12, 0.03, 0.04, 0, d); }
   // letters in a sodden heap, a few spread out
-  for (let i = 0; i < 9; i++) B.box('paper', -6.2 + Math.sin(i * 2.1) * 0.5, y0 + 0.01 + i * 0.002, -6.4 + Math.cos(i * 1.7) * 0.4, 0.2, 0.004, 0.14, i * 0.7, left);
+  //  (each on the flags, or on the ones it lies across: they had hung a finger and more above the floor)
+  { const laid = [];
+    for (let i = 0; i < 9; i++) { const x = -6.2 + Math.sin(i * 2.1) * 0.5, z = -6.4 + Math.cos(i * 1.7) * 0.4; let base = y0 + 0.0006;
+      for (const [px, pz, top] of laid) if (Math.hypot(px - x, pz - z) < 0.25) base = Math.max(base, top + 0.0004);
+      B.box('paper', x, base + 0.0015, z, 0.2, 0.003, 0.14, i * 0.7, left); laid.push([x, z, base + 0.003]); } }
   B.box('wood', -7.4, y0 + 0.14, -5.6, 0.5, 0.28, 0.36, 0.3, left);   // a drawer, washed out of somewhere
   left.traverse(o => { o.userData.dynamic = true; });
   const after = () => W.drained;

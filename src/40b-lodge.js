@@ -88,7 +88,7 @@ BM.lodgeOutside = function (B, game, L) {
     B.boxE('gothicTrim', x - w / 2 - 0.2, x + w / 2 + 0.2, y, y + 0.2, z0, z1);
     for (const e of [-1, 1]) B.boxE('gothicTrim', x + e * (w / 2 + 0.2) - 0.06, x + e * (w / 2 + 0.2) + 0.06, y - 0.2, y, z0, z1);
   };
-  head(-12.4, 2.3, S, 1.0, 1); head(xm, 2.1, S, 1.2, 1); head(xm, 2.3, N, 1.2, -1);
+  head(-12.4, 2.3, S, 1.0, 1); head(xm, 2.3, S, 1.2, 1); head(xm, 2.3, N, 1.2, -1);   // (the door's had hung 20 cm down across the top of its own doorway)
 
   /* ---- the porch: open, gabled, on two timber posts, its ridge running back into the roof ---- */
   const pw = 1.05, pz = S + 1.25, pr = 3.55;                         // half its width; where its posts stand; its ridge

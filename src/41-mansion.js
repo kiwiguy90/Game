@@ -24,7 +24,7 @@ BM.buildMansion = function (B, game) {
   // exterior walls, ground storey
   B.wall('x', 12, -18, 18, Object.assign({ outSign: 1 }, EXT), [
     win(-15, 'w-dining-1'), win(-9, 'w-dining-2'), win(-3.5, 'w-hall-l', { w: 1.2 }), win(3.5, 'w-hall-r', { w: 1.2 }),
-    win(9, 'w-drawing-1'), win(15, 'w-drawing-2'), { at: 0, w: 2.4, type: 'door', head: 3.2, id: 'front-doors', casing: 'stone' }]);
+    win(9, 'w-drawing-1'), win(15, 'w-drawing-2'), { at: 0, w: 2.4, type: 'door', head: 3.2, id: 'front-doors', casing: 'gothicTrim', casingIn: 'darkWood' }]);
   B.wall('x', -12, -18, 18, Object.assign({ outSign: -1 }, EXT), [win(-16, 'w-pantry-b', { w: 0.9 }), win(-9.7, 'w-kitchen-r'), door(-7.5, 'kitchen-door', { head: 2.2 }), door(-4.5, 'yard-door', { head: 2.2 }), win(0.6, 'w-stairhall', { w: 1.8 }), win(8, 'w-bath', { w: 0.9 }), win(14, 'w-service-b')]);
   B.wall('z', -18, -12, 12, Object.assign({ outSign: -1 }, EXT), [win(8, 'w-dining-w'), win(0, 'w-backsitting'), win(-9, 'w-pantry')]);
   B.wall('z', 18, -12, 12, Object.assign({ outSign: 1 }, EXT), [win(8, 'w-drawing-e'), win(0, 'w-library'), win(-9, 'w-service'), door(-5, 'back-door')]);
@@ -111,7 +111,7 @@ BM.buildMansion = function (B, game) {
     'Dear Sir or Madam, we write regarding the estate of the late Miss A. Blackthorn, who has named you as sole beneficiary of Blackthorn Manor.',
     'We should advise that the house has stood unoccupied since October 1974 and that the supply has never been formally disconnected. The family appear to have simply locked the gates. Keys enclosed.',
     'We are instructed to pass on one sentence from Miss Blackthorn without comment: "Tell them to put the lights on, and to look."',
-  ].join('\n\n'), [-3.05, 0.88, 10.72], [0, -1]);
+  ].join('\n\n'), [-3.05, 0.88, 10.78], [0, -1]);   // (wholly on the table: its edge had hung over the front of it)
 
   /* ---- DINING ROOM (west circuit) ---- */
   B.room = 'dining';
@@ -345,7 +345,7 @@ BM.buildMansion = function (B, game) {
   B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, 5.2, 11.2); BM.layRug(B, -12, 8.2, 9.6, 6, 4.2225, 'cream');
   B.furniture('fabricCream', -12, 9.6, 4.2, 2.0, 0.7, 2.2, 'bed');
   B.furniture('darkWood', -12, 11.55, 4.2, 2.2, 1.4, 0.3, 'headboard');
-  B.furniture('darkWood', -17.45, 6.0, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
+  B.furniture('darkWood', -17.45, 5.88, 4.2, 0.6, 2.2, 1.6, 'wardrobe');   // (a hand clear of the window curtain, which had hung through its corner)
   B.furniture('darkWood', -9.3, 4.5, 4.2, 1.4, 0.8, 0.5, 'dressing table');
   B.fixture({ id: 'bed1-pendant', name: 'Bedroom light', circuit: 'west', style: 'pendant', pos: [-12, 7.3, 8], ceiling: 8, colour: 0xffc786, target: 1.2, range: 9, dead: true });
   B.fixture({ id: 'bed1-lamp', name: 'Bedside lamp', circuit: 'west', kind: 'lamp', style: 'lamp', pos: [-14.42, 5.5, 11.3], colour: 0xffb870, target: 0.6, range: 5 });   // (to one side of the table: the candle has the other)
@@ -357,7 +357,7 @@ BM.buildMansion = function (B, game) {
   B.room = 'bedroom2';
   B.boxE('carpet', 7.2, 16.8, 4.2, 4.22, 5.2, 11.2); BM.layRug(B, 12, 8.2, 9.6, 6, 4.2225, 'blue');
   B.furniture('fabricRed', 12, 9.6, 4.2, 1.6, 0.7, 2.2, 'bed');
-  B.furniture('darkWood', 17.45, 6.0, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
+  B.furniture('darkWood', 17.45, 5.88, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
   B.furniture('darkWood', 9.0, 4.5, 4.2, 1.2, 0.8, 0.5, 'chest of drawers');
   B.fixture({ id: 'bed2-pendant', name: 'Guest room light', circuit: 'east', style: 'pendant', pos: [12, 7.3, 8], ceiling: 8, colour: 0xffc786, target: 1.2, range: 9 });
   roomSwitch('sw-bed2', 'Guest room light', [6.25, 5.6, 10.8], [1, 0], ['bed2-pendant']);
@@ -366,7 +366,7 @@ BM.buildMansion = function (B, game) {
   const radio2 = grid.addAppliance({ id: 'radio-guest', name: 'Guest room radio', kind: 'radio', circuit: 'east', room: 'bedroom2', pos: [9.0, 5.16, 4.5], station: 1 });
   radio2.object = radio2Dial;
   B.interactable({ id: 'radio-guest-switch', label: () => radio2.switchedOn ? 'Radio: switch off' : 'Radio: switch on', pos: [9.0, 5.1, 4.75], n: [0, 1], act: g => g.toggleAppliance(radio2) });
-  B.readable('note-haldane', 'Calling card', 'R. J. HALDANE, M.D.\nHarley Street\n\nOn the back, in pencil: "Bed made up for Voss. He will want to see the girl before the papers go. Keep her in her room. Gates to stay shut."', [12.6, 4.93, 8.45], [0, -1]);
+  B.readable('note-haldane', 'Calling card', 'R. J. HALDANE, M.D.\nHarley Street\n\nOn the back, in pencil: "Bed made up for Voss. He will want to see the girl before the papers go. Keep her in her room. Gates to stay shut."', [12.45, 4.93, 9.0], [0, -1]);   // (on the bed: it had hung in the air off the foot of it)
 
   /* ---- Eleanor's sitting room (west) ---- */
   B.room = "eleanor's sitting room";
@@ -426,8 +426,8 @@ BM.buildMansion = function (B, game) {
 
   /* ---- Linen room ---- */
   B.room = 'linen';
-  B.furniture('wood', 0, -11.45, 4.2, 4.0, 2.2, 0.6, 'linen shelves');
-  B.fixture({ id: 'linen-light', name: 'Back landing light', circuit: 'east', style: 'bulkhead', pos: [0, 7.2, -11.75], nz: 1, colour: 0xf2e6d0, target: 0.8, range: 6 });
+  B.furniture('wood', 0.8, -11.45, 4.2, 4.0, 2.2, 0.6, 'linen shelves');   // (clear of the landing window: their end had stood across its shutter, with the curtain hanging through the sheets)
+  B.fixture({ id: 'linen-light', name: 'Back landing light', circuit: 'east', style: 'bulkhead', pos: [0.8, 7.2, -11.75], nz: 1, colour: 0xf2e6d0, target: 0.8, range: 6 });
   roomSwitch('sw-linen', 'Back landing light', [1.65, 5.6, -0.15], [0, -1], ['linen-light']);
 
   /* ======================= ATTIC ======================= */

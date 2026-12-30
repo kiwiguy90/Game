@@ -138,8 +138,9 @@ BM.buildPeriod = function (B, game) {
   // the vine: old woody stems along the rafters, leaves hanging down through the roof
   for (let z = z0 + 0.5; z < z1; z += 1.0) for (let k = 0; k < 6; k++) { const t = k / 6, x = x0 + 0.2 + t * (x1 - x0 - 0.4), y = top - (top - eave) * t - 0.1; B.leafPanel('ivy_trail', x, y, z + (k % 2 ? 0.15 : -0.15), 0.55, -(0.4 + (k % 3) * 0.14), (k + Math.round(z)) % 2 ? 0 : Math.PI / 2, k % 2 === 0); }   // (real leaves, hanging: 33-plants)
   // a wicker chair, a watering can, Eleanor's notebook
-  B.furniture('linen', x0 + 3.2, z0 + 2.2, 0, 0.7, 0.9, 0.7, 'wicker armchair');
-  B.mesh(G.cyl, 'metal', x0 + 4.4, 0.15, z0 + 2.0, 0.24, 0.26, 0.24); { const sp = B.box('metal', x0 + 4.62, 0.25, z0 + 2.0, 0.3, 0.03, 0.03); sp.rotation.z = 0.5; sp.updateMatrix(); }
+  B.furniture(null, x0 + 3.2, z0 + 2.2, 0, 0.7, 0.9, 0.7, 'wicker armchair'); BM.wickerChair(B, x0 + 3.2, 0.02, z0 + 2.2, 0.6);   // (a real one, woven: 31f)
+  if (!(B.prop && B.prop('watering_can', x0 + 4.4, 0.02, z0 + 2.0, 1.5, 2.4))) {   // (a real one, where the model is packed: it had been a grey drum with a stick for a spout)
+    B.mesh(G.cyl, 'metal', x0 + 4.4, 0.15, z0 + 2.0, 0.24, 0.26, 0.24); { const sp = B.box('metal', x0 + 4.62, 0.25, z0 + 2.0, 0.3, 0.03, 0.03); sp.rotation.z = 0.5; sp.updateMatrix(); } }
   B.readable('conservatory-book', 'A planting notebook', 'A school exercise book, swollen with damp. Rows of names in a careful hand — Pachira, Dicksonia, Calamondin, Black Hamburg — and the dates they were potted on.\n\nThe last page, 1974:\n\n"Mother says the orangery is the only room in the house that is properly warm. I come here because nobody else does. The palm is taller than the glass now. If I am gone, somebody please water it."',
     [x0 + 1.3, 0.88, z0 + 0.65], [0, 1]);
   /* lights: two lanterns on chains from the rafters, an uplight in the palm; a brass switch by the door */
@@ -195,9 +196,15 @@ BM.buildPeriod = function (B, game) {
   }
   // a child's footprints in the dust of the upstairs corridor, going to Eleanor's door
   const foot = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
-  { const a = [2.0, -1.2], b = [-5.6, -7.6], n = 16;
-    for (let i = 0; i < n; i++) { const t = i / (n - 1), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, ang = Math.atan2(b[0] - a[0], b[1] - a[1]), side = i % 2 ? 1 : -1;
-      const m = B.mesh(G.disc, foot, x + Math.cos(ang) * side * 0.07, 4.205, z - Math.sin(ang) * side * 0.07, 0.07, 0.16, 1); m.rotation.set(-Math.PI / 2, 0, ang, 'YXZ'); m.updateMatrix(); } }
+  // (each lies on what it treads: the ones that cross the runner are on the runner, where they had been under it, and a print
+  //  that would have straddled the runner's edge is set a little on along the line, to one side of it)
+  { const a = [2.0, -1.2], b = [-5.6, -7.6], n = 16, len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, RUN = 0.45, HALF = 0.09;
+    const overRunner = z => z > -10.4 && z < -0.6;
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), ang = Math.atan2(b[0] - a[0], b[1] - a[1]), side = i % 2 ? 1 : -1;
+      let x = a[0] + (b[0] - a[0]) * t + Math.cos(ang) * side * 0.07, z = a[1] + (b[1] - a[1]) * t - Math.sin(ang) * side * 0.07;
+      const off = Math.abs(x) - RUN;
+      if (Math.abs(off) < HALF && overRunner(z)) { const want = (off < 0 ? RUN - HALF : RUN + HALF) * (x < 0 ? -1 : 1), s = (want - x) / ux; x += ux * s; z += uz * s; }
+      const m = B.mesh(G.disc, foot, x, Math.abs(x) < RUN && overRunner(z) ? 4.2195 : 4.202, z, 0.07, 0.16, 1); m.rotation.set(-Math.PI / 2, 0, ang, 'YXZ'); m.updateMatrix(); } }
   B.levelName = 'ground'; B.room = null;
 };
 

@@ -204,7 +204,7 @@ BM.buildDressing = function (B, game) {
     B.room = room;
     B.furniture(null, x, z, y, 0.55, 1.9, 0.55, 'suit of armour');
     const c = Math.cos(ang), sn = Math.sin(ang), at = (u, v) => [x + u * c + v * sn, z - u * sn + v * c], y0 = y + 0.1;   // (u to its left, v the way it faces)
-    B.box('gothicStone', x, y + 0.05, z, 0.62, 0.1, 0.62, ang); B.box('gothicStone', x, y + 0.11, z, 0.52, 0.02, 0.52, ang);
+    B.box('darkWood', x, y + 0.05, z, 0.62, 0.1, 0.62, ang); B.box('darkWood', x, y + 0.11, z, 0.52, 0.02, 0.52, ang);   // an oak plinth (it had been a block of the mossy stone of the garden walls)
     for (const h of [-1, 1]) {
       const [lx, lz] = at(h * 0.105, 0), [fx, fz] = at(h * 0.105, 0.07), [ax, az] = at(h * 0.275, 0);
       B.mesh(turn('leg', LEG), 'armour', lx, y0 + 0.04, lz, 1, 1, 1, ang);

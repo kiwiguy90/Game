@@ -31,9 +31,9 @@ BM.buildCourtyard = function (B, game) {
 
   /* ---- the ground: setts in the yard, flags on the terrace, gravel paths through the garden ---- */
   B.boxE('setts', YD.x0, YD.x1, 0.005, 0.03, YD.z0, YD.z1 - 0.2);
-  for (let i = 0; i < 10; i++) B.box('moss', -17 + rnd() * 10, 0.032, -23 + rnd() * 10, 0.6 + rnd() * 1.4, 0.004, 0.5 + rnd() * 1.0, rnd() * 3);
+  for (let i = 0; i < 10; i++) BM.softPatch(B, 'moss', -17 + rnd() * 10, 0.0312, -23 + rnd() * 10, (0.6 + rnd() * 1.4) * 1.5, (0.5 + rnd() * 1.0) * 1.5, rnd() * 3);   // moss in the damp of the yard (soft patches: they had been square mats)
   B.box('water', -9.2, 0.034, -19.5, 2.0, 0.003, 1.4, 0.3);
-  B.mesh(G.disc, 'grate', -8.5, 0.036, -15.5, 0.5); // the drain
+  { const d = B.mesh(G.disc, 'grate', -8.5, 0.036, -15.5, 0.5, 0.5, 1); d.rotation.x = -Math.PI / 2; d.updateMatrix(); }   // the drain, lying in the setts (it had stood on its edge, half in the ground)
   B.boxE('stone', -6, W.x1, 0.005, 0.04, -15, W.z1 - 0.2);                                   // the terrace
   for (let x = -5.5; x < 18; x += 1.5) B.boxE('gothicTrim', x, x + 0.02, 0.04, 0.045, -15, -12.2); // its joints
   B.boxE('gravel', -5.2, -3.8, 0.005, 0.035, W.z0 + 0.2, -15);                                // the walk down the middle

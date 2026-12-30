@@ -42,7 +42,7 @@ BM.buildRoad = function (B, game) {
     for (const edge of [R0, R1]) {
       if (rnd() < 0.45) continue;
       const w = 0.3 + rnd() * 0.6, l = 1 + rnd() * 2.5;
-      B.box(rnd() < 0.5 ? 'soil' : 'moss', x, 0.038, edge + (edge === R0 ? w / 2 - 0.15 : 0.15 - w / 2), l, 0.006, w, (rnd() - 0.5) * 0.3);
+      BM.softPatch(B, rnd() < 0.5 ? 'soil' : 'moss', x, 0.0362, edge + (edge === R0 ? w / 2 - 0.15 : 0.15 - w / 2), l * 1.4, w * 1.7, (rnd() - 0.5) * 0.3);   // (soft patches: they had been square mats)
     }
   }
   // patches of newer tarmac, now cracked themselves
@@ -54,8 +54,9 @@ BM.buildRoad = function (B, game) {
   for (let i = 0; i < 46; i++) {
     const x = X0 + rnd() * (X1 - X0), z = 92.3 + rnd() * 3.4, s = 0.35 + rnd() * 0.9;
     if (Math.abs(x - BM.CAR.stopX) < 3 && z > 95) continue;
-    B.box('soil', x, 0.037, z, s * 1.25, 0.004, s * 1.05, rnd() * 3);
-    B.box('water', x, 0.039, z, s, 0.003, s * 0.8, rnd() * 3);
+    // (a ragged patch of broken road and a round pool lying in it: both had been rectangles)
+    BM.softPatch(B, 'soil', x, 0.0393, z, s * 2.0, s * 1.7, rnd() * 3);   // (over the newer tarmac and what is left of the white line)
+    { const w = B.mesh(G.disc, 'water', x, 0.0398, z, s, s * 0.8, 1); w.rotation.set(-Math.PI / 2, rnd() * 3, 0, 'YXZ'); w.updateMatrix(); }
     stats.potholes++;
   }
   // weeds in the cracks and along the crown, dead leaves blown across
@@ -66,9 +67,12 @@ BM.buildRoad = function (B, game) {
     // a real tuft of grass, one for every four of the old ones (33-plants)
     if (i % 4 === 0) B.plant('grass_clump', x, z, 0.2 + (i % 5) * 0.035, i * 2.1, { soft: true, y: 0.02 });
   }
+  // fallen leaves: drifts of them, most toward the lane's edges where the wind leaves them (31c-fittings)
   for (let i = 0; i < 260; i++) {
-    const x = X0 + rnd() * (X1 - X0), z = R0 + rnd() * (R1 - R0);
-    B.box(rnd() < 0.5 ? 'leafLitter' : 'leafLitter2', x, 0.04, z, 0.12 + rnd() * 0.2, 0.004, 0.08 + rnd() * 0.12, rnd() * 3);
+    const x = X0 + rnd() * (X1 - X0), z = R0 + rnd() * (R1 - R0), tone = rnd() < 0.5 ? 'leaves' : 'leaves2', s = 0.55 + rnd() * 0.7, s2 = rnd(), ry = rnd() * 3;
+    if (i % 2) continue;
+    const zc = (R0 + R1) / 2, hw = (R1 - R0) / 2, d = (z - zc) / hw;
+    BM.softPatch(B, tone, x, 0.0402, zc + Math.sign(d) * Math.pow(Math.abs(d), 0.55) * hw, s, s * (0.75 + s2 * 0.5), ry);
   }
   // bracken and long grass on the verges
   for (let i = 0; i < 520; i++) {
@@ -132,7 +136,7 @@ BM.buildRoad = function (B, game) {
   if (feed) {
     const t = feed.top;
     B.mesh(G.cyl, 'metalDark', t[0] + 0.32, 6.2, t[2] + 0.05, 0.62, 1.1, 0.62);
-    B.mesh(G.disc, 'metalDark', t[0] + 0.32, 6.76, t[2] + 0.05, 0.62, 1, 0.62);
+    B.mesh(G.cyl, 'metalDark', t[0] + 0.32, 6.775, t[2] + 0.05, 0.66, 0.05, 0.66);   // its lid (a flat plate standing on edge before)
     for (const o of [-0.15, 0.15]) B.mesh(G.cyl, 'insulator', t[0] + 0.32 + o, 6.88, t[2] + 0.05, 0.08, 0.16, 0.08);
     const a = [t[0] + 0.32, 6.9, t[2] + 0.05], b = [-8.2, 3.5, 88.74], n = 8;   // (to a bracket at the lodge's eaves)
     let prev = a;

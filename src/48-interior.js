@@ -203,7 +203,20 @@ BM.buildInterior = function (B, game) {
     // the ceiling rose at the room's pendant
     if (S.rose) {
       const l = game.grid.lights.find(l => l.room === room && (l.style === 'chandelier' || l.style === 'pendant') && l.pos.y > f && l.pos.y < c);
-      if (l) { B.mesh(G.disc, 'cream', l.pos.x, c - 0.015, l.pos.z, S.rose).rotation.x = Math.PI / 2; B.mesh(G.disc, 'anaglypta', l.pos.x, c - 0.03, l.pos.z, S.rose * 0.7).rotation.x = Math.PI / 2; B.mesh(G.disc, 'cream', l.pos.x, c - 0.045, l.pos.z, S.rose * 0.35).rotation.x = Math.PI / 2; }
+      // (a run plaster rose: a boss, a bead, a ring of sixteen leaves and a moulded rim, turned in one piece and hung under the
+      //  ceiling. No room had one: the search above looked for a mark the lights did not carry.)
+      if (l) B.mesh(BM.statuaryGeo('ceilingRose', () => {
+        const PROFILE = [[0.001, -0.055], [0.03, -0.053], [0.055, -0.04], [0.066, -0.026], [0.095, -0.024], [0.115, -0.034], [0.145, -0.035], [0.17, -0.022], [0.2, -0.016], [0.27, -0.03], [0.345, -0.032], [0.385, -0.018], [0.41, -0.011], [0.445, -0.012], [0.468, -0.02], [0.49, -0.013], [0.5, 0]];
+        const SEG = 32, q = new THREE.LatheGeometry(PROFILE.map(p => new THREE.Vector2(p[0], p[1])), SEG), a = q.attributes.position, rows = PROFILE.length;
+        for (let k = 0; k < a.count; k++) {            // the leaves: every other spoke of the ring between the bead and the rim stands proud
+          const col = Math.floor(k / rows) % SEG, r = Math.hypot(a.getX(k), a.getZ(k)), w = Math.max(0, 1 - Math.abs(r - 0.29) / 0.1);
+          if (w > 0 && col % 2 === 0) a.setY(k, a.getY(k) - 0.014 * w);
+        }
+        q.computeVertexNormals();
+        const n = q.attributes.normal;
+        for (let r = 0; r < rows; r++) { const u = r, v = SEG * rows + r, nx = n.getX(u) + n.getX(v), ny = n.getY(u) + n.getY(v), nz = n.getZ(u) + n.getZ(v), len = Math.hypot(nx, ny, nz) || 1; n.setXYZ(u, nx / len, ny / len, nz / len); n.setXYZ(v, nx / len, ny / len, nz / len); }
+        return q;
+      }), 'cream', l.pos.x, c, l.pos.z, S.rose, 1, S.rose);
     }
     // floors: Minton tiles in the hall; a parquet border round the carpet in the reception rooms
     if (S.floor === 'minton') B.boxE('minton', x0 + 0.1, x1 - 0.1, f + 0.012, f + 0.033, z0 + 0.1, z1 - 0.1);   // (a hair over the stone slab the hall is built on: the tiles had been laid under it, and the hall floor showed blank)

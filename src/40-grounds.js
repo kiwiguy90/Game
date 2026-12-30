@@ -313,9 +313,10 @@ BM.buildGrounds = function (B, game) {
     });
   }
   // the gatekeeper's telephone on the wall by the door: an extension from the house, dead these fifty years
-  B.box('cream', -11.4, 1.5, 87.74, 0.2, 0.3, 0.1); B.box('black', -11.52, 1.5, 87.7, 0.05, 0.24, 0.06); B.mesh(G.disc, 'black', -11.37, 1.55, 87.68, 0.12).rotation.x = 0; B.box('black', -11.4, 1.2, 87.72, 0.01, 0.3, 0.01);
+  // (between the curtain and the door frame, flat to the wall, its dial to the room: it had hung behind the curtain a finger off the wall, and its dial faced the bricks)
+  B.box('cream', -10.98, 1.5, 87.75, 0.2, 0.3, 0.1); B.box('black', -11.1, 1.5, 87.71, 0.05, 0.24, 0.06); B.mesh(G.disc, 'black', -10.95, 1.55, 87.698, 0.12, 0.12, 1, Math.PI); B.box('black', -10.98, 1.2, 87.73, 0.01, 0.3, 0.01);
   B.interactable({
-    id: 'lodge-phone', label: 'Pick up the telephone', pos: [-11.4, 1.5, 87.68], n: [0, -1], approachDist: 0.9,
+    id: 'lodge-phone', label: 'Pick up the telephone', pos: [-10.98, 1.5, 87.69], n: [0, -1], approachDist: 0.9,
     act: g => { g.story.phoneTried = true; g.audio.click(); g.audio.tone('sine', 400, 400, 0.0, 0.01, 0.1); g.ui.say('Dead. Not a crackle, not a dial tone. The line comes down from the house, and nobody has paid for it since 1974.', 5); },
   });
   B.readable('note-lodge', "Gatekeeper's log", [

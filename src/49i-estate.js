@@ -96,6 +96,7 @@ BM.buildEstatePlaces = function (B, game) {
       }
     }
     B.doorways.push({ id: 'glasshouse-door', x: x1, z: zm, y: 0, axis: 'z', width: 1.2, thick: 0.3, zone: B.zone, room: B.room });
+    B.boxE('gothicTrim', x1 - 0.17, x1 + 0.17, 0, 0.042, zm - 0.6, zm + 0.6);   // its threshold (bare ground had shown between the tiles and the path)
     // the roof: two slopes of glass on white rafters, a ridge with cast cresting
     const half = (z1 - z0) / 2, ang = Math.atan2(ridge - eave, half), slope = half / Math.cos(ang);
     for (const s of [-1, 1]) {
@@ -184,7 +185,7 @@ BM.buildEstatePlaces = function (B, game) {
         for (let k = 0; k < 26; k++) wisp(x - 0.54 + q() * 1.08, 2.03 + q() * 0.05, z0 + 0.2 + q() * 0.26, 0.14 + q() * 0.2, false, true);   // a ragged top to it
         for (let k = 0; k < 8; k++) wisp(x - 0.5 + q() * 1.0, 1.3 - q() * 0.12, z0 + 0.2 + q() * 0.1, 0.12 + q() * 0.14, false, true);         // and a few hanging out below
         for (let k = 0; k < 22; k++) wisp(x - 1.2 + q() * 2.4, 0.046 + q() * 0.01, z0 + 0.4 + q() * (z1 - z0 - 0.9), 0.2 + q() * 0.3, true); }
-      B.mesh(G.cyl, 'metal', x + 0.9, 0.18, z0 + 0.5, 0.32, 0.36, 0.32);
+      if (!(B.prop && B.prop('wooden_bucket', x + 0.9, 0.035, z0 + 0.5, 0.75, 0.7 + i * 1.9))) B.mesh(G.cyl, 'metal', x + 0.9, 0.18, z0 + 0.5, 0.32, 0.36, 0.32);   // the water bucket: a real one, where the model is packed (a plain grey drum otherwise)
       glow(estate('stables', { id: 'stable-lantern' + i, name: 'Stable lantern', kind: 'incandescent', style: 'lantern', pos: [x + 0.98, 2.35, z1 + 0.32], nz: 1, colour: 0xffbe70, target: 1.0, range: 7 }), x + 0.4, 0.05, z1 + 1.3, 1.7);
     });
     glow(estate('stables', { id: 'stable-lantern-tack', name: 'Stable lantern', kind: 'incandescent', style: 'lantern', pos: [-55.55, 2.35, z1 + 0.32], nz: 1, colour: 0xffbe70, target: 1.0, range: 7 }), -56.1, 0.05, z1 + 1.3, 1.7);
@@ -253,8 +254,13 @@ BM.buildEstatePlaces = function (B, game) {
     B.mesh(G.post, 'iron', -48.47, 0.95, 9.4, 0.035, 0.5, 0.035); { const sp = B.mesh(G.post, 'iron', -48.56, 1.18, 9.4, 0.03, 0.2, 0.03); sp.rotation.z = Math.PI / 2; sp.updateMatrix(); }   // the stand pipe and its spout over the end
     B.solid('stone', -42.6, -41.6, 0, 0.3, 5.6, 6.4, { kind: 'furniture', tag: 'mounting block' });
     B.boxE('stone', -42.6, -42.1, 0.3, 0.6, 5.6, 6.4);
-    for (const [x, z, y] of [[-57.3, 6.2, 0], [-56.2, 6.2, 0], [-56.75, 6.2, 0.5]]) { B.solid(hay, x - 0.5, x + 0.5, y, y + 0.5, z - 0.4, z + 0.4, { kind: 'furniture', tag: 'hay bale' });
-      for (const e of [-0.24, 0.24]) B.box(hay2, x + e, y + 0.25, z, 0.012, 0.508, 0.808); }   // (two strings of twine round each bale)
+    // (small bales, the size a man lifts: a yard long, eighteen inches by fifteen, two strings of twine the long way round each.
+    //  Two side by side, one across the pair, one set down beside them. They had been three great blocks a yard square.)
+    for (const [x, z, y, across] of [[-57.3, 5.965, 0, 0], [-57.3, 6.435, 0, 0], [-57.24, 6.2, 0.38, 1], [-56.22, 6.3, 0, 0]]) {
+      const lx = across ? 0.46 : 0.95, lz = across ? 0.95 : 0.46;
+      B.solid(BM.M('bale'), x - lx / 2, x + lx / 2, y, y + 0.38, z - lz / 2, z + lz / 2, { kind: 'furniture', tag: 'hay bale' });
+      for (const e of [-0.11, 0.11]) across ? B.box(hay2, x + e, y + 0.19, z, 0.012, 0.388, lz + 0.008) : B.box(hay2, x, y + 0.19, z + e, lx + 0.008, 0.388, 0.012);
+    }
     post('stables', 'stable-yard-lamp-w', 'Stable yard lamp', -57.4, 11.3, 2.7);
     post('stables', 'stable-yard-lamp-e', 'Stable yard lamp', -41.0, 11.3, 2.7);
   }

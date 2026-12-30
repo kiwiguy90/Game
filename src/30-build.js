@@ -599,7 +599,7 @@ const MAT_DEFS = {
   chrome: [0xcfd4d8, null, 0, 150],
   frame: [0x3a2618, null, 0, 30],
   gilt: [0x8c6a2c, null, 0, 70],
-  canvas: [0x3a3028, null, 0, 6], hessian: [0xb39868, null, 0, 2],
+  canvas: [0x3a3028, null, 0, 6], hessian: [0x5e4322, null, 0, 2],
   podGlass: [0x6fdc8a, null, 0, 100, { transparent: true, opacity: 0.28, depthWrite: false }],
   glass: [0x9fb6c2, null, 0, 120, { transparent: true, opacity: 0.16, depthWrite: false }],
   scorch: [0x050403, null, 0, 0, { transparent: true, opacity: 0.85, depthWrite: false }],
@@ -843,6 +843,16 @@ class Builder {
         this.boxE(mat, ex[0], ex[1], ya, yb === y1 ? yb - 0.025 : yb, ex[2], ex[3]);
       }
     };
+    // (the outbuildings' and the garden walls' are of one skin: every ground-floor door and archway of theirs has one too)
+    // A door between two rooms has a hardwood saddle instead: the tiles of one room and the parquet or carpet of the next had each
+    // stopped at its own face of the wall, with a strip of bare boards a step lower between them.
+    const threshold = (op, s, e) => {
+      if (op.threshold === false) return;
+      const outer = (o.matOut && o.outSign) || (this.zone !== 'mansion' && Math.abs(y0) < 0.5);
+      if (!outer && op.type !== 'door') return;
+      const th = op.threshold || (outer ? 'gothicTrim' : op.casing || 'darkWood'), lip = outer ? 0.015 : 0.012, top = y0 + (outer ? 0.042 : 0.036);
+      if (axis === 'x') this.boxE(th, s, e, y0, top, c - t / 2 - lip, c + t / 2 + lip); else this.boxE(th, c - t / 2 - lip, c + t / 2 + lip, y0, top, s, e);
+    };
     let cur = a0;
     for (const op of openings) {
       const s = op.at - op.w / 2, e = op.at + op.w / 2;
@@ -855,18 +865,21 @@ class Builder {
           y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room, head: head - y0,
         };
         this.doorways.push(d);
+        // an outside door has a stone threshold through the thickness of its wall. (There had been none: the floors of the rooms
+        // stop at the inner face of the wall and the paving at the outer, so under the front doors, the lodge door, the garage
+        // doors and the rest a strip of the bare ground showed, grass and all.)
+        threshold(op, s, e);
         // casing
         const cm = op.casing || 'darkWood';
         const ct = t + 0.06;
-        if (axis === 'x') {
-          this.boxE(cm, s - 0.08, s, y0, head + 0.08, c - ct / 2, c + ct / 2);
-          this.boxE(cm, e, e + 0.08, y0, head + 0.08, c - ct / 2, c + ct / 2);
-          this.boxE(cm, s - 0.08, e + 0.08, head, head + 0.1, c - ct / 2, c + ct / 2);
-        } else {
-          this.boxE(cm, c - ct / 2, c + ct / 2, y0, head + 0.08, s - 0.08, s);
-          this.boxE(cm, c - ct / 2, c + ct / 2, y0, head + 0.08, e, e + 0.08);
-          this.boxE(cm, c - ct / 2, c + ct / 2, head, head + 0.1, s - 0.08, e + 0.08);
-        }
+        // (a door in an outside wall of two skins can name one surround for outdoors and another for indoors: the front doors had
+        //  been framed in weathered stone inside the hall as well as out.)
+        const split = !!(o.matOut && o.outSign && op.casingIn && op.casingIn !== cm), cin = op.casingIn;
+        const cased = (a0, a1, ya, yb) => {
+          for (const [m, lo, hi] of split ? [[cm, Math.min(c, c + o.outSign * ct / 2), Math.max(c, c + o.outSign * ct / 2)], [cin, Math.min(c, c - o.outSign * ct / 2), Math.max(c, c - o.outSign * ct / 2)]] : [[cm, c - ct / 2, c + ct / 2]])
+            if (axis === 'x') this.boxE(m, a0, a1, ya, yb, lo, hi); else this.boxE(m, lo, hi, ya, yb, a0, a1);
+        };
+        cased(s - 0.08, s, y0, head + 0.08); cased(e, e + 0.08, y0, head + 0.08); cased(s - 0.08, e + 0.08, head, head + 0.1);
       } else if (op.type === 'window') {
         const sill = y0 + (op.sill || 0.9), head = y0 + (op.head || 2.7);
         seg(s, e, y0, sill);
@@ -880,6 +893,7 @@ class Builder {
         this.phys.addWall(gx[0], gx[1], gx[2], gx[3], sill, head, { kind: 'glass' });
       } else if (op.type === 'arch') {
         seg(s, e, y0 + (op.head || 3), y1);
+        threshold(op, s, e);
         this.doorways.push({ id: op.id || ('arch' + this.doorways.length), x: axis === 'x' ? op.at : c, z: axis === 'x' ? c : op.at, y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room, head: (op.head || 3) - 0.12 });
       }
       cur = e;
@@ -917,6 +931,10 @@ class Builder {
       this.box(fm, mid, cy + h / 4, c, w, bar, 0.06);
       this.box(fm, mid, head - 0.03, c, w, 0.06, 0.09);
       this.box('stone', mid, sill - 0.04, c + outSign * 0.05, w + 0.2, 0.08, t + 0.12);
+      // the window board: painted wood over the stone, from the sash to a nosing proud of the wall (the weathered stone of the sill had run on into the room)
+      if (t / 2 - 0.05 > 0.02) this.box(sashFm, mid, sill + 0.006, c - outSign * (0.08 + (t / 2 - 0.05) / 2), w - 0.004, 0.012, t / 2 - 0.05);
+      if (t / 2 - 0.05 > 0.02) { this.box(sashFm, mid, sill + 0.006, c - outSign * (t / 2 + 0.014), w + 0.26, 0.012, 0.032);   // its horns, and the apron under it over the end of the stone
+        this.box(sashFm, mid, sill - 0.043, c - outSign * (t / 2 + 0.011), w + 0.22, 0.09, 0.024); }
       // (no shutter leaves: the ninety there were had been drawn inside the wall beside each window, where nothing could see them,
       //  and the curtains hang in that place)
     } else {
@@ -926,6 +944,9 @@ class Builder {
       this.box(fm, c, cy + h / 4, mid, 0.06, bar, w);
       this.box(fm, c, head - 0.03, mid, 0.09, 0.06, w);
       this.box('stone', c + outSign * 0.05, sill - 0.04, mid, t + 0.12, 0.08, w + 0.2);
+      if (t / 2 - 0.05 > 0.02) this.box(sashFm, c - outSign * (0.08 + (t / 2 - 0.05) / 2), sill + 0.006, mid, t / 2 - 0.05, 0.012, w - 0.004);
+      if (t / 2 - 0.05 > 0.02) { this.box(sashFm, c - outSign * (t / 2 + 0.014), sill + 0.006, mid, 0.032, 0.012, w + 0.26);
+        this.box(sashFm, c - outSign * (t / 2 + 0.011), sill - 0.043, mid, 0.024, 0.09, w + 0.22); }
     }
     const rec = {
       id: op.id || ('window' + this.windows.length), zone: this.zone, room: this.room,
@@ -944,6 +965,7 @@ class Builder {
     const rec = this.grid.addLight(Object.assign({ zone: this.zone, room: this.room, level: this.levelName }, o));
     const [x, y, z] = o.pos;
     const style = o.style || 'pendant';
+    rec.style = style;                    // (the room's finishes look for its pendant, to put the ceiling rose over it: 48-interior)
     const nx = o.nx || 0, nz = o.nz || 0; // wall normal for sconces
     let bulbSize = 0.12;
     const drawn = BM.drawFitting ? BM.drawFitting(this, style, o, rec) : undefined; // the finer fittings, in 31c
@@ -1056,14 +1078,21 @@ class Builder {
      'both'), swing (+1|-1: the side the free edge moves to, along the wall's
      normal), mat, dur, sound ('creak'|'groan'), label, wallT. */
   hingedDoor(o) {
-    const y0 = o.y0 !== undefined ? o.y0 : this.levelFloor(), h = o.h || 2.1, w = o.w, thick = o.thick || 0.07, axis = o.axis;
+    const y0 = o.y0 !== undefined ? o.y0 : this.levelFloor(), w = o.w, thick = o.thick || 0.07, axis = o.axis;
+    // A leaf fills its doorway. Where the opening it hangs in is taller than the height the leaf was given, the leaf is made to fit
+    // it, less a crack at the head: doors all over the house and the lodge had stood 5 to 20 cm short of the heads of their frames,
+    // with daylight over the top of them. (A garden gate, which need not reach its arch, asks not to be fitted.)
+    // And it hangs a finger clear of its threshold, so that it swings over the tiles, parquet and carpet of the rooms and not through them.
+    let h = o.h || 2.1, lift = 0;
+    { const dw = this.doorways.find(d => d.axis === axis && Math.abs(d.y - y0) < 0.1 && Math.abs((axis === 'x' ? d.x : d.z) - o.at) < 0.06 && Math.abs((axis === 'x' ? d.z : d.x) - o.c) < 0.35);
+      if (dw && o.fit !== false) { if (dw.head - h > 0.012 && dw.head - h < 0.3) h = dw.head - 0.004; lift = 0.046; h -= lift; } }
     const hinges = o.hinge === 'both' ? [-1, 1] : [o.hinge === 'high' ? 1 : -1];
     const leafW = o.hinge === 'both' ? w / 2 : w;
     const leaves = [];
     for (const hs of hinges) {
       const pivot = new THREE.Group();
       const along = o.at + hs * w / 2;
-      if (axis === 'x') pivot.position.set(along, y0, o.c); else pivot.position.set(o.c, y0, along);
+      if (axis === 'x') pivot.position.set(along, y0 + lift, o.c); else pivot.position.set(o.c, y0 + lift, along);
       this.root.add(pivot);
       const sign = -hs; // the leaf runs from its hinge towards the door's centre
       const lx = axis === 'x' ? sign * leafW / 2 : 0, lz = axis === 'x' ? 0 : sign * leafW / 2;
@@ -1223,8 +1252,8 @@ class Builder {
       } else if (o.plaque) {
         this.box('brass', x, y, z, n[0] ? 0.02 : 0.3, 0.18, n[1] ? 0.02 : 0.3);
       } else {
-        const p = this.box('paper', x, y + 0.005, z, 0.21, 0.01, 0.29, o.ry || 0.2);
-        p.userData.paper = true;
+        const p = this.box('paper', x, y + 0.002, z, 0.21, 0.004, 0.29, o.ry || 0.2);   // (a few sheets: it had been a slab a centimetre thick)
+        p.userData.paper = true; (this.notes || (this.notes = [])).push(p);
       }
     }
     return this.interactable(Object.assign({ id, kind: 'readable', title, text, pos, n, label: 'Read: ' + title }, o));

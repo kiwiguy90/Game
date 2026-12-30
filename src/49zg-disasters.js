@@ -109,10 +109,40 @@ BM.buildDisasters = function (B, game) {
     (D.items = D.items || []).push(item);
     return item;
   };
-  const bucket = g => { B.mesh(G.cyl, 'fireRed', 0, 0.16, 0, 0.3, 0.32, 0.3, 0, g); };   // (full of sand, painted FIRE on the side)
-  const extinguisher = g => { B.mesh(G.cyl, 'fireRed', 0, 0.32, 0, 0.17, 0.62, 0.17, 0, g); B.box('black', 0.07, 0.6, 0, 0.18, 0.025, 0.04, 0, g); };   // the red cylinder and its hose
+  // (a fire bucket: wider at the brim than the foot, hollow, a rolled rim, sand to within a finger of it, FIRE lettered round
+  //  the side and an iron bail it hangs by. It had been a plain red drum, and three of them on their rail read as lampshades.)
+  const sandM = BM.matte({ color: 0x8f7a52 });
+  const fireCard = (() => {      // (the letters alone, in cream paint: the red between them is the bucket's own)
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const q = c.getContext('2d');
+    q.clearRect(0, 0, 128, 64); q.fillStyle = '#e6d9b4'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = 'bold 46px Georgia, "Times New Roman", serif'; q.fillText('FIRE', 64, 34);
+    const m = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(c), transparent: true, alphaTest: 0.45, shininess: 12, specular: 0x222222 }); m.userData.unique = true; return m;
+  })();
+  const bucketGeo = () => BM.statuaryGeo('fireBucket', () => { const q = new THREE.LatheGeometry([[0.001, 0], [0.108, 0], [0.116, 0.012], [0.148, 0.296], [0.157, 0.3], [0.159, 0.31], [0.154, 0.32], [0.144, 0.318], [0.14, 0.3], [0.11, 0.014], [0.001, 0.014]].map(p => new THREE.Vector2(p[0], p[1])), 16); q.computeVertexNormals(); return q; });
+  const letterGeo = () => BM.statuaryGeo('fireBucketLetters', () => new THREE.CylinderGeometry(0.1401, 0.1299, 0.09, 10, 1, true, Math.PI / 2 - 0.65, 1.3));   // (a patch bent to the bucket's side, facing the room)
+  const bailGeo = () => BM.statuaryGeo('fireBucketBail', () => {      // (three bars in one piece)
+    const pos = [];
+    for (const [cx, cy, cz, sx, sy, sz] of [[0, 0.36, -0.152, 0.012, 0.085, 0.012], [0, 0.36, 0.152, 0.012, 0.085, 0.012], [0, 0.4, 0, 0.012, 0.012, 0.316]]) { const b = new THREE.BoxGeometry(sx, sy, sz).toNonIndexed(); b.translate(cx, cy, cz); for (const v of b.attributes.position.array) pos.push(v); b.dispose(); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.computeVertexNormals(); return q;
+  });
+  const bucket = g => {
+    B.mesh(bucketGeo(), 'fireRed', 0, 0, 0, 1, 1, 1, 0, g);
+    g.userData.sand = B.mesh(G.cyl, sandM, 0, 0.289, 0, 0.276, 0.012, 0.276, 0, g);
+    B.mesh(letterGeo(), fireCard, 0, 0.17, 0, 1, 1, 1, 0, g);
+    B.mesh(bailGeo(), 'iron', 0, 0, 0, 1, 1, 1, 0, g);        // the bail: up from each side of the rim and over, onto the rail's hook
+  };
+  // (an old water extinguisher: a domed top, a brass cap with the knob you strike, a short hose down its side, a band of instructions)
+  const extinguisher = g => {
+    B.mesh(G.cyl, 'fireRed', 0, 0.31, 0, 0.17, 0.58, 0.17, 0, g); B.mesh(G.sphere, 'fireRed', 0, 0.6, 0, 0.17, 0.11, 0.17, 0, g);
+    B.mesh(G.cyl, 'black', 0, 0.013, 0, 0.178, 0.026, 0.178, 0, g); B.mesh(G.cyl, 'paper', 0, 0.36, 0, 0.173, 0.13, 0.173, 0, g);
+    B.mesh(G.cyl, 'brass', 0, 0.665, 0, 0.06, 0.05, 0.06, 0, g); B.mesh(G.lowSphere, 'brass', 0, 0.71, 0, 0.05, 0.05, 0.05, 0, g);
+    B.box('black', 0.092, 0.44, 0, 0.022, 0.38, 0.022, 0, g);
+  };
+  // (each bucket's bail sits on an iron hook that stands out from the rail)
+  const hook = (x, y, z) => { B.box('iron', x + 0.1, y - 0.013, z, 0.24, 0.014, 0.016); B.box('iron', x + 0.215, y + 0.004, z, 0.012, 0.034, 0.016); };
+  for (let i = 0; i < 3; i++) hook(-5.86, 1.36, 0.55 + i * 0.4);
+  hook(-13.86, 1.36, -4.52);   // (clear of the pantry door: it had hung across the door's casing, a hand into the doorway)
   B.box('iron', -5.86, 1.35, 0.95, 0.04, 0.04, 1.1); for (let i = 0; i < 3; i++) carryItem('fire-bucket-' + i, 'bucket', [-5.66, 0.96, 0.55 + i * 0.4], [1, 0], bucket);
-  B.box('iron', -13.86, 1.35, -5.0, 0.04, 0.04, 0.5); carryItem('fire-bucket-3', 'bucket', [-13.66, 0.96, -5.0], [1, 0], bucket);
+  B.box('iron', -13.86, 1.35, -4.52, 0.04, 0.04, 0.4); carryItem('fire-bucket-3', 'bucket', [-13.66, 0.96, -4.52], [1, 0], bucket);
   carryItem('extinguisher-kitchen', 'extinguisher', [-8.34, 0.0, -11.66], [0, 1], extinguisher);
   carryItem('extinguisher-landing', 'extinguisher', [5.72, 4.2, -5.2], [-1, 0], extinguisher);
   carryItem('extinguisher-cellar', 'extinguisher', [-5.7, -3.2, -4.0], [1, 0], extinguisher);
@@ -230,7 +260,7 @@ function fireNear(game) {
 function fight(game, R) {
   const D = game.dis, it = D.held, A = game.audio;
   if (it.kind === 'bucket') {
-    R.burn = Math.max(0, R.burn - 0.32); R.fuel *= 0.85; it.used = true;
+    R.burn = Math.max(0, R.burn - 0.32); R.fuel *= 0.85; it.used = true; if (it.g.userData.sand) it.g.userData.sand.visible = false;   // (the sand is gone out of it)
     A.burst && A.burst(A.white, 'lowpass', 1200, 1, 0.35, 0.01, 0.5);
     say(game, R.burn <= 0 ? 'The sand smothers the last of it in the ' + R.name + '.' : 'The sand goes over the flames with a hiss and a cough of smoke. It is beaten back — not out.', 4);
     it.home = true; it.g.visible = true; D.held = null; game.carry = null;   // (the empty bucket goes back on its hook)

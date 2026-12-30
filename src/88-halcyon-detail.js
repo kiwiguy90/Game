@@ -192,7 +192,7 @@ BM.buildHalcyonDetail = function (B, game) {
   B.room = 'spa';
   // robes on hooks, stacked towels, a stone basin of water, candles, a tall plant
   for (let i = 0; i < 2; i++) { const x = 42.4 + i * 0.6; B.box('hBrass', x, 1.8, -2.86, 0.03, 0.03, 0.08);
-    BM.coat(B, 'hTowel', x, 1.8, -2.812, i ? 0.06 : -0.05, { len: 1.15 }); }   // (a robe hangs in folds from its collar: 31f-linen)
+    BM.coat(B, 'hTowel', x, 1.8, -2.812, i ? 0.06 : -0.05, { len: 1.15, plain: true }); }   // (a robe hangs in folds from its collar: 31f-linen)
   // (the basin is cut into the top of a travertine block: a ledge at one end for the towels, one at the other for the candles, the water between)
   B.solid(null, 26.5, 27.1, 0, 0.9, -2.6, -1.2, { kind: 'furniture', tag: 'basin' });
   B.boxE('hTravertine', 26.5, 27.1, 0, 0.8, -2.6, -1.2); B.boxE('hTravertine', 26.5, 27.1, 0.8, 0.9, -2.6, -2.18); B.boxE('hTravertine', 26.5, 27.1, 0.8, 0.9, -1.44, -1.2);
@@ -243,7 +243,7 @@ BM.buildHalcyonDetail = function (B, game) {
   B.box('hTowelGrey', 22, F1 + 0.015, -14.6, 1.0, 0.012, 0.6); B.box('hTowelGrey', 19.1, F1 + 0.015, -10, 0.6, 0.012, 1.4);
   B.solid('hMarble', 25.4, 25.9, F1, F1 + 0.45, -4.1, -3.1, { kind: 'furniture', tag: 'shower bench' }); for (let i = 0; i < 3; i++) B.mesh(G.cyl, ['hWhite', 'hBottleAmber', 'hCeramicDark'][i], 25.7, F1 + 0.55, -3.9 + i * 0.25, 0.07, 0.2, 0.07);
   B.mesh(G.cyl, 'hChrome', 24.8, C2 - 0.06, -3.1, 0.3, 0.02, 0.3); B.box('hBlackSteel', 24.8, F1 + 0.025, -2.3, 1.1, 0.006, 0.06);
-  B.box('hBlackSteel', 18.14, F1 + 1.9, -2.6, 0.08, 0.04, 0.04); BM.coat(B, 'hTowelGrey', 18.2, F1 + 1.9, -2.6, Math.PI / 2, { len: 1.2 });   // a robe on its hook on the wall (31f-linen)
+  B.box('hBlackSteel', 18.14, F1 + 1.9, -2.6, 0.08, 0.04, 0.04); BM.coat(B, 'hTowelGrey', 18.2, F1 + 1.9, -2.6, Math.PI / 2, { len: 1.2, plain: true });   // a robe on its hook on the wall (31f-linen)
   // a bench by the glass, a tall plant, a stool by the bath
   B.box('hTeak', 22.5, F1 + 0.42, -6.5, 1.6, 0.05, 0.42); for (const s of [-1, 1]) B.box('hTeak', 22.5 + s * 0.72, F1 + 0.2, -6.5, 0.05, 0.4, 0.4); B.box('hTowel', 22.0, F1 + 0.48, -6.5, 0.4, 0.07, 0.3);
   P.addWall(21.7, 23.3, -6.72, -6.28, F1, F1 + 0.45, { kind: 'furniture', tag: 'bench' });

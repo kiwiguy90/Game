@@ -1845,7 +1845,8 @@ suite('budgets', () => {
   assert(geos.size - sculpt - realG - plantG <= 20, 'unique geometries ' + (geos.size - sculpt - realG - plantG));
   const plantKinds = new Set([...geos].filter(isPlant).map(canon)).size;   // (a tree's patches of ground share one shape: 55-optimize)
   assert(plantKinds >= 30 && plantKinds <= 80, 'scanned plants: wood and leaf pieces ' + plantKinds);
-  assert(sculpt <= 130, 'statuary, car, fitting and stair geometries ' + sculpt);   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs;
+  assert(sculpt <= 136, 'statuary, car, fitting and stair geometries ' + sculpt);   // (135 with a hessian sack, a wicker tub chair, a decanter, a fire bucket, its lettering and its bail, and the plaster ceiling rose)
+  //   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs;
                                                                                     //  116 with the hollow bath, basin, pedestal, pan and seat, the suit of armour's four turned parts, the library globe's two,
                                                                                     //  the dress form and the shooting brake's three; 126 with the hanging coat, the piano's sheet, the wine bottle in
                                                                                     //  the cellar racks and the ring of the door knockers and the mangle's wheel)

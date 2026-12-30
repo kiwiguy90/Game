@@ -377,7 +377,85 @@ they found was put right:
   loose ones sticking out of the racks, and twine round the bales); switch
   labels in the kitchen and bathroom were behind the wall tiles; the hall's
   wall lamps had their back plates inside the wall; the flower border along
-  the east front ran on through the conservatory, over its tiled floor.
+  the east front ran on through the conservatory, over its tiled floor. The
+  conservatory's armchair was plain white blocks (it is a woven wicker tub
+  chair now, with cushions), and the decanters on the sideboard were faint
+  balls of glass with a pink puck inside (they are turned cut glass now, with
+  a stopper, and port standing dark in the bottom of each).
+- **things lying where they should**: measuring what was under every loose
+  thing found three faults that ran through the whole house. Written notes
+  were slabs a centimetre thick hung up to three centimetres over their
+  tables (each is a few sheets now, and the game lays every one on whatever
+  is truly under it once the furniture is in). Flat round things had been
+  built standing on edge, so the courtyard drain was half buried in the
+  cobbles, the hall's letter tray stood up through its table, the birdcages
+  had no floor and the lid of the transformer on the lane pole was a fin
+  (all lie flat now, and the cage has a tray, a perch and a ring to hang
+  by). And no room had a ceiling rose, because the search that placed them
+  looked for a mark the lights did not carry: the reception rooms, the
+  bedrooms and the landings have a moulded plaster rose over the pendant
+  again, a boss in a ring of sixteen leaves;
+- **the same round found**: the lodge telephone hanging behind the window
+  curtain with its dial to the wall (it is on the wall between the curtain
+  and the door now); the gallery's candle stand in the middle of the runner
+  (it stands against the wall between two portraits); the fire buckets drawn
+  as red lampshades (they are hollow buckets now, with a rolled rim, a wire
+  handle, FIRE lettered round the side and sand in them, hung from iron
+  hooks, and the extinguisher has its band, cap and hose); the hay bales as
+  three metre-wide blocks (four bales of the size a man lifts, bound the
+  long way with two strings); the watering can and the stable buckets as
+  grey drums (both are the scanned ones); the shooting brake's wipers and
+  the card under one of them buried inside the bonnet (they lie on the
+  screen); the knitting as a red slab on the floor with two rods stood in it
+  (a basket, three balls of wool and the needles through one); and the
+  sodden letters the flood leaves on the cellar floor hanging a finger over
+  the flags;
+- **doors and doorways**: measuring every door against the opening it hangs
+  in showed that not one filled its frame. The doors between rooms stopped
+  10 cm short of the head, the front doors, the lodge door and the chapel
+  door up to 20 cm, with daylight over the top of them (a leaf is made to
+  fit its doorway now, whatever height it was given). No outside doorway had
+  a threshold either: the floors stop at the inner face of the wall and the
+  paving at the outer, so a strip of bare ground, grass and all, showed
+  under the front doors, the lodge door, the garage doors and the rest
+  (each has a dressed stone sill through the wall now, and every door
+  between rooms a hardwood strip, where tiles had met parquet across a gap). Door leaves hang a finger
+  clear of those, so they swing over the carpets and tiles and not through
+  them. Windows have a painted board and apron inside over the weathered
+  stone of the sill, and the front doors are framed in dressed stone
+  outside and in joinery inside, instead of the rubble of the walls;
+- **the walk after that found**: the steel door of each switchboard drawn
+  turned the wrong way about, so that it stood loose in the room a step from
+  the cabinet it belonged to (each hangs on two hinges at the cabinet's side
+  now, and the lodge's is hung on the corner side, clear of the curtain);
+  moss on the yard cobbles, the tennis court and the lane's edge lying as
+  square green mats (soft ragged patches now, thinning to crumbs at the
+  edge); the child's footprints on the landing lying under the carpet runner
+  (they are on it); Eleanor's sampler hung behind a shutter and a curtain;
+  the lodge's bar heater standing under a curtain that hung through it (it
+  is under the window now); the linen shelves standing across the landing
+  window with its curtain through the sheets, and a wardrobe in each of two
+  bedrooms with a curtain through its corner (all three moved clear); the
+  two umbrella stands as solid drums with a pair of rods stood on the lid
+  (each is a tube on a drip tray now, with two furled umbrellas and a stick
+  leaning in it); the coat stands built as side tables two metres high (a
+  turned post on a round foot with eight bentwood hooks, a bowler on the
+  top), the lodge keeper's coat as a cream box, and the coats themselves
+  without collar, lapels or buttons (they have all three, and the overcoats
+  are dark loden and not the pale green of the cushions); the barometer
+  hanging in the open archway of the hall with nothing behind it (the house
+  has one barometer now, a banjo case with a dial and a thermometer, on the
+  wall by the front door); the dinner gong hanging in its frame by nothing
+  (two cords); the kitchen's fire bucket hung across the casing of the
+  pantry door, a hand into the doorway (moved along the wall); the stone
+  head over the lodge door hanging 20 cm down across the top of its own
+  doorway (lifted over it); fallen leaves lying as tan cards up to 30 cm
+  long, 260 of them on the lane and six under every tree (drifts of small
+  pointed leaves now, most of them toward the lane's edges); the lane's
+  potholes as one rectangle of earth with a rectangle of water on it (a
+  ragged patch of broken road with a round pool lying in it); and the mossy
+  rubble of the garden walls used indoors, for the plinth under the suit of
+  armour (oak) and the pantry's cold shelf (marble).
 
 At Halcyon the same checks found the spa's cold plunge and its stone basin
 drawn as solid blocks with the water sealed inside them (both are hollow now,

@@ -43,10 +43,11 @@ BM.buildPolish = function (B, game) {
   // (the plan itself, the surveyor's sheet of 1961 (49p), in a tall gilt frame over the settle: it had been a card with a title on it)
   B.box('gilt', -5.87, 1.95, -3.65, 0.03, 1.1, 0.92);
   B.mesh(G.plane, BM.estatePlanMat(), -5.853, 1.95, -3.65, 0.82, 1.0, 1, Math.PI / 2);
-  // a long-case barometer and a brass dinner gong by the arch
-  B.box('darkWood', -0.95, 1.6, -0.14, 0.18, 1.0, 0.04); B.mesh(G.cyl, 'brass', -0.95, 1.95, -0.17, 0.14, 0.02, 0.14).rotation.x = Math.PI / 2;
+  // a brass dinner gong by the arch
+  // (the barometer that hung here was in the open archway itself, with nothing behind it: the house's one barometer is by the front door)
   B.box('darkWood', 1.6, 0.6, -0.5, 0.06, 1.2, 0.06); B.box('darkWood', 2.4, 0.6, -0.5, 0.06, 1.2, 0.06); B.box('darkWood', 2.0, 1.18, -0.5, 0.86, 0.05, 0.06);
   { const gong = B.mesh(G.cyl, 'brass', 2.0, 0.78, -0.5, 0.6, 0.03, 0.6); gong.rotation.x = Math.PI / 2; gong.updateMatrix(); }
+  for (const e of [-1, 1]) B.box('black', 2.0 + e * 0.13, 1.1, -0.5, 0.006, 0.13, 0.006);   // the two cords it hangs by (it had hung in the frame by nothing)
   solid(1.55, 2.45, -0.6, -0.4, 0, 1.2, 'dinner gong');
 
   /* ======================= THE BOOT ROOM AND GUNS ======================= */

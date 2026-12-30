@@ -160,7 +160,7 @@ BM.buildAppliances = function (B, game) {
   B.furniture('darkWood', -7.1, 80.4, 0, 1.4, 1.0, 0.4, 'lodge cabinet');
   B.furniture('metalDark', -13.5, 82.1, 0, 0.5, 1.3, 0.6, 'filing cabinet');
   B.furniture('darkWood', -6.5, 87.4, 0, 0.3, 1.8, 0.3, 'coat stand');
-  B.box('fabricCream', -6.5, 1.55, 87.4, 0.45, 0.5, 0.3);
+  BM.coat(B, 'canvas', -6.5 - 0.175, 1.69, 87.4, -Math.PI / 2, { len: 1.05 });   // (a keeper's drab canvas coat: in cream it hung there like a doctor's)   // the keeper's mackintosh on it (this had been a cream box)
   // the estate plan on the wall, framed: the surveyor's sheet (49p), every building and path on it. (It had been a sheet of blank
   // paper, and that was behind its own frame, inside the plaster.)
   B.box('frame', -6.215, 1.9, 81.2, 0.03, 1.0, 0.84);
@@ -174,9 +174,10 @@ BM.buildAppliances = function (B, game) {
   control(lRadio, [-7.65, 1.1, 80.6], [0, 1], { approachDist: 0.6 });
   const lKettle = kettle('lodge-kettle', 'Kettle', 'lodge', -6.55, 1.0, 80.42, Math.PI);
   control(lKettle, [-6.55, 1.1, 80.6], [0, 1], { approachDist: 0.6 });
-  const lHeater = heater('lodge-heater', 'Bar heater', 'lodge', -11.3, 0, 87.62, 0, -1);
-  B.furniture(null, -11.3, 87.62, 0, 0.8, 0.6, 0.25, 'bar heater');
-  control(lHeater, [-11.3, 0.5, 87.42], [0, -1], { approachDist: 0.9 });
+  // (under the window, between the curtains: it had stood with the foot of one curtain hanging through its top)
+  const lHeater = heater('lodge-heater', 'Bar heater', 'lodge', -12.4, 0, 87.62, 0, -1);
+  B.furniture(null, -12.4, 87.62, 0, 0.8, 0.6, 0.25, 'bar heater');
+  control(lHeater, [-12.06, 0.5, 87.42], [0, -1], { approachDist: 0.9 });   // (its switch at the end of it, clear of the window catch above)
   clock('lodge-clock', 'Wall clock', 'lodge', -6.22, 2.3, 85.6, -1, 0);
 
   /* ======================= THE HOUSE ======================= */

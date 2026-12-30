@@ -25,6 +25,43 @@ function rod(B, mat, a, b, r) {
   m.quaternion.copy(_q.setFromUnitVectors(_u, _d)); m.updateMatrix();
   return m;
 }
+BM.rod = rod;
+
+/* A banjo barometer hung on a wall: a slim stem with a thermometer up it, a round case below with the dial in a brass ring, a cap
+   and finial on the top. (x, z) is a point on the wall's face, (nx, nz) the way the wall faces, y the middle of the stem. */
+BM.barometer = function (B, x, z, nx, nz, y) {
+  const P = d => [x + nx * d, z + nz * d];
+  const bx = (mat, yy, d, w, h, t) => { const p = P(d); return B.box(mat, p[0], yy, p[1], nz ? w : t, h, nz ? t : w); };
+  const face = (mat, yy, d, dia, t) => { const p = P(d), m = B.mesh(G.cyl, mat, p[0], yy, p[1], dia, t, dia); if (nz) m.rotation.x = Math.PI / 2; else m.rotation.z = Math.PI / 2; m.updateMatrix(); return m; };
+  bx('darkWood', y + 0.2, 0.016, 0.085, 0.62, 0.032); bx('darkWood', y + 0.525, 0.018, 0.12, 0.04, 0.036);
+  { const p = P(0.018); B.mesh(G.sphere, 'brass', p[0], y + 0.565, p[1], 0.035, 0.045, 0.035); }
+  face('darkWood', y - 0.24, 0.022, 0.28, 0.044); face('darkWood', y - 0.43, 0.016, 0.1, 0.032);
+  face('brass', y - 0.24, 0.05, 0.225, 0.012);
+  { const p = P(0.0568); B.mesh(G.disc, BM.labelMat('CHANGE\nRAIN          FAIR\n\n\nSTORMY        V. DRY', { w: 256, h: 256, size: 19, bg: '#e9e2cc', fg: '#2a2418', border: '#e9e2cc' }), p[0], y - 0.24, p[1], 0.2, 0.2, 1, Math.atan2(nx, nz)); }
+  { const n = bx('black', y - 0.24, 0.0585, 0.004, 0.13, 0.003); if (nz) n.rotation.z = -0.7 * nz; else n.rotation.x = -0.7 * nx; n.updateMatrix(); }   // the hand
+  bx('paper', y + 0.23, 0.0335, 0.032, 0.36, 0.003); bx('black', y + 0.17, 0.0355, 0.005, 0.2, 0.002);                                       // the thermometer
+};
+
+/* An umbrella stand: a tube with a rolled rim on a drip tray, dark inside, and in it two furled umbrellas and a walking stick, each
+   leaning its own way against the rim. (There had been a solid drum with two black rods standing up out of its lid.)
+   away = the direction, in radians about y, that the things in it lean: out from the wall. */
+BM.umbrellaStand = function (B, x, z, mat, away) {
+  B.mesh(G.cyl, mat, x, 0.012, z, 0.31, 0.024, 0.31);                                                             // the drip tray
+  B.mesh(G.cyl, mat, x, 0.29, z, 0.235, 0.53, 0.235);                                                             // the tube
+  B.mesh(G.cyl, mat, x, 0.553, z, 0.262, 0.022, 0.262); B.mesh(G.cyl, mat, x, 0.1, z, 0.25, 0.02, 0.25);          // its rolled rim, and a band
+  { const d = B.mesh(G.disc, 'black', x, 0.5648, z, 0.2, 0.2, 1); d.rotation.x = -Math.PI / 2; d.updateMatrix(); }   // (dark inside)
+  const lean = (a, tilt, kind) => {
+    const dx = Math.sin(a), dz = Math.cos(a), s = Math.sin(tilt), c = Math.cos(tilt);
+    const p = (t, side, drop) => [x - dx * 0.045 + dx * s * t + dz * (side || 0), 0.03 + c * t - (drop || 0), z - dz * 0.045 + dz * s * t - dx * (side || 0)];   // t metres up it from its foot
+    if (kind === 'stick') { rod(B, 'darkWood', p(0), p(0.9), 0.011); const k = p(0.915); B.mesh(G.sphere, 'brass', k[0], k[1], k[2], 0.042, 0.042, 0.042); return; }
+    rod(B, 'chrome', p(0), p(0.09), 0.006);                                                                       // the ferrule
+    { const a0 = p(0.08), a1 = p(0.68), m = B.mesh(G.cone, kind, (a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2, (a0[2] + a1[2]) / 2, 0.075, 0.6, 0.075);   // the furled cover, its point down
+      _d.set(a0[0] - a1[0], a0[1] - a1[1], a0[2] - a1[2]).normalize(); m.quaternion.copy(_q.setFromUnitVectors(_u, _d)); m.updateMatrix(); }
+    rod(B, 'black', p(0.7), p(0.8), 0.007);
+    rod(B, 'darkWood', p(0.79), p(0.875), 0.012); rod(B, 'darkWood', p(0.868), p(0.868, 0.075), 0.012); rod(B, 'darkWood', p(0.868, 0.068), p(0.868, 0.068, 0.055), 0.012);   // the crook
+  };
+  lean(away - 0.75, 0.2, 'black'); lean(away + 0.55, 0.17, BM.M('fabricGreen')); lean(away + 2.6, 0.12, 'stick');
+};
 /* Glass and cloth that glow with their light: one material per fitting, lit from the record by the effects pass. */
 function glowing(rec, hex, shin) {
   const m = new THREE.MeshPhongMaterial({ color: hex, shininess: shin || 30, specular: 0x222222, side: THREE.DoubleSide });
@@ -223,7 +260,7 @@ BM.drawFitting = function (B, style, o, rec) {
       const glass = glowing(rec, 0xd8dcd0, 90);
       B.mesh(lathe('cageGlass', [[0.08, 0.12], [0.09, 0.05], [0.08, -0.04], [0.04, -0.09], [0.001, -0.1]], 14), glass, x, y, z, 1, 1, 1);
       for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; const w = B.box('iron', x, y + 0.01, z, 0.006, 0.22, 0.2); w.rotation.y = a; w.updateMatrix(); }
-      B.mesh(G.ring, 'iron', x, y - 0.03, z, 0.22, 0.22, 0.22).rotation.x = -Math.PI / 2;
+      B.mesh(G.ring, 'iron', x, y - 0.03, z, 0.22, 0.22, 0.22).rotation.x = Math.PI / 2;   // (the hoop round the glass, its face down to whoever looks up at it)
       rec.bulb = dyn(B.mesh(G.lowSphere, bulbMat(), x, y + 0.01, z, 0.07, 0.09, 0.07));
       return 0;
     }
@@ -271,5 +308,50 @@ BM.softenDamp = function () {
   const gr = g.createRadialGradient(32, 26, 4, 32, 32, 31); gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#999'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(0,0,0,' + rnd() * 0.4 + ')'; g.beginPath(); g.arc(rnd() * 64, rnd() * 64, 2 + rnd() * 6, 0, 6.3); g.fill(); }
   m.alphaMap = new THREE.CanvasTexture(c); m.opacity = 0.6; m.needsUpdate = true;
+};
+/* Moss and creeping soil, as they lie on paving: a ragged cushion that thins to nothing at its edge, with crumbs of it round about
+   and bare stone showing through in places. (The patches had been flat boxes with square corners, and lay on the setts, the lane
+   and the tennis court like rubber mats.) The colour is the named material's; the shape is this one mask, turned and stretched. */
+BM.MAT_EXTRA = BM.MAT_EXTRA || {};
+BM.MAT_EXTRA.mossPatch = [0x2c3a22, 'grass', 0.4, 2, { transparent: true, opacity: 0.95, depthWrite: false }];
+BM.MAT_EXTRA.soilPatch = [0x2a1e16, 'gravel', 0.4, 2, { transparent: true, opacity: 0.95, depthWrite: false }];
+/* Fallen leaves, the same way: a drift of two dozen of them, each a pointed oval lying its own way, thickest in the middle. (They had
+   been flat tan cards up to 30 cm long, 260 of them on the lane and six under every tree.) */
+BM.MAT_EXTRA.leafDrift = [0x6e4b24, null, 0, 2, { transparent: true, opacity: 1, depthWrite: false }];
+BM.MAT_EXTRA.leafDrift2 = [0x4d2f17, null, 0, 2, { transparent: true, opacity: 1, depthWrite: false }];
+const PATCH_MAT = { moss: 'mossPatch', soil: 'soilPatch', leaves: 'leafDrift', leaves2: 'leafDrift2' };
+let patchMask = null, leafMask = null;
+const softMask = () => {
+  if (!patchMask) {
+      const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), rnd = BM.mulberry32(1887);
+      g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+      const dab = (px, py, r, a) => { const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(0.55, 'rgba(255,255,255,' + a * 0.7 + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fill(); };
+      for (let i = 0; i < 34; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 30; dab(64 + Math.cos(a) * d * 1.15, 64 + Math.sin(a) * d * 0.9, 9 + rnd() * 15, 0.55 + rnd() * 0.45); }   // the cushion
+      for (let i = 0; i < 150; i++) { const a = rnd() * 6.283, d = 26 + rnd() * 32; dab(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1 + rnd() * 2.6, 0.5 + rnd() * 0.5); }                    // crumbs round it
+      for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 44, px = 64 + Math.cos(a) * d, py = 64 + Math.sin(a) * d, r = 1.5 + rnd() * 4.5;                          // bare stone through it
+        const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(0,0,0,' + (0.5 + rnd() * 0.5) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fill(); }
+      patchMask = new THREE.CanvasTexture(c);
+  }
+  return patchMask;
+};
+const leavesMask = () => {
+  if (!leafMask) {
+    const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), rnd = BM.mulberry32(733);
+    g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, d = Math.pow(rnd(), 0.8) * 50, px = 64 + Math.cos(a) * d, py = 64 + Math.sin(a) * d, len = 5 + rnd() * 3.5, wid = len * (0.42 + rnd() * 0.2), v = Math.round(150 + rnd() * 105);
+      g.save(); g.translate(px, py); g.rotate(rnd() * 6.283); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+      g.beginPath(); g.moveTo(-len, 0); g.quadraticCurveTo(0, -wid * 1.5, len, 0); g.quadraticCurveTo(0, wid * 1.5, -len, 0); g.fill(); g.restore(); }
+    leafMask = new THREE.CanvasTexture(c);
+  }
+  return leafMask;
+};
+BM.softPatch = function (B, kind, x, y, z, sx, sz, ry) {
+  const leaves = kind === 'leaves' || kind === 'leaves2', m = BM.M(PATCH_MAT[kind] || 'mossPatch');
+  if (!m.alphaMap) {
+    m.alphaMap = leaves ? leavesMask() : softMask(); if (leaves) m.alphaTest = 0.3;
+    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.needsUpdate = true;
+  }
+  const p = B.mesh(G.ground, m, x, y, z, sx, 1, sz, ry); p.userData.instanceOK = true; p.castShadow = false;
+  return p;
 };
 })();

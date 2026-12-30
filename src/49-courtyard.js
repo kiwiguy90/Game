@@ -74,7 +74,7 @@ BM.buildCourtyard = function (B, game) {
   B.mesh(G.cyl, 'boards', -17.3, 0.55, -13.0, 0.9, 1.1, 0.9); B.mesh(G.cyl, 'water', -17.3, 1.08, -13.0, 0.82, 0.04, 0.82);
   P.addWall(-17.75, -16.85, -13.45, -12.55, 0, 1.1, { kind: 'furniture', tag: 'water butt' });
   B.box('iron', -17.6, 2.2, -12.3, 0.1, 4.4, 0.1); B.box('iron', -17.45, 1.3, -12.6, 0.08, 0.08, 0.5);
-  for (const x of [-6.9, -7.6]) { B.mesh(G.cyl, 'metalDark', x, 0.45, -23.3, 0.55, 0.9, 0.55); B.mesh(G.cyl, 'metalDark', x, 0.93, -23.3, 0.6, 0.06, 0.6); P.addWall(x - 0.3, x + 0.3, -23.6, -23.0, 0, 1, { kind: 'furniture', tag: 'dustbin' }); }
+  for (const x of [-6.9, -7.6]) { if (!(B.prop && B.prop('dustbin', x + (x > -7 ? 0.08 : -0.08), 0, -23.3, 0.92, x > -7 ? 0.3 : Math.PI + 0.2, { shadow: true }))) { B.mesh(G.cyl, 'metalDark', x, 0.45, -23.3, 0.55, 0.9, 0.55); B.mesh(G.cyl, 'metalDark', x, 0.93, -23.3, 0.6, 0.06, 0.6); } P.addWall(x - 0.3, x + 0.3, -23.6, -23.0, 0, 1, { kind: 'furniture', tag: 'dustbin' }); }
   B.box('iron', -7.2, 0.02, -22.4, 0.6, 0.04, 0.3, 0.4); // a lid blown off
   B.furniture('iron', -8.6, -23.4, 0, 0.8, 1.2, 0.5, 'mangle'); B.mesh(G.cyl, 'iron', -8.6, 1.1, -23.4, 0.14, 0.7, 0.14).rotation.z = Math.PI / 2;
   for (const [x, z] of [[-13.6, -23.2], [-14.3, -23.5]]) B.furniture('boards', x, z, 0, 0.6, 0.4, 0.5, 'crate');

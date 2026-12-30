@@ -14,6 +14,34 @@ const G = BM.G;
 const DRAWN_ROOMS = new Set(['dining', 'drawing', 'bedroom1', "eleanor's sitting room", "eleanor's bedroom", 'nursery', 'library', 'back sitting']);
 const NO_CURTAINS = new Set(['kitchen', 'pantry', 'bathroom', 'service', 'attic', 'linen', 'garage', 'annexe bath', 'shed', 'clock room', 'belfry', 'clock tower']);
 
+/* A curtain as it hangs: one metre of cloth in soft pleats, gathered tighter under the heading and fuller at the hem,
+   with a face on each side (it is seen from the room and, through the glass, from the garden). The panel's group is
+   stretched across the window as the curtain is drawn, so the same pleats lie close when it is open and wide when shut. */
+let CURTAIN = null;
+BM.curtainGeo = function () {
+  if (CURTAIN) return CURTAIN;
+  const N = 40, rows = [0, 0.07, 0.5, 1], pos = [], uv = [], idx = [];
+  const wave = (x, v) => { const a = 0.026 + 0.03 * v * v * (3 - 2 * v);
+    return a * Math.sin(Math.PI * 2 * 5 * x + 0.7 * Math.sin(Math.PI * 2 * 1.3 * x + 1.7)) + 0.011 * v * Math.sin(Math.PI * 2 * 11 * x + 2.1); };
+  for (const face of [1, -1]) {
+    const base = pos.length / 3;
+    for (let r = 0; r < rows.length; r++) for (let i = 0; i <= N; i++) {
+      const x = i / N - 0.5, v = rows[r];
+      pos.push(x, 0.5 - v - (r === rows.length - 1 ? 0.006 * Math.sin(x * 31) : 0), wave(x, v) + face * 0.006);
+      uv.push(i / N * 2.4, (1 - v) * 2.6);
+    }
+    for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < N; i++) {
+      const p = base + r * (N + 1) + i, q = p + 1, u = p + N + 1, w = u + 1;
+      if (face > 0) idx.push(p, u, q, q, u, w); else idx.push(p, q, u, q, w, u);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+  g.userData.canonical = 'statuary:curtain';
+  return CURTAIN = g;
+};
+
 BM.buildWindows = function (B, game) {
   const P = B.phys;
   game.openWindows = [];
@@ -54,7 +82,7 @@ BM.buildWindows = function (B, game) {
     const panels = [-1, 1].map(e => {
       const g = new THREE.Group(); g.position.set(px + tx * e * (w.w / 2 + 0.55), (top + bottom) / 2, pz + tz * e * (w.w / 2 + 0.55)); g.rotation.y = ry; B.root.add(g);
       // the panel's fixed edge is at the group's origin; it extends towards the window's centre
-      B.box('drape', -e * 0.5, 0, 0, 1.0, H - 0.1, 0.09, 0, g);
+      B.mesh(BM.curtainGeo(), 'drape', -e * 0.5, 0, 0, 1.0, H - 0.1, 1, 0, g);
       g.traverse(m => { m.userData.dynamic = true; });
       return { g, e };
     });

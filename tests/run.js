@@ -411,7 +411,8 @@ suite('arrival', () => {
     assert(['gate-upwn', 'gate-upws', 'gate-upen', 'gate-upes', 'avenue-upe80', 'avenue-upw72', 'avenue-upe72'].every(lamp), 'the piers and the first trees of the avenue are lit from the ground');
     const porch = lamp('lodge-porch'); assert(porch && porch.pos.z > 88.2 && porch.pos.z < 89.6 && Math.abs(porch.pos.x + 10) < 0.2, 'the lodge lantern hangs in its porch');
     // real pieces are drawn by the patch of ground they stand on, and the small ones not at all from far off (55-optimize)
-    let patches = 0, reach = 0; game.scene.traverse(o => { if (o.isInstancedMesh && /^model:/.test(o.geometry.userData.canonical || '')) { patches++; assert(o.frustumCulled && o.geometry.boundingSphere.radius < 80, 'a patch of real pieces has its own bounds'); if (o.userData.patch) reach++; } });
+    // (the books on the bookcase that swings are moving parts, drawn always: BM.instanceDynamic)
+    let patches = 0, reach = 0; game.scene.traverse(o => { if (o.isInstancedMesh && !o.userData.dynamicInstances && /^model:/.test(o.geometry.userData.canonical || '')) { patches++; assert(o.frustumCulled && o.geometry.boundingSphere.radius < 80, 'a patch of real pieces has its own bounds'); if (o.userData.patch) reach++; } });
     assert(patches > 20 && reach > 8, `real pieces in patches: ${patches}, ${reach} of them hidden from far off`);
   }
   const car = game.car, x3 = car.group.position.x;
@@ -1655,7 +1656,7 @@ suite('real pieces', () => {
   const S = build('manor'), { env, BM } = S, THREE = env.THREE;
   // every packed shape unpacks whole
   const ids = Object.keys(BM.MODELS);
-  assert(ids.length >= 20 && ids.length <= 64, 'models packed into the page: ' + ids.length);
+  assert(ids.length >= 20 && ids.length <= 160, 'models packed into the page: ' + ids.length);   // (150 with the small real things of every room: 49zo)
   let tris = 0;
   for (const id of ids) {
     const e = BM.MODELS[id], g = BM.modelGeo(id), P = g.attributes.position, I = g.index, [w, h, d] = BM.modelSize(id);
@@ -1666,7 +1667,7 @@ suite('real pieces', () => {
     for (let i = 0; i < I.count; i++) max = Math.max(max, I.getX(i));
     assert(max < e.nv, id + ': an index past the last vertex');
     assert(Math.abs(low) < 1e-3 && Math.abs(top - h) < 1e-3 && wide <= Math.max(w, d) / 2 + 1e-3, id + ': stands on the ground, centred, inside its box');
-    assert(w > 0.03 && h > 0.03 && d > 0.03 && Math.max(w, h, d) < 6, id + ': a sensible size: ' + [w, h, d].map(v => v.toFixed(2)).join(' x '));
+    assert(w > 0.01 && h > 0.01 && d > 0.01 && Math.max(w, h, d) < 6, id + ': a sensible size: ' + [w, h, d].map(v => v.toFixed(2)).join(' x '));
     for (let i = 0; i < 40; i++) { const k = Math.floor(i * P.count / 40), n = Math.hypot(g.attributes.normal.getX(k), g.attributes.normal.getY(k), g.attributes.normal.getZ(k)); assert(n > 0.9 && n < 1.1, id + ': a normal of length ' + n.toFixed(2)); }
     assert(g.userData.canonical === 'model:' + id && e.top > 0.2 && e.top <= 1 && e.cover.length === 3, id + ': name, top and cover');
     assert(e.a && /^data:image\/webp/.test(e.a), id + ': its colour map');
@@ -1677,6 +1678,7 @@ suite('real pieces', () => {
   const rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
   let onTop = 0;
   S.check = () => {
+    S.props = S.pieces.filter(m => m.userData.prop);
     for (const m of S.pieces) {
       if (!m.userData.box) continue;                                    // (a barrel, a rock: not furniture)
       const [cx, y0, cz, sx, sy, szb] = m.userData.box, id = m.userData.model, [w, h, d] = BM.modelSize(id), e = BM.MODELS[id], name = m.userData.real + ' (' + id + ')';
@@ -1690,7 +1692,7 @@ suite('real pieces', () => {
       assert(Math.abs(m.position.x - cx) <= Math.max(0, sx - fx) / 2 + 1e-6 && Math.abs(m.position.z - cz) <= Math.max(0, szb - fz) / 2 + 1e-6, name + ': pushed out of its box');
       // whatever rests on the box's top has the real top under it
       const top = y0 + sy;
-      for (const o of S.rest) {
+      for (const o of S.rest.concat(S.props)) {
         const el = o.matrixWorld.elements;
         if (Math.abs(el[12] - cx) > sx / 2 + 0.3 || Math.abs(el[14] - cz) > szb / 2 + 0.3 || el[13] < y0 || el[13] > top + 1) continue;
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -1703,7 +1705,7 @@ suite('real pieces', () => {
         rc.set(new THREE.Vector3(c.x, top + 0.4, c.z), down); rc.far = 0.9;
         const hit = rc.intersectObject(m, false).filter(h => h.point.y <= top + 0.03)[0];
         m.material.side = was;
-        assert(hit && top - hit.point.y < 0.03, name + `: ${o.material.name} stands on air at ${(c.x - cx).toFixed(2)}, ${(c.z - cz).toFixed(2)}` + (hit ? ' (' + (top - hit.point.y).toFixed(2) + ' m above the top)' : ''));
+        assert(hit && top - hit.point.y < 0.03, name + `: ${o.userData.model || o.material.name} stands on air at ${(c.x - cx).toFixed(2)}, ${(c.z - cz).toFixed(2)}` + (hit ? ' (' + (top - hit.point.y).toFixed(2) + ' m above the top)' : ''));
       }
     }
   };
@@ -1712,6 +1714,12 @@ suite('real pieces', () => {
   assert(st && st.real >= 90 && st.built <= 10, 'real pieces set down: ' + JSON.stringify(st && [st.real, st.built]));
   assert(st.real === S.pieces.filter(m => m.userData.box).length, 'every one counted');
   assert(S.pieces.length > st.real, 'barrels and rocks besides');
+  // nothing in the world is lost to a bad number: every still thing has a place and a size
+  { const bad = []; game.scene.updateMatrixWorld(true); game.scene.traverse(o => { if (o.isMesh && !o.matrixWorld.elements.every(Number.isFinite)) bad.push((o.material && o.material.name || o.type) + (o.userData.model ? ' ' + o.userData.model : '')); });
+    assert(bad.length === 0, bad.length + ' things have no proper place or size: ' + bad.slice(0, 4).join(', ')); }
+  // the small real things (B.prop): each has come to rest on something (BM.restProps), and none was left in the air
+  const ps = game.propStats;
+  assert(ps && ps.props >= 100 && ps.air.length === 0, 'small real things: ' + (ps && ps.props) + '; standing on air: ' + (ps && ps.air.join('; ')));
   // how they are turned: a chair to its table, a case piece with its back to the wall, a bed with its head to one
   const facing = m => [Math.sin(m.rotation.y), Math.cos(m.rotation.y)];
   const wallAt = (x, z, y) => P.walls.some(w => w.kind === 'wall' && w.enabled && x > w.x0 - 0.05 && x < w.x1 + 0.05 && z > w.z0 - 0.05 && z < w.z1 + 0.05 && y > w.y0 && y < w.y1);
@@ -1741,11 +1749,14 @@ suite('real pieces', () => {
   assert(chairs >= 8 && backs >= 10 && beds >= 2, `checked ${chairs} dining chairs, ${backs} backs to the wall, ${beds} beds`);
   // without the models the house is furnished as it always was; the modern house has its lounge chairs
   const N = build('manor', true).run();
-  assert(!N.pieces.length && N.game.realStats.real === 0 && N.game.phys.furniture.length === P.furniture.length, 'without models: ' + N.pieces.length + ' real pieces');
+  // (the few big real things that have a collision box of their own, a spinning wheel, a statue, are simply not there)
+  const own = P.furniture.filter(w => w.prop).length;
+  assert(own >= 3 && own <= 12, 'big real things with a box of their own: ' + own);
+  assert(!N.pieces.length && N.game.realStats.real === 0 && N.game.phys.furniture.length === P.furniture.length - own && !N.game.phys.furniture.some(w => w.prop), 'without models: ' + N.pieces.length + ' real pieces, ' + N.game.phys.furniture.length + ' solid things for ' + (P.furniture.length - own));
   assert(N.rest.length > S.rest.length, 'the built pieces stand in');
   const M = build('modern').run();
   assert(M.pieces.length >= 4 && M.pieces.every(m => m.userData.model === 'mid_century_lounge_chair'), 'the modern house: ' + M.pieces.length + ' real pieces');
-  return `${ids.length} models, ${Math.round(tris)} triangles; ${st.real} pieces of furniture real and ${st.built} built instead; ${onTop} things standing on real tops; ${S.pieces.length - st.real} barrels and rocks; ${M.pieces.length} chairs in the modern house`;
+  return `${ids.length} models, ${Math.round(tris)} triangles; ${st.real} pieces of furniture real and ${st.built} built instead; ${onTop} things standing on real tops; ${ps.props} small real things, ${ps.moved} of them let down onto what is under them; ${S.pieces.length - st.real - ps.props} barrels, rocks and fittings; ${M.pieces.length} chairs in the modern house`;
 });
 
 suite('windows', () => {
@@ -1825,11 +1836,14 @@ suite('budgets', () => {
   assert(geos.size - sculpt - realG - plantG <= 20, 'unique geometries ' + (geos.size - sculpt - realG - plantG));
   const plantKinds = new Set([...geos].filter(isPlant).map(canon)).size;   // (a tree's patches of ground share one shape: 55-optimize)
   assert(plantKinds >= 30 && plantKinds <= 80, 'scanned plants: wood and leaf pieces ' + plantKinds);
-  assert(sculpt <= 110, 'statuary, car, fitting and stair geometries ' + sculpt);   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs)
-  assert(real <= 64, 'real pieces ' + real);
+  assert(sculpt <= 125, 'statuary, car, fitting and stair geometries ' + sculpt);   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs;
+                                                                                    //  116 with the hollow bath, basin, pedestal, pan and seat, the suit of armour's four turned parts, the library globe's two,
+                                                                                    //  the dress form and the shooting brake's three)
+  assert(real <= 160, 'real pieces ' + real);
   const seenPlant = new Set();
   let tris = 0, realTris = 0, plantTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) { if (!seenPlant.has(canon(g))) realTris += n; seenPlant.add(canon(g)); } else if (isPlant(g)) { if (!g.userData.shared || !seenPlant.has(canon(g))) plantTris += n; seenPlant.add(canon(g)); } else tris += n; }
-  assert(tris < 60000, 'unique triangles ' + tris);
+  assert(tris < 70000, 'unique triangles ' + tris);   // (64 thousand with the two draped dust sheets, the pleated curtain, the flames and bulbs of the real chandeliers, and the hollow bath, basin and pan;
+                                                      //  67 thousand with the suit of armour, the globe, the dress form and the shooting brake's body, cabin and roof)
   assert(plantTris < 140000, 'triangles in the scanned plants ' + plantTris);
   // the trees are scanned ones (33-plants): no plain cones and no built tiers left
   { let coneTrees = 0, tiers = 0, leafShadow = 0, leaves = 0;
@@ -1861,7 +1875,7 @@ suite('budgets', () => {
       short += lim; out += b; assert(K.near.userData.draw + (K.far ? K.far.userData.draw : 0) <= K.N - b, K.pid + ': a plant beyond its reach is drawn'); } return { short, out }; };
     look(0, -50, Math.PI); const fromFar = beyond(0, -50); look(0, 94, Math.PI); const fromLane = beyond(0, 94);
     assert(fromFar.short > 300 && fromFar.out > fromFar.short * 0.7 && fromLane.out < fromFar.out, `the understory is drawn only from near it: ${fromFar.out} of ${fromFar.short} left out from the back of the estate, ${fromLane.out} from the lane`); }
-  assert(realTris < 240000, 'triangles in real pieces ' + realTris);
+  assert(realTris < 330000, 'triangles in real pieces ' + realTris);   // (every scanned model in the page together is 305 thousand)
   assert(game.optStats.instancedMeshes > 10, 'instancing pass did not run');
   // draw calls from every interactable's approach, plus the walk. The real pieces are counted apart: each one in view
   // is a draw of its own in the frame and again in each lamp's shadow pass (copies of four or more share one), where the
@@ -1883,7 +1897,7 @@ suite('budgets', () => {
     if (plantNow > worstPlant) { worstPlant = plantNow; worstPlantAt = v.id; }
   }
   assert(worst < 2200, `draw calls ${worst} at ${worstAt}`);
-  assert(worstReal <= 72, `draw calls for real pieces ${worstReal} at ${worstRealAt}`);
+  assert(worstReal <= 150, `draw calls for real pieces ${worstReal} at ${worstRealAt}`);   // (119 in the library, with the small real things of every room: 49zo)
   assert(worstPlant <= 130, `draw calls for plants ${worstPlant} at ${worstPlantAt}`);
   assert(worstLeaf < 900000, `triangles of plants in one frame ${Math.round(worstLeaf)} at ${worstLeafAt}`);
   // a lightning flash tints the sky towards blue-grey, never towards a light's colour

@@ -97,6 +97,68 @@ BM.Builder.prototype.model = function (id, cx, y0, cz, sx, sy, sz, ry, o) {
   return m;
 };
 
+/* A small real thing set down where it is told: an ornament on a table, a pan on a shelf, a case on the floor. It keeps
+   its true proportions, `k` times its real size, and stands on `y`. Small things throw no shadow of their own and are
+   not drawn from further off than they could be made out (o.reach, or by their size). Whatever stands on a piece of
+   furniture is counted with the built things there when the furniture is settled (`gather`, below). */
+BM.Builder.prototype.prop = function (id, x, y, z, k, ry, o) {
+  if (!BM.hasModel(id)) return null;
+  o = o || {}; k = k || 1;
+  const [w, h, d] = BM.modelSize(id), size = Math.max(w, h, d) * k;
+  // (o.lay: it lies on its back, its face up, the middle of it over x, z: a watch on a desk, a case on a stand)
+  if (o.lay) { const r = ry || 0; x += h * k / 2 * Math.sin(r); z += h * k / 2 * Math.cos(r); y += d * k / 2; o.tilt = -Math.PI / 2; }
+  const m = this.mesh(BM.modelGeo(id), BM.modelMat(id), x, y, z, k, k, k, ry || 0, o.parent);
+  m.userData.model = id; m.userData.prop = true;
+  if (o.shadow === undefined ? size < 0.8 : !o.shadow) m.userData.noShadow = true;
+  if (o.reach !== 0) m.userData.reach = o.reach || Math.round(7 + size * 16);
+  if (o.tilt || o.roll) { m.rotation.set(o.tilt || 0, ry || 0, o.roll || 0, 'YXZ'); m.updateMatrix(); }
+  if (o.hung) m.userData.hung = true;            // (on a wall, from a hook: it does not stand on anything)
+  if (o.with) m.userData.with = o.with;          // (what goes with it when it is set down: its flame, its glass)
+  return m;
+};
+
+/* Small real things are put down by eye. This lets each come to rest on what is really under it — the table top, the
+   cloth on the table, the carpet — a short way only (a correction, not a fall), taking with it whatever belongs to it.
+   What finds nothing under it is listed (stats.air), and the tests read the list. */
+BM.restProps = function (B) {
+  const stats = { props: 0, moved: 0, air: [] }, box = new THREE.Box3(), v = new THREE.Vector3();
+  for (const z in B.zones) {
+    const root = B.zones[z]; root.updateMatrixWorld(true);
+    const tops = [], props = [];
+    root.traverse(o => {
+      if (!o.isMesh || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      const e = { o, x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z0: box.min.z, z1: box.max.z };
+      if (o.userData.prop) props.push(e);
+      const m = o.material;
+      // (nothing rests on a flame, a pane of glass, a stain on the wall, a pool of light)
+      if (o.userData.dynamic || !m || m.isMeshBasicMaterial || m.transparent || /^(glass|water|cobweb|damp|peel|plant:)/.test(m.name || '')) return;
+      if (!(e.y1 > -1e6 && e.y1 < 1e6)) return;                      // (a shape gone wrong is nothing to stand on)
+      tops.push(e);
+    });
+    for (const p of props) {
+      stats.props++;
+      const u = p.o.userData; if (u.hung) continue;
+      const cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2; let top = null;
+      for (const t of tops) {
+        if (t.o === p.o || (u.with && u.with.includes(t.o))) continue;
+        if (cx < t.x0 || cx > t.x1 || cz < t.z0 || cz > t.z1 || t.y1 < p.y0 - 0.14 || t.y1 > p.y0 + 0.07) continue;
+        if (top === null || t.y1 > top) top = t.y1;
+      }
+      if (top === null) { stats.air.push(u.model + ' at ' + cx.toFixed(2) + ', ' + p.y0.toFixed(2) + ', ' + cz.toFixed(2)); continue; }
+      const dy = top - p.y0; if (Math.abs(dy) < 0.002) continue;
+      // (a thing made of several parts in a group of its own moves as one: the group; else the piece and what goes with it)
+      let mover = p.o; while (mover.parent && mover.parent !== root) mover = mover.parent;
+      for (const m of [mover].concat(mover === p.o ? u.with || [] : [])) {
+        m.position.y += dy / (m.parent ? m.parent.getWorldScale(v).y || 1 : 1); m.updateMatrix(); m.updateMatrixWorld(true);
+      }
+      p.y0 += dy; p.y1 += dy; stats.moved++;
+    }
+  }
+  return stats;
+};
+
 /* A rock filling a box (any shape will do for a rock), and a barrel standing in one: null where there is no real one. */
 BM.Builder.prototype.rock = function (x, y0, z, sx, sy, sz, ry) {
   if (!BM.hasModel('boulder_01')) return null;
@@ -117,7 +179,7 @@ const SEAT = { fit: 'true', face: 'seat' }, SOFA = { fit: 'true', face: 'seat', 
 const PAINTED = { fit: 'true', face: 'chair', min: 0.72, max: 0.8 };
 const CASE = { fit: 'box', face: 'case', stretch: 1.5 }, LONG = { fit: 'box', face: 'long' }, STOOL = { fit: 'true', face: 'long' };
 const REAL = [
-  [/^sofa$/, q => q.room === 'drawing' ? 'sofa_03' : 'sofa_02', SOFA],
+  [/^sofa$|^settee$/, q => q.room === 'drawing' ? 'sofa_03' : 'sofa_02', SOFA],
   [/^chaise$/, 'vintage_day_bed', SOFA],
   [/^(lodge )?armchair$|^reading chair$/, q => /drawing|annexe flat/.test(q.room) ? 'ArmChair_01' : 'GreenChair_01', SEAT],
   // (the two at the ends of the long table are tall carved ones)
@@ -137,6 +199,7 @@ const REAL = [
   [/^dressing table$/, 'WoodenTable_03', CASE],
   [/^washstand$/, 'painted_wooden_cabinet', CASE],
   [/^bed$/, q => Math.min(q.sx, q.sz) >= 1.5 ? 'GothicBed_01' : null, { fit: 'true', face: 'bed', max: 1.08, stretch: 1.22 }],
+  [/^servant bed$/, 'iron_bedstead', { fit: 'true', face: 'bed', max: 1.0, stretch: 1.15 }],
   [/^trunk$|^toy chest$|^linen chest$/, 'treasure_chest', CASE],
   [/^(garden |yard )?bench$/, 'WoodenTable_01', LONG],
   [/^(hall )?settle$/, 'painted_wooden_bench', { fit: 'true', face: 'case', max: 1.15, stretch: 1.4 }],
@@ -219,7 +282,7 @@ function place(B, q) {
 function gather(B, Q) {
   const cell = 2, grid = new Map(), key = (i, j) => (i + 2048) * 4096 + (j + 2048);
   for (const q of Q) {
-    q.on = []; q.in = 0; q.sheet = false;
+    q.on = []; q.in = 0; q.sheet = false; q.papers = [];
     for (let i = Math.floor((q.cx - q.sx / 2 - 0.1) / cell); i <= Math.floor((q.cx + q.sx / 2 + 0.1) / cell); i++)
       for (let j = Math.floor((q.cz - q.sz / 2 - 0.1) / cell); j <= Math.floor((q.cz + q.sz / 2 + 0.1) / cell); j++) { const k = key(i, j); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(q); }
   }
@@ -228,7 +291,7 @@ function gather(B, Q) {
     const root = B.zones[z];
     root.updateMatrixWorld(true);
     root.traverse(o => {
-      if (!o.isMesh || o.userData.model) return;
+      if (!o.isMesh || (o.userData.model && !o.userData.prop)) return;     // (the real furniture itself is not standing on anything; a real ornament is)
       const e = o.matrixWorld.elements, l = grid.get(key(Math.floor(e[12] / cell), Math.floor(e[14] / cell)));
       if (!l) return;
       let done = false;
@@ -239,8 +302,8 @@ function gather(B, Q) {
         if (Math.abs(c.x - q.cx) > q.sx / 2 + 0.02 || Math.abs(c.z - q.cz) > q.sz / 2 + 0.02) continue;
         if (s.x > q.sx + 0.4 || s.z > q.sz + 0.4) continue;     // (a carpet, a floor, the wall behind)
         if (o.material.name === 'dustSheet') { if (box.max.y > q.y0 + 0.2 && box.min.y < top) q.sheet = true; }
-        else if (box.min.y >= top - 0.08 && box.min.y <= top + 0.015) q.on.push(c.x, c.z);
-        else if (box.min.y > q.y0 + 0.2 && box.min.y < top - 0.08 && box.max.y < top + 0.4) q.in++;
+        else if (box.min.y >= top - 0.08 && box.min.y <= top + (o.userData.prop ? 0.07 : 0.015)) q.on.push(c.x, c.z);   // (a real ornament set down a little high still stands there: restProps)
+        else if (box.min.y > q.y0 + 0.2 && box.min.y < top - 0.08 && box.max.y < top + 0.4) { if (o.userData.paper) q.papers.push(o); else q.in++; }   // (a paper left on a seat is laid on the real seat: below)
       }
     });
   }
@@ -270,6 +333,24 @@ BM.Builder.prototype.realPiece = function (name, w, cx, cz, y0, sx, sy, sz, buil
   (this.realQueue || (this.realQueue = [])).push(q);
   return true;
 };
+/* A paper left lying on a seat: put it on the real seat, wherever that is under it (the highest part of the piece below
+   the paper's middle, found in the piece's own triangles). */
+function layOn(m, paper) {
+  m.updateMatrixWorld(true); paper.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(), p = new THREE.Vector3().setFromMatrixPosition(paper.matrixWorld), q = p.clone().applyMatrix4(inv);
+  const P = m.geometry.attributes.position, I = m.geometry.index; let best = -Infinity;
+  for (let i = 0; i < I.count; i += 3) {
+    const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2);
+    const ax = P.getX(a), az = P.getZ(a), bx = P.getX(b), bz = P.getZ(b), cx = P.getX(c), cz = P.getZ(c);
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-12) continue;
+    const u = ((bz - cz) * (q.x - cx) + (cx - bx) * (q.z - cz)) / d, v = ((cz - az) * (q.x - cx) + (ax - cx) * (q.z - cz)) / d, w = 1 - u - v;
+    if (u < 0 || v < 0 || w < 0) continue;
+    const y = u * P.getY(a) + v * P.getY(b) + w * P.getY(c); if (y > best && y < q.y + 0.3 / m.scale.y) best = y;
+  }
+  if (best === -Infinity) return;
+  const top = new THREE.Vector3(q.x, best, q.z).applyMatrix4(m.matrixWorld).y;
+  paper.position.y += top + 0.006 - p.y; paper.updateMatrix(); paper.updateMatrixWorld(true);
+}
 BM.settleReal = function (B) {
   const Q = B.realQueue || [], stats = { real: 0, built: 0, why: [] };
   B.realQueue = null; B.realSettled = true;
@@ -280,7 +361,7 @@ BM.settleReal = function (B) {
     let m = why ? null : place(B, q);
     if (!m && !why) why = 'the box would pull it out of shape';
     else if (m && !carries(m, q)) { m.parent.remove(m); m = null; why = 'its top is too small for what stands there'; }
-    if (m) { stats.real++; continue; }
+    if (m) { stats.real++; for (const p of q.papers) layOn(m, p); continue; }
     stats.why.push(q.name + ' (' + q.room + '): ' + why);
     const zone = B.zone, room = B.room;
     B.zone = q.zone; B.room = q.room;

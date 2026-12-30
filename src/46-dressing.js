@@ -87,8 +87,7 @@ BM.buildDressing = function (B, game) {
   const sheet = new Set(['piano', 'tea chest', 'hall chest']);
   const sheetOver = (f) => {
     const w = f.x1 - f.x0, d = f.z1 - f.z0, h = f.y1 - f.y0;
-    B.box('dustSheet', (f.x0 + f.x1) / 2, f.y0 + h / 2, (f.z0 + f.z1) / 2, w + 0.08, h + 0.03, d + 0.08);
-    B.mesh(G.sphere, 'dustSheet', (f.x0 + f.x1) / 2, f.y1, (f.z0 + f.z1) / 2, w * 1.02, 0.28, d * 1.02);
+    B.dustSheet((f.x0 + f.x1) / 2, f.y0, (f.z0 + f.z1) / 2, w + 0.1, h + 0.03, d + 0.1);     // (it lies on the top and hangs to the floor in folds)
   };
 
   /* ---- the grand piano in the drawing room, under its sheet ---- */
@@ -117,6 +116,9 @@ BM.buildDressing = function (B, game) {
 
   /* ---- candelabras, burnt down to stubs ---- */
   const candelabra = (x, y, z, arms) => {
+    // a real brass one (assets/models): a tall one of seven lights for a table, a three-light one for a shelf
+    { const id = y < 1.1 ? 'candelabra_5' : 'candelabra_3', k = y < 1.1 ? 0.74 : 1.05;
+      if (B.prop(id, x, y, z, k, y < 1.1 ? 0.4 : 0, { reach: 20 })) return; }
     B.mesh(G.cyl, 'brass', x, y + 0.02, z, 0.18, 0.04, 0.18);
     B.mesh(G.post, 'brass', x, y + 0.25, z, 0.04, 0.46, 0.04);
     B.box('brass', x, y + 0.46, z, 0.5, 0.03, 0.03);
@@ -128,25 +130,47 @@ BM.buildDressing = function (B, game) {
     }
   };
   candelabra(-13.2, 0.78, 8, 3); candelabra(-10.8, 0.78, 8, 3);
-  candelabra(14.7, 1.42, 4.45, 3); candelabra(16.3, 1.42, 4.45, 3);
+  candelabra(16.3, 1.42, 4.45, 3);   // (its pair, at the other end of the drawing-room mantel, is the one you can light: 49zd-lamps)
   B.levelName = 'upper'; candelabra(-9.9, 5.0, 4.4, 3); B.levelName = 'ground';
 
   /* ---- the hall: grandfather clock, suit of armour, portraits ---- */
   B.room = 'hall';
   BM.buildLongcase(B, game); // the longcase clock, in 46c
   B.zone = 'mansion'; B.levelName = 'ground'; B.room = 'hall';
+  /* A suit of plate on a stone plinth, with a halberd: a close helm with its visor and comb, the breast and the skirt of
+     plates under it, pauldrons, arms hanging in their vambraces and gauntlets, legs with knee cops, pointed sabatons.
+     Each part is turned from a profile (one shape for each kind of part, shared by both suits), and flattened where a
+     man is: no model of one is to be had, so it is made as carefully as a turner would make it. */
+  const turn = (k, pts) => BM.statuaryGeo('plate-' + k, () => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 14); g.computeVertexNormals(); return g; });
+  const HELM = [[0.075, 0], [0.09, 0.025], [0.07, 0.065], [0.097, 0.1], [0.118, 0.16], [0.122, 0.22], [0.11, 0.28], [0.08, 0.32], [0.04, 0.345], [0.001, 0.35]];
+  const CUIRASS = [[0.001, 0], [0.2, 0], [0.205, 0.03], [0.18, 0.15], [0.16, 0.2], [0.2, 0.3], [0.218, 0.42], [0.2, 0.52], [0.16, 0.58], [0.09, 0.62], [0.075, 0.635]];
+  const LEG = [[0.001, 0], [0.052, 0], [0.05, 0.06], [0.064, 0.25], [0.05, 0.4], [0.072, 0.44], [0.077, 0.48], [0.06, 0.52], [0.072, 0.56], [0.087, 0.75], [0.08, 0.85], [0.001, 0.85]];
+  const ARM = [[0.001, 0], [0.03, 0], [0.05, 0.03], [0.048, 0.12], [0.062, 0.17], [0.042, 0.19], [0.05, 0.3], [0.066, 0.36], [0.069, 0.39], [0.05, 0.43], [0.056, 0.47], [0.062, 0.58], [0.092, 0.62], [0.102, 0.68], [0.07, 0.73], [0.001, 0.75]];
   const armour = (x, y, z, ang, room) => {
     B.room = room;
     B.furniture(null, x, z, y, 0.55, 1.9, 0.55, 'suit of armour');
-    B.box('gothicStone', x, y + 0.05, z, 0.6, 0.1, 0.6);
-    for (const h of [-1, 1]) B.mesh(G.post, 'armour', x + Math.cos(ang) * 0.12 * h, y + 0.5, z - Math.sin(ang) * 0.12 * h, 0.13, 0.8, 0.13);
-    B.mesh(G.cyl, 'armour', x, y + 1.2, z, 0.44, 0.65, 0.32, ang);
-    B.mesh(G.sphere, 'armour', x, y + 1.48, z, 0.52, 0.22, 0.36, ang);
-    for (const h of [-1, 1]) B.mesh(G.post, 'armour', x + Math.cos(ang) * 0.3 * h, y + 1.15, z - Math.sin(ang) * 0.3 * h, 0.1, 0.65, 0.1);
-    B.mesh(G.sphere, 'armour', x, y + 1.72, z, 0.26, 0.3, 0.28);
-    B.box('black', x + Math.sin(ang) * 0.13, y + 1.74, z + Math.cos(ang) * 0.13, 0.16, 0.025, 0.02, ang);
-    B.mesh(G.post, 'darkWood', x + Math.cos(ang) * 0.38, y + 1.1, z - Math.sin(ang) * 0.38, 0.04, 2.2, 0.04);
-    B.mesh(G.wedge, 'armour', x + Math.cos(ang) * 0.38, y + 2.15, z - Math.sin(ang) * 0.38, 0.02, 0.35, 0.22, ang);
+    const c = Math.cos(ang), sn = Math.sin(ang), at = (u, v) => [x + u * c + v * sn, z - u * sn + v * c], y0 = y + 0.1;   // (u to its left, v the way it faces)
+    B.box('gothicStone', x, y + 0.05, z, 0.62, 0.1, 0.62, ang); B.box('gothicStone', x, y + 0.11, z, 0.52, 0.02, 0.52, ang);
+    for (const h of [-1, 1]) {
+      const [lx, lz] = at(h * 0.105, 0), [fx, fz] = at(h * 0.105, 0.07), [ax, az] = at(h * 0.275, 0);
+      B.mesh(turn('leg', LEG), 'armour', lx, y0 + 0.04, lz, 1, 1, 1, ang);
+      B.mesh(G.sphere, 'armour', fx, y0 + 0.045, fz, 0.105, 0.085, 0.27, ang);                       // the sabaton
+      B.mesh(turn('arm', ARM), 'armour', ax, y0 + 0.74, az, 1, 1, 1, ang);
+    }
+    B.mesh(turn('cuirass', CUIRASS), 'armour', x, y0 + 0.83, z, 1, 1, 0.74, ang);
+    { const [bx, bz] = at(0, 0.1); B.box('armour', bx, y0 + 1.2, bz, 0.012, 0.3, 0.1, ang); }       // the ridge down the breast
+    B.mesh(turn('helm', HELM), 'armour', x, y0 + 1.44, z, 1, 1, 1.08, ang);
+    { const [vx, vz] = at(0, 0.105); B.mesh(G.sphere, 'armour', vx, y0 + 1.62, vz, 0.15, 0.13, 0.12, ang); }                   // the visor, standing out
+    { const [ex, ez] = at(0, 0.163); B.box('black', ex, y0 + 1.655, ez, 0.11, 0.012, 0.012, ang); }                            // the sight
+    for (const k of [-1, 0, 1]) { const [hx, hz] = at(k * 0.03, 0.16); B.box('black', hx, y0 + 1.6, hz, 0.008, 0.035, 0.012, ang); }   // the breaths
+    B.box('armour', x, y0 + 1.775, z, 0.014, 0.05, 0.22, ang);                                      // the comb
+    // the halberd in its right hand: an ash staff, the axe blade, the spike and the fluke behind
+    { const [px, pz] = at(-0.36, 0.06);
+      B.mesh(G.post, 'darkWood', px, y + 1.15, pz, 0.036, 2.1, 0.036);
+      B.mesh(G.cone, 'armour', px, y + 2.36, pz, 0.045, 0.34, 0.02, ang);
+      { const [wx, wz] = at(-0.36, 0.06 + 0.11); B.mesh(G.wedge, 'armour', wx, y + 2.0, wz, 0.012, 0.24, 0.2, ang); }
+      { const [kx, kz] = at(-0.36, 0.06 - 0.07); B.box('armour', kx, y + 2.1, kz, 0.012, 0.03, 0.1, ang); }
+      B.mesh(G.cyl, 'armour', px, y + 2.16, pz, 0.05, 0.1, 0.05); }
   };
   armour(-1.95, 0, 11.35, Math.PI, 'hall');
   B.levelName = 'upper'; armour(5.3, 4.2, 0.45, 0, 'hall'); B.levelName = 'ground';
@@ -156,7 +180,7 @@ BM.buildDressing = function (B, game) {
   B.levelName = 'upper';
   portrait(-3.6, 6.3, 0.12, 0, 0.9, 1.2); portrait(3.6, 6.6, 0.12, 0, 0.9, 1.2);
   portrait(-15.5, 6.3, 4.12, 0, 1.0, 1.3, 'landscape');        // bedroom 1
-  portrait(-17.88, 6.3, -11.0, Math.PI / 2, 0.7, 0.9); // eleanor's bedroom: a child's portrait
+  B.picture(-17.88, 6.3, -11.0, Math.PI / 2, 0.7, 0.9, 'portrait', 81); // eleanor's bedroom: a child's portrait
   B.levelName = 'ground';
   portrait(-15.6, 2.5, 4.12, 0, 1.2, 0.9, 'house');         // dining
   portrait(-15.0, 2.2, -3.88, 0, 1.1, 0.8, 'stilllife');          // back sitting, west of the other picture

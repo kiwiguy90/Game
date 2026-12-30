@@ -110,7 +110,7 @@ domain (CC0); the list is under *Credits* below. They are packed inside the game
 file, so it still runs offline from one file.
 
 ### Real objects
-The furniture is no longer put together from boxes. Ninety-eight pieces in the
+The furniture is no longer put together from boxes. A hundred and one pieces in the
 manor are real objects, modelled or scanned from real furniture, each with its
 own photographed colour, relief and gloss: the sofas and armchairs, the dining
 chairs and the two tall carved ones at the ends of the long table, the beds,
@@ -132,15 +132,68 @@ and the lounge chairs in Halcyon House.
   stood so that its top is exactly where the old top was, so the lamp, the
   candle and the letter left on it are still on it. Where a real piece would
   not do (a kettle that would hang in the air past the end of a shorter top, a
-  note lying on a seat, a shape under a dust sheet) the old built piece is kept:
-  five in the manor.
+  shape under a dust sheet) the old built piece is kept: four in the manor. A
+  letter left on a sofa now lies on the real sofa's seat.
 
 The models are from [Poly Haven](https://polyhaven.com), in the public domain
 (CC0), and are listed under *Credits*. Each was thinned to a few thousand
 triangles, with smaller maps, and packed into the game file, which still runs
 offline from the one file. Copies of the same piece are drawn together; the
-busiest view in the house draws about sixty more things than it did, on a
-budget of its own.
+busiest view in the house draws about a hundred and twenty more things than it
+did, on a budget of its own.
+
+**The small things are real too.** A hundred and fifty models are on board now,
+and most of the new ones are the things that stand about a house: the
+chandeliers and the hall lantern, candelabra, brass candlesticks and oil lamps
+(each still the light it was: the flame and the bulb are where they were),
+mantel clocks, a marble bust, china vases and jugs, the gilt frames round the
+paintings and two whole old paintings, looking-glasses, the copper pans over the
+range and the pots on it, stoneware crocks and milk churns in the pantry and
+the dairy cellar, the tea set left on the trolley, suitcases, a spinning wheel
+and a wheelchair in the attic, a chess set, the stone cat, the statue in the
+chapel. In the coach house: the Rover under its real cover, steel racking, a
+vice, a tool box, jerry cans, a sack truck, old tyres, a step ladder, a
+dartboard, the enamelled lamp over the bench and a hose reel by the side door.
+Over the front door, inside, hangs a trophy of arms: two real swords crossed
+behind a shield. The boathouse has a real lifebuoy on its wall.
+
+- **Each one comes to rest.** After the house is furnished, every small real
+  thing is let down (or lifted) onto whatever is actually under it: the real
+  table top, the shelf, the floor. Things that hang (clocks, pans, pictures,
+  swords) are hung against their wall instead. None is left in the air, and
+  the tests check it.
+- **Shelves are shelves.** The pantry, the linen room and the store rooms have
+  open shelving with boards you can see between, and the bookcases are rebuilt
+  with real rows of books.
+
+**What has no free scan was made by hand, properly.** Nobody has given away a
+scan of a roll-top bath, a high-cistern lavatory, a kitchen range, a suit of
+armour or a library globe, so these were rebuilt as carefully shaped pieces
+rather than boxes:
+
+- the **bathrooms**: a roll-top bath that is hollow, on brass feet, with
+  standpipe taps; a pedestal basin with a bowl you can see into and two pillar
+  taps; a lavatory with a mahogany seat and lid, a high cistern on iron
+  brackets, the brass flush pipe and the chain; a plain looking-glass over a
+  marble shelf;
+- the **kitchen range**: black cast iron the length of the wall, the fire
+  behind its bars with the ash door under it, two ovens and two hot closets
+  with strap hinges and brass latches, round lids in the hot plate, a brass
+  rail, and the flue turning back into the chimney;
+- the two **suits of armour**: helm with visor and comb, breastplate, pauldrons
+  and arms, legs with knee cops, pointed feet, and a halberd;
+- the **library globe**: a real map on a ball that leans as the Earth does,
+  inside a brass meridian and a mahogany horizon ring on a turned stand;
+- the **family portraits**: painted as half-length portraits in oils, each
+  sitter as the plate under the frame says (the founder in his wig, the
+  Victorian with his beard, the young officer in khaki), and their eyes still
+  move when you are not looking;
+- **Eleanor's shooting brake**: a shaped body with wheel arches, a raked screen
+  and tailgate, twin lamps, chrome and number plates, in place of a red box;
+- the **television** (surround, speaker cloth, knobs, an aerial), the silver
+  **centrepiece** on the dining table, and the **dress form** in the attic.
+
+With all of this the game file is now about 44 MB.
 
 ### Real gardens
 The grounds used to be the garden of a house left to die: bare trees, cones for
@@ -594,8 +647,8 @@ draw-call counts are what the renderer actually issues.
 | furniture | No furniture penetrates a wall |
 | windows | Every window can be seen out of |
 | readables | No readable item is shadowed by a nearby control |
-| budgets | Draw calls under 2,200 from every interactable and key viewpoint, at most 72 more for real pieces and 130 for plants; canonical geometry only; no tree is a plain cone or built tiers; every leaf piece throws a cut-out shadow; only the plants in view are drawn, the distant trees in their far form, fewer at a lower graphics level, the young trees under the wood not at all from across the estate, and never more than 900,000 triangles of them in a frame |
-| real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; without the models the house is furnished as before |
+| budgets | Draw calls under 2,200 from every interactable and key viewpoint, at most 150 more for real pieces and 130 for plants; no more than 160 models, 330,000 triangles of them, 125 hand-shaped pieces and 70,000 triangles of built shapes; canonical geometry only; no tree is a plain cone or built tiers; every leaf piece throws a cut-out shadow; only the plants in view are drawn, the distant trees in their far form, fewer at a lower graphics level, the young trees under the wood not at all from across the estate, and never more than 900,000 triangles of them in a frame |
+| real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; every small real thing has come to rest on something and none is left in the air; nothing in the world has a broken position or size; without the models the house is furnished as before |
 | random | 10,000 random interactions with no exceptions |
 | quality | Adaptive quality steps on the median frame time and never above High by itself; Ultra is a fourth level chosen in the menu, and stays; one bad frame cannot stop the loop |
 | wet and body | Rain soaks the open ground and dries after; grass, moss, hedges, ivy and leaves soak it up while stone, gravel, slate and brick take a shining film; the torch, lamp and feet appear when they should |
@@ -701,55 +754,139 @@ Photographed materials: [Poly Haven](https://polyhaven.com), CC0 (public domain)
 Real objects: [Poly Haven](https://polyhaven.com), CC0 (public domain). With thanks to the people who made them:
 
 - Alarm Clock 01 (`alarm_clock_01`), by James Ray Cock, Yann Kervran
+- Antique Ceramic Vase 01 (`antique_ceramic_vase_01`), by James Ray Cock
+- Antique Estoc (`antique_estoc`), by James Ray Cock, Ulan Cabanilla
 - Arm Chair 01 (`ArmChair_01`), by Kirill Sannikov
+- Bar Chair Round 01 (`bar_chair_round_01`), by Dairon Sanchez
+- Bench Vice 01 (`bench_vice_01`), by Antanas Kep, Yann Kervran
+- Book Encyclopedia Set 01 (`book_encyclopedia_set_01`), by John Malcolm
 - Boulder 01 (`boulder_01`), by Rico Cilliers
+- Brass Candleholders (`brass_candleholders`), by Tina
+- Brass Goblets (`brass_goblets`), by Tina
+- Brass Pan 01 (`brass_pan_01`), by Rico Cilliers
+- Brass Pot 01 (`brass_pot_01`), by Rico Cilliers
+- Brass Pot 02 (`brass_pot_02`), by Rico Cilliers
+- Brass Vase 01 (`brass_vase_01`), by Rico Cilliers
+- Brass Vase 03 (`brass_vase_03`), by Rico Cilliers
+- Caged Hanging Light (`caged_hanging_light`), by Ulan Cabanilla
+- Cardboard Box 01 (`cardboard_box_01`), by Rahul Chaudhary
+- Ceramic Pot (`ceramic_pot`), by Aron Łyczek
+- Ceramic Vase 01 (`ceramic_vase_01`), by James Ray Cock
+- Ceramic Vase 02 (`ceramic_vase_02`), by James Ray Cock
+- Chandelier 02 (`Chandelier_02`), by Kirill Sannikov
+- Chandelier 03 (`Chandelier_03`), by Kirill Sannikov
+- Chess Set (`chess_set`), by Riley Queen
 - Classic Console 01 (`ClassicConsole_01`), by Kirill Sannikov
 - Classic Nightstand 01 (`ClassicNightstand_01`), by Kirill Sannikov
+- Coffee Table Round 01 (`coffee_table_round_01`), by Ulan Cabanilla
+- Concrete Cat Statue (`concrete_cat_statue`), by Rico Cilliers, Riley Queen
+- Covered Car (`covered_car`), by MP
+- Dartboard (`dartboard`), by Satyaki Mandal
 - Dead Tree Trunk (`dead_tree_trunk`), by Rob Tuytel
 - Dead Tree Trunk 02 (`dead_tree_trunk_02`), by Jenelle van Heerden, Rico Cilliers
+- Desk Lamp Arm 01 (`desk_lamp_arm_01`), by Kuutti Siitonen, Yann Kervran
 - Dining Chair 02 (`dining_chair_02`), by James Ray Cock
 - Dry Branches Medium 01 (`dry_branches_medium_01`), by Rico Cilliers
+- Exterior Aircon Unit (`exterior_aircon_unit`), by Monsta3D
+- Fancy Picture Frame 01 (`fancy_picture_frame_01`), by Rico Cilliers, Rob Tuytel
+- Fancy Picture Frame 02 (`fancy_picture_frame_02`), by Rico Cilliers, Rob Tuytel
 - Fishermans Hat (`fishermans_hat`), by PierreB3D
+- Food Apple 01 (`food_apple_01`), by Oliver Harries
 - Gallinera Chair (`gallinera_chair`), by Ulan Cabanilla
 - Garden chair and table, from Outdoor Table Chair Set 01 (`outdoor_table_chair_set_01`), by James Ray Cock
+- Garden Hose Wall Mounted 01 (`garden_hose_wall_mounted_01`), by Kuutti Siitonen
 - Gothic Bed 01 (`GothicBed_01`), by Kirill Sannikov
 - Gothic Cabinet 01 (`GothicCabinet_01`), by Kirill Sannikov
 - Gothic Coffee Table (`gothic_coffee_table`), by Ulan Cabanilla
 - Gothic Commode 01 (`GothicCommode_01`), by Kirill Sannikov
+- Gothic Statue (`gothic_statue`), by Benny Weimer
 - Green Chair 01 (`GreenChair_01`), by Kirill Sannikov
+- Hand Truck (`hand_truck`), by Mutanzom3D
+- Hanging Industrial Lamp (`hanging_industrial_lamp`), by Kuutti Siitonen
+- Hanging Picture Frame 02 (`hanging_picture_frame_02`), by James Ray Cock
+- Hanging Picture Frame 03 (`hanging_picture_frame_03`), by James Ray Cock
+- Horse Head (`horse_head`), by Tina
+- Horse Statue 01 (`horse_statue_01`), by Rico Cilliers
+- Industrial Wall Lamp (`industrial_wall_lamp`), by Kuutti Siitonen
+- Jug 01 (`jug_01`), by Kuutti Siitonen
+- Kite Shield (`kite_shield`), by Ulan Cabanilla
 - Lantern 01 (`Lantern_01`), by Rajil Jose Macatangay
+- Lantern Chandelier 01 (`lantern_chandelier_01`), by Kirill Sannikov
 - Large Iron Gate (`large_iron_gate`), by Josh Dean
+- Lemon (`lemon`), by Kuutti Siitonen
+- Lifebuoy (`lifebuoy`), by Hank Kaamura
+- Lion Head (`lion_head`), by Tina
+- Magnifying Glass 01 (`magnifying_glass_01`), by Nazar Borodavka
+- Mantel Clock 01 (`mantel_clock_01`), by Rico Cilliers, Yann Kervran
+- Marble Bust 01 (`marble_bust_01`), by Rico Cilliers
+- Metal Jerrycan (`metal_jerrycan`), by Sean Buckley
+- Metal Jug (`metal_jug`), by Anzor Lezhava
+- Metal Stool 01 (`metal_stool_01`), by Ulan Cabanilla
+- Metal Toolbox (`metal_toolbox`), by Mateusz Sadek
+- Metal Trash Can (`metal_trash_can`), by GurJas Studios
 - Mid Century Lounge Chair (`mid_century_lounge_chair`), by Kuutti Siitonen
+- Modern Arm Chair 01 (`modern_arm_chair_01`), by Vibrant Nordic
+- Modern Ceiling Lamp 01 (`modern_ceiling_lamp_01`), by James Ray Cock
+- Modern Coffee Table 01 (`modern_coffee_table_01`), by Amin
+- Modern Wooden Cabinet (`modern_wooden_cabinet`), by Patrik Pangerl
+- Mousetrap (`mousetrap`), by GreenPixel
 - Old Bed Frame (`old_bed_frame`), by Luca B
+- Old Tyre (`old_tyre`), by MP
+- Ornate Mirror 01 (`ornate_mirror_01`), by James Ray Cock
+- Ottoman 01 (`Ottoman_01`), by Caspian Fortune
 - Painted Wooden Bench (`painted_wooden_bench`), by Kirill Sannikov
 - Painted Wooden Cabinet (`painted_wooden_cabinet`), by Kirill Sannikov
 - Painted Wooden Chair 01 (`painted_wooden_chair_01`), by Kuutti Siitonen
 - Painted Wooden Chair 02 (`painted_wooden_chair_02`), by Kirill Sannikov
 - Painted Wooden Sofa (`painted_wooden_sofa`), by Kirill Sannikov
+- Pears Asian 01 (`food_pears_asian_01`), by Amal Kumar
 - Planter Box 01 (`planter_box_01`), by James Ray Cock
 - Planter Pot Clay (`planter_pot_clay`), by Amal Kumar
+- Pocket Watch (`pocket_watch`), by PierreB3D
+- Pot Enamel 01 (`pot_enamel_01`), by Kuutti Siitonen
 - Rock Moss Set 01 (`rock_moss_set_01`), by Kless Gyzen
 - Rockingchair 01 (`Rockingchair_01`), by Jorge Camacho
+- Round Spectacles (`round_spectacles`), by Sean Buckley
 - Round Wooden Table 02 (`round_wooden_table_02`), by Ulan Cabanilla
 - Rubber Boots (`rubber_boots`), by L
 - Rusted Spade 01 (`rusted_spade_01`), by Blemonade
+- Security Camera 01 (`security_camera_01`), by Alexander Otterbeck, Yann Kervran
+- Side Table 01 (`side_table_01`), by James Ray Cock
 - Side Table Tall 01 (`side_table_tall_01`), by James Ray Cock
 - Small Wooden Table 01 (`small_wooden_table_01`), by Ulan Cabanilla
 - Sofa 02 (`sofa_02`), by Kirill Sannikov
 - Sofa 03 (`sofa_03`), by Fran Calvente
+- Spinning Wheel 01 (`spinning_wheel_01`), by Sofia Pahaoja
+- Standing Picture Frame 01 (`standing_picture_frame_01`), by James Ray Cock
+- Standing Picture Frame 02 (`standing_picture_frame_02`), by James Ray Cock
+- Steel Frame Shelves 01 (`steel_frame_shelves_01`), by James Ray Cock
 - Stone Fire Pit (`stone_fire_pit`), by Sebastian Platen
 - Street Lamp 01 and 02 (`street_lamp_01`, `street_lamp_02`), by Josh Dean
 - Tea Set 01 (`tea_set_01`), by James Ray Cock, Jurita Burger, Rico Cilliers
+- Television 02 (`television_02`), by Benny Weimer
 - Throw Pillows 01 (`throw_pillows_01`), by Serhii Khromov
 - Treasure Chest (`treasure_chest`), by Rico Cilliers
 - Tree Stump 01 and 02 (`tree_stump_01`, `tree_stump_02`), by Rob Tuytel
 - Vintage Day Bed (`vintage_day_bed`), by Aron Łyczek
 - Vintage Electric Kettle (`vintage_electric_kettle`), by SV Garip
+- Vintage Grandfather Clock 01 (`vintage_grandfather_clock_01`), by James Ray Cock, Yann Kervran
+- Vintage Oil Lamp (`vintage_oil_lamp`), by Monsta3D
+- Vintage Suitcase (`vintage_suitcase`), by Maximilian Schuster
+- Wall Clock (`wall_clock`), by PierreB3D
 - Watering Can Metal 01 (`watering_can_metal_01`), by Charles Nderitu
+- Wheelchair 01 (`wheelchair_01`), by Garreth Dean
+- Wicker Basket 01 (`wicker_basket_01`), by Kuutti Siitonen
+- Wicker Basket 02 (`wicker_basket_02`), by Kuutti Siitonen
 - Wine Barrel 01 (`wine_barrel_01`), by James Ray Cock
+- Wooden Bowl 01 (`wooden_bowl_01`), by Oliver Harries
+- Wooden Bowl 02 (`wooden_bowl_02`), by Kuutti Siitonen
 - Wooden Bucket 01 (`wooden_bucket_01`), by James Ray Cock
+- Wooden Candlestick (`wooden_candlestick`), by Josh Dean
 - Wooden Chair 01 (`WoodenChair_01`), by Jake Mobley
 - Wooden Crate 01 (`wooden_crate_01`), by James Ray Cock
+- Wooden Cutting Board (`wooden_cutting_board`), by Kuutti Siitonen
+- Wooden Ladder (`wooden_ladder`), by Miroslav Turura
+- Wooden Spoon (`wooden_spoon`), by Ronnie Barter
 - Wooden Stool 01 (`wooden_stool_01`), by Kuutti Siitonen
 - Wooden Table 01 (`WoodenTable_01`), by Ethan Place
 - Wooden Table 02 (`wooden_table_02`), by Serhii Khromov

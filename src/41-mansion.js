@@ -83,7 +83,7 @@ BM.buildMansion = function (B, game) {
   B.furniture('darkWood', -3.6, 10.9, 0, 1.6, 0.85, 0.6, 'hall table');
   B.furniture('darkWood', 5.45, 6.0, 0, 0.6, 1.0, 1.6, 'hall chest');
   B.furniture('fabricRed', -5.4, 5.6, 0, 0.7, 0.9, 1.6, 'hall settle');
-  B.mesh(G.cyl, 'porcelain', -3.0, 1.05, 10.9, 0.3, 0.4, 0.3);
+  if (!B.prop('china_vase', -3.85, 0.85, 10.92, 0.9, 0.7)) B.mesh(G.cyl, 'porcelain', -3.0, 1.05, 10.9, 0.3, 0.4, 0.3);   // a painted china vase (assets/models), clear of the salver
   B.picture(0, 7.42, 0.14, 0, 1.9, 0.78, 'house', 3); // the house itself, over the landing door
   // hall lights: chandelier and sconces, off at the panel
   const hallIds = [];
@@ -143,11 +143,11 @@ BM.buildMansion = function (B, game) {
     '— E.',
   ].join('\n\n'), [12.4, 0.46, 7.65], [0, -1]);
   // desk fan on the writing desk (east circuit)
-  const fanB = new THREE.Group(); fanB.position.set(16.95, 0.8, 11.2); fanB.rotation.y = -Math.PI / 2 - 0.4; B.root.add(fanB);   // on the writing desk, turned to the room
+  const fanB = new THREE.Group(); fanB.position.set(17.22, 0.8, 10.86); fanB.rotation.y = -Math.PI / 2 - 0.4; B.root.add(fanB);   // on the writing desk (16.3..17.5, 10.5..11.1), turned to the room
   const deskFanB = BM.deskFan(B, fanB, { body: 'black' });
-  const fan2 = grid.addAppliance({ id: 'fan-desk', name: 'Desk fan', kind: 'fan', circuit: 'east', room: 'drawing', pos: [16.9, 1.05, 11.15] });
+  const fan2 = grid.addAppliance({ id: 'fan-desk', name: 'Desk fan', kind: 'fan', circuit: 'east', room: 'drawing', pos: [17.22, 1.05, 10.86] });
   fan2.object = deskFanB.rotor; fan2.axis = 'z'; fan2.head = deskFanB.head;
-  B.interactable({ id: 'fan-desk-switch', label: () => fan2.switchedOn ? 'Desk fan: switch off' : 'Desk fan: switch on', pos: [16.6, 0.9, 11.4], n: [-1, 0], approachDist: 1.0, act: g => g.toggleAppliance(fan2) });
+  B.interactable({ id: 'fan-desk-switch', label: () => fan2.switchedOn ? 'Desk fan: switch off' : 'Desk fan: switch on', pos: [17.05, 0.95, 10.86], n: [-1, 0], approachDist: 1.2, reach: 2.2, act: g => g.toggleAppliance(fan2) });
 
   /* ---- LIBRARY OF MIRRORS (east) ---- */
   B.room = 'library';
@@ -155,7 +155,6 @@ BM.buildMansion = function (B, game) {
   // shelves on the east wall either side of the window; pier glasses face each other N and S
   B.furniture('darkWood', 17.55, -2.6, 0, 0.5, 3.4, 2.2, 'bookcase');
   B.furniture('darkWood', 17.55, 2.6, 0, 0.5, 3.4, 2.2, 'bookcase');
-  for (const z of [-2.6, 2.6]) for (let s = 0; s < 6; s++) B.box(s % 2 ? 'fabricRed' : 'fabricGreen', 17.25, 0.4 + s * 0.55, z, 0.1, 0.36, 2.0);
   game.mirrors = [];
   for (const [x, z, nz] of [[9, 3.88, -1], [15, 3.88, -1], [9, -3.88, 1], [15, -3.88, 1]]) {
     B.box('gilt', x, 1.9, z + nz * 0.0, 1.5, 3.0, 0.06);
@@ -182,8 +181,16 @@ BM.buildMansion = function (B, game) {
   B.boxE('carpet', -16.5, -7.5, 0, 0.02, -2.5, 2.8);
   B.furniture('fabricCream', -15.5, -3.3, 0, 2.6, 0.85, 0.9, 'settee');
   B.furniture('wood', -16.7, 2.7, 0, 1.2, 0.7, 0.7, 'tv cabinet');
-  const tvScreen = B.box(BM.Own(0x0a0c0c), -16.25, 1.05, 2.7, 0.04, 0.42, 0.56);
+  // the television: a veneered set of the sixties, the tube behind an ivory surround, the speaker cloth and two
+  // knobs down the right of it, an indoor aerial on top
+  const tvScreen = B.box(BM.Own(0x0a0c0c), -16.25, 1.05, 2.62, 0.04, 0.42, 0.52);
   B.box('darkWood', -16.6, 1.05, 2.7, 0.7, 0.62, 0.8);
+  for (const e of [-1, 1]) { B.box('cream', -16.238, 1.05 + e * 0.228, 2.62, 0.03, 0.036, 0.59); B.box('cream', -16.238, 1.05, 2.62 + e * 0.278, 0.03, 0.49, 0.036); }
+  B.box('black', -16.246, 1.14, 2.995, 0.012, 0.22, 0.13); for (let i = 0; i < 5; i++) B.box('gilt', -16.238, 1.06 + i * 0.04, 2.995, 0.006, 0.008, 0.13);
+  for (const y of [0.96, 0.87]) { const k = B.mesh(G.cyl, 'cream', -16.232, y, 2.995, 0.055, 0.036, 0.055); k.rotation.z = Math.PI / 2; k.updateMatrix(); B.mesh(G.sphere, 'chrome', -16.212, y, 2.995, 0.012, 0.03, 0.03); }
+  B.box('gilt', -16.244, 0.8, 2.62, 0.004, 0.018, 0.12);                                              // the maker's badge
+  B.box('black', -16.6, 1.375, 2.7, 0.07, 0.03, 0.12);
+  for (const e of [-1, 1]) { const r = B.mesh(G.post, 'chrome', -16.6, 1.39 + 0.2, 2.7 + e * 0.137, 0.006, 0.5, 0.006); r.rotation.x = e * 0.6; r.updateMatrix(); }
   tvScreen.userData.dynamic = true;
   const tv = grid.addAppliance({ id: 'tv', name: 'Television', kind: 'tv', circuit: 'west', room: 'back sitting', pos: [-16.2, 1.05, 2.7] });
   tv.object = tvScreen;
@@ -196,7 +203,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- THE STAIR HALL (ground circuit): behind the entrance hall, through the arch ---- */
   B.room = 'corridor';
-  B.fixture({ id: 'lobby-pendant', name: 'Stair hall light', circuit: 'ground', style: 'pendant', pos: [0, 3.2, -3.5], ceiling: 4, colour: 0xffc786, target: 1.2, range: 9 });
+  B.fixture({ id: 'lobby-pendant', name: 'Stair hall light', circuit: 'ground', style: 'pendant', lantern: true, pos: [0, 3.2, -3.5], ceiling: 4, colour: 0xffc786, target: 1.2, range: 9 });
   B.fixture({ id: 'corridor-w', name: 'Stair hall light', circuit: 'ground', style: 'pendant', pos: [-3, 3.3, -8.5], ceiling: 4, colour: 0xffc786, target: 0.9, range: 7, blink: 0.25 });
   B.fixture({ id: 'corridor-e', name: 'Cellar stair light', circuit: 'ground', style: 'pendant', pos: [2.5, 3.3, -9.2], ceiling: 4, colour: 0xffc786, target: 0.9, range: 7 });
   roomSwitch('sw-corridor', 'Stair hall lights', [-2.2, 1.4, -0.25], [0, -1], ['lobby-pendant', 'corridor-w', 'corridor-e', 'stairhall-lamp']);
@@ -245,7 +252,8 @@ BM.buildMansion = function (B, game) {
   /* ---- PANTRY: the fuse board, through the kitchen ---- */
   B.room = 'pantry';
   B.furniture('wood', -16.0, -4.45, 0, 3.6, 2.2, 0.5, 'pantry shelves');
-  for (let i = 0; i < 12; i++) B.mesh(G.cyl, i % 3 ? 'porcelain' : 'brick', -17.4 + (i % 6) * 0.55, 1.2 + Math.floor(i / 6) * 0.6, -4.5, 0.18, 0.25, 0.18);
+  // crocks on the shelves (BM.shelfLevels: 0.5, 0.95, 1.4, 1.85): six on the second, three at the end of the top one
+  for (let i = 0; i < 9; i++) B.mesh(G.cyl, i % 3 ? 'porcelain' : 'terracotta', i < 6 ? -17.4 + i * 0.55 : -15.75 + (i - 6) * 0.55, (i < 6 ? 0.95 : 1.85) + 0.125, -4.42, 0.18, 0.25, 0.18);
   for (const dx of [-0.45, 0.45]) B.box('white', -16 + dx, 3.82, -8, 0.02, 0.32, 0.02);
   B.fixture({ id: 'pantry-tube', name: 'Pantry tube', circuit: 'ground', kind: 'fluorescent', style: 'tube', pos: [-16, 3.62, -8], colour: 0xeaf4ff, target: 1.3, range: 7, len: 1.2 });
   B.interactable({
@@ -321,7 +329,7 @@ BM.buildMansion = function (B, game) {
   B.furniture('darkWood', -17.45, 6.0, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
   B.furniture('darkWood', -9.3, 4.5, 4.2, 1.4, 0.8, 0.5, 'dressing table');
   B.fixture({ id: 'bed1-pendant', name: 'Bedroom light', circuit: 'west', style: 'pendant', pos: [-12, 7.3, 8], ceiling: 8, colour: 0xffc786, target: 1.2, range: 9, dead: true });
-  B.fixture({ id: 'bed1-lamp', name: 'Bedside lamp', circuit: 'west', kind: 'lamp', style: 'lamp', pos: [-14.3, 5.5, 11.3], colour: 0xffb870, target: 0.6, range: 5 });
+  B.fixture({ id: 'bed1-lamp', name: 'Bedside lamp', circuit: 'west', kind: 'lamp', style: 'lamp', pos: [-14.42, 5.5, 11.3], colour: 0xffb870, target: 0.6, range: 5 });   // (to one side of the table: the candle has the other)
   B.furniture('wood', -14.3, 11.3, 4.2, 0.5, 0.75, 0.5, 'bedside table');
   roomSwitch('sw-bed1', 'Bedroom lights', [-6.25, 5.6, 10.8], [-1, 0], ['bed1-pendant', 'bed1-lamp']);
   B.readable('note-margaret', "Margaret's diary", "21 October 1974.\n\nThey signed it tonight. Haldane came up to the house with the papers, and Charles signed, and Edmund signed, and I signed. Eleanor would not. She stood in the hall with the paper in her hand and said you are not sending me anywhere, Mother, you are keeping me, you have kept me since I was thirteen, and she tore it in half.\n\nCharles says the order does not need her name. It never did. They only wanted her to be one of us.\n\nI have told the vicar she is ill. God forgive me, it is easier.", [-9.3, 5.01, 4.6], [0, 1]);

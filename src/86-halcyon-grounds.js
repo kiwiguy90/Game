@@ -208,10 +208,15 @@ BM.buildHalcyonGrounds = function (B, game) {
       { const rr = r - 0.42, m = Math.round(rr * 6.283 / 0.66); for (let i = 0; i < m; i++) { const a = i / m * 6.283; B.plant(flower, cx + Math.sin(a) * rr, cz + Math.cos(a) * rr, 0.62 + bed() * 0.16, a * 3.1, { y: 0.06, soft: true }); } }
     };
     grove(-36, 84, 0, 'gazania_clump', GRASS_TINT[1]); grove(-37, 37, 1, 'periwinkle_clump', GRASS_TINT[0]); grove(44, 93, 2, 'leipoldtia', GRASS_TINT[1]);
-    // the screens: firs between the long beds and the fence, so the garden is closed in on both sides
+    // the screens: a tall clipped hedge all along the fence, down both sides and across the front, as such a garden is
+    // closed in (the fence's slats and the street are behind it); and firs standing before it down each side.
+    // The hedge is planted in lengths, and each is hung with real leaves once everything is built (33-plants).
+    const hedge = (axis, c, a0, a1) => { for (let a = a0; a < a1 - 0.01; a += 12) { const b = Math.min(a1, a + 12);
+      if (axis === 'z') B.furniture('hedge', c, (a + b) / 2, 0, 0.7, 2.5, b - a, 'hedge'); else B.furniture('hedge', (a + b) / 2, c, 0, b - a, 2.5, 0.7, 'hedge'); } };
+    hedge('z', -69.3, -39.4, 99.65); hedge('z', 69.3, -39.4, 99.65); hedge('x', 99.3, -68.95, -8.4); hedge('x', 99.3, 8.4, 68.95);
     for (let z = -30, i = 0; z <= 96; z += 14, i++) {
-      KT.pine(B, 68.3, z, 0.72 + (i % 3) * 0.08);
-      if (z < 24 || z > 73) KT.pine(B, -68.3, z + 3, 0.72 + ((i + 1) % 3) * 0.08);                    // (the sport court stands against the west fence in between)
+      KT.pine(B, 67.6, z, 0.72 + (i % 3) * 0.08);
+      if (z < 24 || z > 73) KT.pine(B, -67.6, z + 3, 0.72 + ((i + 1) % 3) * 0.08);                    // (the sport court stands against the west fence in between)
     }
   }
   // the big round trees get a soft light high in their crowns, shining down

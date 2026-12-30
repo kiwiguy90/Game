@@ -287,7 +287,8 @@ BM.buildEstatePlaces = function (B, game) {
     boat(xm, -19.4, 0.03);
     // oars and a lifebuoy on the walls, a workbench by the door
     for (const z of [-20.5, -19.2]) { const o = B.box('wood', x0 + 0.2, 1.4, z, 0.05, 0.05, 2.4); o.rotation.x = 1.2; o.updateMatrix(); }
-    { const buoy = B.mesh(G.ring, BM.matte({ color: 0xb03a28, side: THREE.DoubleSide }), x1 - 0.14, 1.6, -18.0, 0.6, 0.6, 0.6, Math.PI / 2); void buoy; }
+    if (!(B.prop && B.prop('lifebuoy', x1 - 0.125 - 0.066, 1.6 - 0.42 * 0.8, -18.0, 0.8, -Math.PI / 2, { hung: true, reach: 30 })))    // a real lifebuoy on its hook (assets/models)
+      B.mesh(G.ring, BM.matte({ color: 0xb03a28, side: THREE.DoubleSide }), x1 - 0.14, 1.6, -18.0, 0.6, 0.6, 0.6, Math.PI / 2);
     B.furniture('wood', x0 + 0.55, -15.4, 0, 0.7, 0.85, 1.6, 'workbench');
     B.readable('boathouse-log', 'A chalkboard', 'A blackboard screwed to the boathouse wall, for who had the boats out:\n\nSKIFF — Mr B. — fishing\nPUNT — Miss E. — island\n\nThe chalk under Miss E.\'s line has been gone over again and again, as if someone kept rewriting it so it would not fade.', [x0 + 0.15, 1.5, -16.0], [1, 0], { plaque: true });
     // the roof, gable to the lake

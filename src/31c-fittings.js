@@ -33,6 +33,34 @@ function glowing(rec, hex, shin) {
 }
 const bulbMat = () => new THREE.MeshBasicMaterial({ color: 0x15110c });
 function dyn(m) { m.userData.dynamic = true; return m; }
+/* Several small shapes as one: the flames of a chandelier's candles are a single mesh, so they light together and
+   cost one draw. `pts` are where they go, in the fitting's own frame. */
+function cluster(key, base, pts, sx, sy, sz) {
+  return geo(key, () => {
+    const P = base.attributes.position, N = base.attributes.normal, I = base.index, n = P.count, ic = I ? I.count : n, m = pts.length;
+    const pos = new Float32Array(n * m * 3), nor = new Float32Array(n * m * 3), idx = new Uint16Array(ic * m);
+    for (let k = 0; k < m; k++) {
+      const [px, py, pz] = pts[k];
+      for (let i = 0; i < n; i++) { const o = (k * n + i) * 3; pos[o] = P.getX(i) * sx + px; pos[o + 1] = P.getY(i) * sy + py; pos[o + 2] = P.getZ(i) * sz + pz; nor[o] = N.getX(i); nor[o + 1] = N.getY(i); nor[o + 2] = N.getZ(i); }
+      for (let i = 0; i < ic; i++) idx[k * ic + i] = (I ? I.getX(i) : i) + k * n;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    return g;
+  });
+}
+const has = id => !!(BM.hasModel && BM.hasModel(id));
+function piece(B, id, x, y0, z, k, ry) { const m = B.mesh(BM.modelGeo(id), BM.modelMat(id), x, y0, z, k, k, k, ry || 0); m.userData.model = id; return m; }
+/* Where the lights sit on the scanned fittings (measured on the models, each in its own frame: centred, standing on 0). */
+const CANDLES18 = [[0.105, 0.2], [-0.115, -0.199], [0.226, 0.007], [-0.23, -0.003], [-0.109, 0.2], [0.111, -0.199]].map(p => [p[0], 0.486, p[1]])
+  .concat([[0.069, 0.338], [0.239, 0.248], [-0.084, -0.338], [-0.251, -0.243], [0.327, 0.108], [0.335, -0.084], [-0.334, -0.1], [-0.336, 0.093], [-0.243, 0.247], [-0.074, 0.338], [0.248, -0.242], [0.081, -0.338]].map(p => [p[0], 0.409, p[1]]));
+const BULBS6 = [[-0.114, 0.259, 0.233], [-0.262, 0.259, -0.009], [-0.152, 0.259, -0.218], [0.263, 0.259, -0.027], [0.131, 0.259, -0.233], [0.133, 0.259, 0.224]];
+BM.FLAMES = {   // candle holders that stand about the house: where each one's flames are
+  candelabra_5: [[0.001, 0.819, 0], [0.172, 0.734, 0], [-0.172, 0.734, 0], [0.087, 0.739, 0.148], [-0.088, 0.739, -0.15], [0.086, 0.739, -0.151], [-0.088, 0.741, 0.147]],
+  candelabra_3: [[0.002, 0.389, 0], [-0.104, 0.371, 0], [0.108, 0.37, 0]],
+  candlestick_brass: [[0, 0.354, 0]], wooden_candlestick: [[0, 0.235, 0]], oil_lamp: [[0, 0.497, 0]],
+};
 
 /* A real lamp (assets/models): a Victorian cast-iron post with its ladder bar and its lantern ('street'), or the lantern
    alone, to stand on a gate pier ('pier'). The scan's lantern is an open frame: the panes that glow, and the bulb, are
@@ -59,6 +87,25 @@ BM.drawFitting = function (B, style, o, rec) {
   switch (style) {
     case 'pendant': {
       const c = ceilingOf();
+      if (o.lantern && has('hall_lantern')) {
+        // a real wrought-iron hall lantern (assets/models), hung on a rod from a rose; its lamp is put in the middle of the cage
+        const k = Math.max(0.75, Math.min(1.2, (c - 0.12 - y) / 0.53)), y0 = y - 0.35 * k, top = y0 + 0.877 * k, ry = (x * 0.37 + z * 0.61) % 1;
+        piece(B, 'hall_lantern', x, y0, z, k, ry);
+        B.mesh(lathe('rose', [[0.001, 0], [0.13, 0], [0.12, -0.02], [0.08, -0.035], [0.03, -0.05], [0.001, -0.05]], 20), 'plaster', x, c, z, 1, 1, 1);
+        if (c - 0.05 - top > 0.01) B.mesh(G.post, 'iron', x, (c - 0.05 + top) / 2, z, 0.02, c - 0.05 - top, 0.02);
+        B.mesh(G.cyl, 'porcelain', x, y - 0.1 * k, z, 0.035 * k, 0.12 * k, 0.035 * k);                          // the lamp holder, a candle of white china
+        rec.bulb = dyn(B.mesh(G.lowSphere, bulbMat(), x, y + 0.01 * k, z, 0.07 * k, 0.11 * k, 0.07 * k));
+        return 0;
+      }
+      if ((o.range || 0) >= 9 && !o.plain && has('chandelier_shade')) {
+        // the larger rooms: a real six-armed brass fitting, a shade to each lamp (assets/models), hung on its rod from a rose
+        const k = Math.max(0.8, Math.min(1.15, (c - 0.07 - y) / 0.589)), y0 = y - 0.259 * k, top = y0 + 0.848 * k, ry = (x * 0.37 + z * 0.61) % 1;
+        piece(B, 'chandelier_shade', x, y0, z, k, ry);
+        B.mesh(lathe('rose', [[0.001, 0], [0.13, 0], [0.12, -0.02], [0.08, -0.035], [0.03, -0.05], [0.001, -0.05]], 20), 'plaster', x, c, z, 1, 1, 1);
+        if (c - 0.05 - top > 0.01) B.mesh(G.post, 'brass', x, (c - 0.05 + top) / 2, z, 0.016, c - 0.05 - top, 0.016);
+        rec.bulb = dyn(B.mesh(cluster('bulbs6', G.lowSphere, BULBS6, 0.05, 0.075, 0.05), bulbMat(), x, y0, z, k, k, k, ry));
+        return 0;
+      }
       B.mesh(lathe('rose', [[0.001, 0], [0.13, 0], [0.12, -0.02], [0.08, -0.035], [0.03, -0.05], [0.001, -0.05]], 20), 'plaster', x, c, z, 1, 1, 1);
       B.mesh(G.post, 'black', x, (c - 0.05 + y + 0.24) / 2, z, 0.01, c - 0.05 - (y + 0.24), 0.01);       // the flex
       B.mesh(lathe('gallery', [[0.02, 0.06], [0.035, 0.05], [0.045, 0.0], [0.06, -0.02], [0.001, -0.02]], 14), 'brass', x, y + 0.22, z, 1, 1, 1);
@@ -68,6 +115,15 @@ BM.drawFitting = function (B, style, o, rec) {
       return 0;
     }
     case 'chandelier': {
+      if (has('chandelier_candle')) {
+        // a real brass chandelier (assets/models): eighteen candle lamps in two tiers. Its flames are put on here.
+        const c = ceilingOf(), k = o.size || Math.max(0.9, Math.min((o.range || 11) >= 14 ? 1.75 : 1.3, (c - 0.14 - y) / 0.64)), y0 = y - 0.4 * k, top = y0 + 1.04 * k, ry = (x * 0.37 + z * 0.61) % 1;
+        piece(B, 'chandelier_candle', x, y0, z, k, ry);
+        B.mesh(lathe('canopy', [[0.001, 0], [0.16, 0], [0.12, -0.05], [0.04, -0.1], [0.001, -0.1]], 18), 'brass', x, c, z, 1, 1, 1);
+        if (c - 0.1 - top > 0.01) B.mesh(G.post, 'brass', x, (c - 0.1 + top) / 2, z, 0.02, c - 0.1 - top, 0.02);
+        rec.bulb = dyn(B.mesh(cluster('flames18', G.lowSphere, CANDLES18, 0.03, 0.07, 0.03), bulbMat(), x, y0, z, k, k, k, ry));
+        return 0;
+      }
       const c = ceilingOf(), r = 0.58, bm = bulbMat();
       B.mesh(lathe('canopy', [[0.001, 0], [0.16, 0], [0.12, -0.05], [0.04, -0.1], [0.001, -0.1]], 18), 'brass', x, c, z, 1, 1, 1);
       B.mesh(G.post, 'brass', x, (c - 0.1 + y + 0.45) / 2, z, 0.02, c - 0.1 - (y + 0.45), 0.02);                   // the chain
@@ -102,6 +158,17 @@ BM.drawFitting = function (B, style, o, rec) {
       return 0;
     }
     case 'lamp': {
+      if (has('oil_lamp')) {
+        // a real oil lamp, wired for the mains (assets/models): a brass foot, a painted font, the burner; its glass
+        // chimney and the light in it are put on here. It stands half a metre below its light, as the built one did.
+        const k = 1.0, y0 = y - 0.5;
+        const m = piece(B, 'oil_lamp', x, y0, z, k, 0); m.userData.noShadow = true; m.userData.prop = true; m.userData.reach = 16;   // (it stands on a table: counted with what stands there)
+        const glass = glowing(rec, 0xf4ecd8, 90);
+        const ch = B.mesh(lathe('chimney', [[0.026, 0.0], [0.033, 0.05], [0.03, 0.1], [0.02, 0.2], [0.019, 0.37]], 12), glass, x, y0 + 0.43 * k, z, k, k, k);
+        rec.bulb = dyn(B.mesh(G.lowSphere, bulbMat(), x, y0 + 0.5 * k, z, 0.026, 0.07, 0.026));
+        m.userData.with = [ch, rec.bulb];        // (they come to rest on the table with it: 32-models, restProps)
+        return 0;
+      }
       // a table lamp: a turned brass column and a pleated drum shade
       B.mesh(lathe('lampBase', [[0.001, 0], [0.1, 0], [0.1, 0.02], [0.06, 0.04], [0.03, 0.08], [0.025, 0.2], [0.045, 0.26], [0.02, 0.36], [0.015, 0.42], [0.001, 0.42]], 16), 'brass', x, y - 0.5, z, 1, 1, 1);
       const shade = glowing(rec, 0xe8d6b0, 4);
@@ -137,6 +204,15 @@ BM.drawFitting = function (B, style, o, rec) {
       }
       return 0;
     }
+    case 'works':
+      if (has('works_lamp')) {
+        // a real workshop pendant (assets/models): an enamelled bell with a wire guard, on its chain from the roof
+        const c = ceilingOf(), k = Math.max(0.6, Math.min(1.3, (c - y) / 1.2)), y0 = y - 0.15 * k;
+        piece(B, 'works_lamp', x, y0, z, k, (x * 0.37 + z * 0.61) % 1);
+        rec.bulb = dyn(B.mesh(G.lowSphere, bulbMat(), x, y, z, 0.1 * k, 0.13 * k, 0.1 * k));
+        return 0;
+      }
+      // falls through: a caged bulb where the model is not on board
     case 'cage': {
       // a bare bulb in a wire cage under a cast cap: cellars and outbuildings
       B.mesh(lathe('cageCap', [[0.001, 0.06], [0.05, 0.06], [0.1, 0.02], [0.11, 0.0], [0.001, 0.0]], 14), 'metalDark', x, y + 0.12, z, 1, 1, 1);
@@ -148,6 +224,15 @@ BM.drawFitting = function (B, style, o, rec) {
       return 0;
     }
     case 'bulkhead': {
+      if (has('bulkhead_lamp')) {
+        // a real cast bulkhead with its guard (assets/models), its back to the wall; the glass and the lamp are put in here
+        const ry = Math.atan2(nx, nz), k = o.size || 1, bx = x - nx * 0.045, bz = z - nz * 0.045;
+        piece(B, 'bulkhead_lamp', bx, y - 0.215 * k, bz, k, ry);
+        const glass = glowing(rec, 0xe8e6da, 70);
+        B.mesh(G.sphere, glass, bx + nx * 0.006 * k, y, bz + nz * 0.006 * k, (nz ? 0.184 : 0.098) * k, 0.34 * k, (nz ? 0.098 : 0.184) * k);
+        rec.bulb = dyn(B.mesh(G.lowSphere, bulbMat(), bx + nx * 0.01 * k, y, bz + nz * 0.01 * k, 0.06 * k, 0.11 * k, 0.06 * k));
+        return 0;
+      }
       // an oval cast bulkhead on the wall: a ribbed frame over ribbed glass
       const g = new THREE.Group(); g.position.set(x - nx * 0.06, y, z - nz * 0.06); g.rotation.y = Math.atan2(nx, nz); B.root.add(g);
       B.box('metalDark', 0, 0, -0.03, 0.34, 0.22, 0.05, 0, g);

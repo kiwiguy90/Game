@@ -174,15 +174,18 @@ function portraitAlt(P, kind) {
   const src = P.mat.map.image, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
   const g = c.getContext && c.getContext('2d'); if (!g) return null;
   g.drawImage(src, 0, 0);
-  const W = c.width, H = c.height, cx = W / 2, cy = H * 0.42;
-  let skin = 'rgb(150,110,80)';
-  try { const d = g.getImageData(cx, cy + H * 0.05, 1, 1).data; skin = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) { /* (no pixels in the test stub) */ }
-  for (const e of [-1, 1]) { g.fillStyle = skin; g.beginPath(); g.ellipse(cx + e * W * 0.05, cy - H * 0.02, 7, 5, 0, 0, 7); g.fill(); }
-  g.strokeStyle = 'rgba(40,20,15,0.9)'; g.fillStyle = 'rgba(20,10,8,1)'; g.lineWidth = 1.5;
-  for (const e of [-1, 1]) {
-    const ex = cx + e * W * 0.05, ey = cy - H * 0.02;
-    if (kind === 'closed') { g.beginPath(); g.moveTo(ex - 5, ey); g.quadraticCurveTo(ex, ey + 2.5, ex + 5, ey); g.stroke(); }
-    else { g.beginPath(); g.ellipse(ex, ey, 5, 3, 0, 0, 7); g.fillStyle = 'rgba(220,210,190,1)'; g.fill(); g.fillStyle = 'rgba(15,8,5,1)'; g.beginPath(); g.arc(ex + kind * 2.6, ey, 1.8, 0, 7); g.fill(); }
+  const E = P.mat.userData.sitter; if (!E) return null;
+  for (const [ex, ey] of E.eyes) {
+    const r = E.er; let skin = 'rgb(150,110,80)';
+    try { const d = g.getImageData(Math.round(ex), Math.round(ey + r * 1.5), 1, 1).data; skin = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) { /* (no pixels in the test stub) */ }
+    g.fillStyle = skin; g.beginPath(); g.ellipse(ex, ey, r * 1.25, r * 0.75, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(40,20,15,0.9)'; g.lineWidth = Math.max(0.9, r * 0.22);
+    if (kind === 'closed') { g.beginPath(); g.moveTo(ex - r * 1.05, ey); g.quadraticCurveTo(ex, ey + r * 0.55, ex + r * 1.05, ey); g.stroke(); }
+    else {                                                              // looking hard to one side
+      g.fillStyle = 'rgba(214,204,184,1)'; g.beginPath(); g.ellipse(ex, ey, r, r * 0.52, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(15,8,5,1)'; g.beginPath(); g.arc(ex + kind * r * 0.55, ey, r * 0.42, 0, 7); g.fill();
+      g.beginPath(); g.moveTo(ex - r * 1.05, ey + r * 0.05); g.quadraticCurveTo(ex, ey - r * 0.78, ex + r * 1.05, ey + r * 0.05); g.stroke();
+    }
   }
   const t = new THREE.CanvasTexture(c);
   const m = P.mat.clone(); m.map = t; m.userData.unique = true;

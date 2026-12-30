@@ -157,15 +157,16 @@ BM.buildHalcyon = function (B, game) {
   // the lake edge: a line of uplights in the stone, and the glass rail lit from below
   for (let x = -66; x <= 66; x += 6) led(B, game, { group: 'hlake', id: 'edge-' + x, name: 'Lake edge light', pos: [x, 0.08, -40.1], spot: x % 12 === 0, dir: [0, 1, 0.1], colour: 0xd8ecff, target: 0.45, range: 4, corona: 0.5, glow: [x, 0.045, -40.1, 0.5, 0.01, 0.08] });
 
-  /* ---- the boundary: a rendered wall with a black slatted fence on top, washed with light ---- */
+  /* ---- the boundary: a rendered wall with a black slatted fence on top; inside it a tall clipped hedge, washed with light
+     from its foot (86-halcyon-grounds plants the hedge) ---- */
   const fence = (axis, c, a0, a1) => {
     if (axis === 'x') { solid(B, M.render, a0, a1, 0, 0.9, c - 0.15, c + 0.15, 'boundary'); for (let a = a0; a < a1; a += 0.12) B.boxE(M.charcoal, a, a + 0.07, 0.9, 2.1, c - 0.04, c + 0.04); B.boxE(M.charcoal, a0, a1, 2.08, 2.14, c - 0.06, c + 0.06); solid(B, null, a0, a1, 0.9, 2.1, c - 0.05, c + 0.05); }
     else { solid(B, M.render, c - 0.15, c + 0.15, 0, 0.9, a0, a1, 'boundary'); for (let a = a0; a < a1; a += 0.12) B.boxE(M.charcoal, c - 0.04, c + 0.04, 0.9, 2.1, a, a + 0.07); B.boxE(M.charcoal, c - 0.06, c + 0.06, 2.08, 2.14, a0, a1); solid(B, null, c - 0.05, c + 0.05, 0.9, 2.1, a0, a1); }
   };
   fence('x', 100, SECTION.x0, -7); fence('x', 100, 7, SECTION.x1);
   fence('z', SECTION.x0, SECTION.z0, 100); fence('z', SECTION.x1, SECTION.z0, 100);
-  for (let a = SECTION.z0 + 6; a < 100; a += 10) for (const x of [SECTION.x0 + 0.3, SECTION.x1 - 0.3]) led(B, game, { group: 'hfence', id: 'fence-' + x + '-' + a, name: 'Wall wash', pos: [x, 0.1, a], spot: false, colour: 0xfff1e0, target: 0.5, range: 4.5, corona: 0.2, glow: [x, 0.05, a, 0.12, 0.06, 0.12] });
-  for (let a = SECTION.x0 + 6; a < 100 && a < SECTION.x1; a += 10) if (Math.abs(a) > 9) led(B, game, { group: 'hfence', id: 'fence-f' + a, name: 'Wall wash', pos: [a, 0.1, 99.6], colour: 0xfff1e0, target: 0.5, range: 4.5, corona: 0.2, glow: [a, 0.05, 99.6, 0.12, 0.06, 0.12] });
+  for (let a = SECTION.z0 + 6; a < 100; a += 10) for (const x of [SECTION.x0 + 1.3, SECTION.x1 - 1.3]) led(B, game, { group: 'hfence', id: 'fence-' + x + '-' + a, name: 'Hedge wash', pos: [x, 0.1, a], spot: false, colour: 0xfff1e0, target: 0.5, range: 4.5, corona: 0.2, glow: [x, 0.05, a, 0.12, 0.06, 0.12] });
+  for (let a = SECTION.x0 + 6; a < 100 && a < SECTION.x1; a += 10) if (Math.abs(a) > 9) led(B, game, { group: 'hfence', id: 'fence-f' + a, name: 'Hedge wash', pos: [a, 0.1, 98.7], colour: 0xfff1e0, target: 0.5, range: 4.5, corona: 0.2, glow: [a, 0.05, 98.7, 0.12, 0.06, 0.12] });
 
   /* ---- the gates: one wide sliding gate of black slats, on a motor, between two stone pillars ---- */
   for (const s of [-1, 1]) {

@@ -38,9 +38,18 @@ BM.buildLamps = function (B, game) {
   const candelabrum = (id, room, x, y, z, arms, ry, level, n) => {
     B.room = room; B.levelName = level || 'ground';
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry || 0; B.root.add(g);
-    B.mesh(G.cyl, 'brass', 0, 0.01, 0, 0.16, 0.02, 0.16, 0, g); B.mesh(G.cyl, 'brass', 0, 0.16, 0, 0.03, 0.3, 0.03, 0, g);
     const flames = [], tips = [];
-    for (let i = 0; i < arms; i++) {
+    // a real brass one where there is one (assets/models): seven lights for the sideboard, three for the mantel; a
+    // flame stands on each of its candles
+    const rid = arms > 3 ? 'candelabra_5' : 'candelabra_3', rk = arms > 3 ? 0.74 : 1.05, real = BM.hasModel && BM.hasModel(rid) && BM.FLAMES && BM.FLAMES[rid];
+    if (real) {
+      B.prop(rid, x, y, z, rk, ry || 0, { reach: 20 });
+      for (const [fx, fy, fz] of BM.FLAMES[rid]) {
+        const fl = B.mesh(G.cone, new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), fx * rk, fy * rk + 0.035, fz * rk, 0.04, 0.1, 0.04, 0, g);
+        fl.visible = false; flames.push(fl);
+      }
+    } else { B.mesh(G.cyl, 'brass', 0, 0.01, 0, 0.16, 0.02, 0.16, 0, g); B.mesh(G.cyl, 'brass', 0, 0.16, 0, 0.03, 0.3, 0.03, 0, g); }
+    for (let i = 0; i < arms && !real; i++) {
       const a = arms === 1 ? 0 : (i / (arms - 1) - 0.5) * 0.5, ox = arms === 1 ? 0 : Math.sin(a * Math.PI) * 0.2, oy = arms === 1 ? 0.3 : (i === (arms - 1) / 2 ? 0.38 : 0.3);
       if (ox) B.box('brass', ox / 2, 0.3, 0, Math.abs(ox), 0.015, 0.015, 0, g);
       B.mesh(G.cyl, 'brass', ox, oy, 0, 0.05, 0.03, 0.05, 0, g);
@@ -50,18 +59,23 @@ BM.buildLamps = function (B, game) {
     }
     g.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
     const f = { id, name: 'Candelabrum', kind: 'candle', lit: false, flames, pos: { x, y: y + 0.5, z } };
-    f.light = B.fixture({ id: id + '-flame', name: 'Candelabrum', circuit: 'fire', kind: 'fire', style: 'none', pos: [x, y + 0.6, z], colour: 0xffa850, target: 0.25 + 0.12 * arms, range: 7, on: false, lightType: 'flicker', noFail: true });
+    f.light = B.fixture({ id: id + '-flame', name: 'Candelabrum', circuit: 'fire', kind: 'fire', style: 'none', pos: [x, y + 0.6, z], colour: 0xffa850, target: 0.25 + 0.12 * (real ? flames.length : arms), range: 7, on: false, lightType: 'flicker', noFail: true });
     B.interactable({ id, label: () => f.lit ? 'Snuff the candles' : (L.has && L.mode === 'lamp' ? 'Light the candles from the lamp' : 'Light the candles'), pos: [x, y + 0.35, z], n: n || [0, 1], reach: 2.0, approachDist: 0.9, act: gm => gm.lightCandle(f) });
     game.fires.push(f); L.candelabra.push(f);
     return f;
   };
-  candelabrum('candelabrum-dining', 'dining', -17.5, 0.9, 8.4, 5, Math.PI / 2, 'ground', [1, 0]);   // on the sideboard
-  candelabrum('candelabrum-drawing', 'drawing', 14.75, 1.3, 4.35, 3);
+  candelabrum('candelabrum-dining', 'dining', -17.5, 0.9, 8.3, 5, Math.PI / 2, 'ground', [1, 0]);   // on the sideboard, between two of the decanters
+  candelabrum('candelabrum-drawing', 'drawing', 14.7, 1.42, 4.45, 3);   // on the mantel shelf, the pair of the one at its other end (46-dressing)
   B.levelName = 'ground'; B.room = null;
 };
 
 /* the lamp, as a model: a brass font and foot, a burner, a tall glass chimney, an etched glass shade */
 BM.oilLampModel = function (B, g) {
+  if (BM.hasModel && BM.hasModel('oil_lamp')) {     // a real one (assets/models), with a glass chimney over its burner
+    const m = B.mesh(BM.modelGeo('oil_lamp'), BM.modelMat('oil_lamp'), 0, 0, 0, 0.8, 0.8, 0.8, 0, g); m.userData.model = 'oil_lamp'; m.userData.noShadow = true;
+    B.mesh(G.cyl, new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, shininess: 140 }), 0, 0.47, 0, 0.05, 0.26, 0.05, 0, g);
+    return;
+  }
   B.mesh(G.cyl, 'brass', 0, 0.01, 0, 0.16, 0.02, 0.16, 0, g); B.mesh(G.cyl, 'brass', 0, 0.07, 0, 0.05, 0.12, 0.05, 0, g);
   B.mesh(G.sphere, 'brass', 0, 0.17, 0, 0.14, 0.11, 0.14, 0, g);
   B.mesh(G.cyl, 'brass', 0, 0.24, 0, 0.07, 0.04, 0.07, 0, g);

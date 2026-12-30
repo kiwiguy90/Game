@@ -240,8 +240,11 @@ class Game {
     // which world: the haunted manor, or Halcyon House (the modern one, just for exploring)
     this.world = this.opts.world || (BM.storedWorld ? BM.storedWorld() : 'manor');
     if (this.world === 'modern') this.buildModern(); else this.buildManor();
+    // (a still thing is given its place once, when it is made: one that was turned afterwards takes up that turn now)
+    for (const z in this.B.zones) this.B.zones[z].traverse(o => { if (o.isMesh && !o.matrixAutoUpdate) o.updateMatrix(); });
     if (BM.leafHedges) BM.leafHedges(this.B, this);   // every hedge is hung with real leaves, now they are all planted (33-plants)
     this.realStats = BM.settleReal ? BM.settleReal(this.B) : null;   // real furniture is chosen and turned to the walls, tables and fires now they are all there (32-models)
+    this.propStats = BM.restProps ? BM.restProps(this.B) : null;    // then every small real thing comes to rest on what is under it (32-models)
     this.interactables = this.B.interactables;
     this.byId = {};
     for (const it of this.interactables) this.byId[it.id] = it;
@@ -331,6 +334,7 @@ class Game {
     BM.buildFxMax(this.B, this);
     this.map = new BM.EstateMap(this);
     BM.buildGlimpses(this.B, this);
+    if (BM.buildProps) BM.buildProps(this.B, this);     // the small real things, room by room (49zo)
   }
 
   applyQuality(s) {

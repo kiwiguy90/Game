@@ -35,40 +35,70 @@ function upAndOver(B, game, id, x, z, w, h) {
   return gd;
 }
 
-/* Eleanor's car: a long, low shooting brake in deep maroon, chrome and glass, nose to the back wall */
+/* Eleanor's car: a long, low shooting brake in deep maroon, chrome and glass, nose to the back wall. The body is its
+   side view cut out (the bonnet falling to the nose, the wings over two wheel arches, the tail) and carried across the
+   car with its edges rounded; the cabin is a second, narrower shape of dark glass under a painted roof, raked at the
+   screen and at the tailgate. u runs forward from the middle of the car. */
+const brakeGeo = {};
+const carGeo = (k, f) => { if (!brakeGeo[k]) { brakeGeo[k] = f(); brakeGeo[k].userData.canonical = 'car:brake-' + k; } return brakeGeo[k]; };
+function sideExtrude(pts, width, bevel) {
+  const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: width - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 3, curveSegments: 8 });
+  g.rotateY(Math.PI / 2); g.translate(-(width - 2 * bevel) / 2, 0, 0); g.computeVertexNormals();
+  return g;
+}
 function shootingBrake(B, cx, cz) {
-  const paint = new THREE.MeshPhongMaterial({ color: 0x4e1518, specular: 0x555555, shininess: 90 });
-  const L = 4.5, W = 1.74, z = l => cz - L / 2 + l;   // l: 0 at the nose, L at the tail
-  // the body: a long lower hull, a bonnet that drops to the grille, and wings over the wheels
-  B.boxE(paint, cx - W / 2, cx + W / 2, 0.66, 0.86, z(0.12), z(L - 0.05));                      // the upper hull, over the wheels
-  for (const [a, b] of [[0.12, 0.4], [1.3, L - 1.4], [L - 0.5, L - 0.05]]) B.boxE(paint, cx - W / 2, cx + W / 2, 0.3, 0.66, z(a), z(b));   // valances and sills between the arches
-  B.boxE('carTrim', cx - W / 2 + 0.12, cx + W / 2 - 0.12, 0.3, 0.66, z(0.4), z(L - 0.5));       // the floorpan, deep in shadow
-  B.boxE(paint, cx - W / 2 + 0.04, cx + W / 2 - 0.04, 0.86, 0.94, z(0.2), z(1.55));            // the bonnet
-  B.boxE(paint, cx - W / 2 + 0.03, cx + W / 2 - 0.03, 0.86, 0.95, z(L - 0.75), z(L - 0.06));   // the tail deck
-  B.boxE('carTrim', cx - W / 2 - 0.005, cx + W / 2 + 0.005, 0.6, 0.64, z(0.3), z(L - 0.2));     // a dark waist line
-  // the glasshouse: a long estate cabin running back to the tailgate
-  const g0 = z(1.55), g1 = z(L - 0.12);
-  B.boxE('darkGlass', cx - W / 2 + 0.1, cx + W / 2 - 0.1, 0.95, 1.4, g0 + 0.12, g1 - 0.04);
-  B.boxE(paint, cx - W / 2 + 0.08, cx + W / 2 - 0.08, 1.4, 1.46, g0 + 0.2, g1);                  // the roof
-  for (const sx of [-1, 1]) for (const zz of [g0 + 0.16, z(2.6), z(3.5), g1 - 0.06])
-    B.boxE(paint, cx + sx * (W / 2 - 0.13) - 0.03, cx + sx * (W / 2 - 0.13) + 0.03, 0.95, 1.4, zz - 0.04, zz + 0.04);
-  { const ws = B.mesh(G.box, 'darkGlass', cx, 1.18, g0 + 0.08, W - 0.24, 0.48, 0.05); ws.rotation.x = -0.55; ws.updateMatrix(); }   // the windscreen, raked
-  // chrome: bumpers, the grille, the headlamps, a strip along the side
-  for (const [zz, d] of [[z(0.05), 0.12], [z(L), 0.1]]) B.boxE('chrome', cx - W / 2 - 0.04, cx + W / 2 + 0.04, 0.34, 0.46, zz - d / 2, zz + d / 2);
-  B.boxE('chrome', cx - 0.42, cx + 0.42, 0.5, 0.84, z(0.1), z(0.14));
-  for (let i = -3; i <= 3; i++) B.boxE('carTrim', cx + i * 0.11 - 0.025, cx + i * 0.11 + 0.025, 0.53, 0.81, z(0.08), z(0.1));
+  const paint = new THREE.MeshPhongMaterial({ color: 0x3e1013, specular: 0x777777, shininess: 120 });
+  const L = 4.5, W = 1.74, zu = u => cz - u;
+  const arch = (P, cu) => { for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; P.push([cu + Math.cos(a) * 0.41, 0.33 + Math.sin(a) * 0.41]); } };
+  B.mesh(carGeo('body', () => {
+    const P = [[-2.18, 0.4], [-2.25, 0.55], [-2.24, 0.84], [-2.16, 0.92], [-0.3, 0.935], [0.85, 0.945], [1.4, 0.91], [1.9, 0.83], [2.15, 0.73], [2.24, 0.63], [2.25, 0.5], [2.19, 0.38], [1.85, 0.3]];
+    arch(P, 1.4); P.push([0.95, 0.3], [-0.85, 0.3]); arch(P, -1.3); P.push([-1.75, 0.3]);
+    return sideExtrude(P, W, 0.07);
+  }), paint, cx, 0, cz, 1, 1, 1);
+  B.mesh(carGeo('glass', () => sideExtrude([[0.86, 0.93], [0.2, 1.33], [-0.1, 1.37], [-1.5, 1.37], [-1.85, 1.3], [-2.17, 0.91]], W - 0.2, 0.05)), 'darkGlass', cx, 0, cz, 1, 1, 1);
+  B.mesh(carGeo('roof', () => sideExtrude([[0.16, 1.325], [-0.1, 1.385], [-1.5, 1.385], [-1.88, 1.31], [-1.84, 1.285], [-1.5, 1.355], [-0.1, 1.355], [0.14, 1.3]], W - 0.24, 0.03)), paint, cx, 0, cz, 1, 1, 1);
+  B.boxE('carTrim', cx - W / 2 + 0.14, cx + W / 2 - 0.14, 0.24, 0.5, zu(1.9), zu(-1.8));        // the floorpan, deep in shadow under the arches
   for (const sx of [-1, 1]) {
-    const h = B.mesh(G.cyl, 'chrome', cx + sx * 0.64, 0.72, z(0.12), 0.24, 0.05, 0.24); h.rotation.x = Math.PI / 2; h.updateMatrix();
-    const lens = B.mesh(G.disc, 'white', cx + sx * 0.64, 0.72, z(0.09), 0.19, 0.19, 1); lens.rotation.y = Math.PI; lens.updateMatrix();
-    B.boxE('chrome', cx + sx * (W / 2 + 0.005) - 0.005, cx + sx * (W / 2 + 0.005) + 0.005, 0.7, 0.72, z(0.4), z(L - 0.3));
-    B.boxE(BM.Basic(0x3a0806), cx + sx * 0.66 - 0.1, cx + sx * 0.66 + 0.1, 0.62, 0.74, z(L) - 0.06, z(L) - 0.04);   // the tail lamps
-    B.boxE('chrome', cx + sx * (W / 2 + 0.02) - 0.02, cx + sx * (W / 2 + 0.02) + 0.02, 0.98, 1.02, g0 + 0.3, g0 + 0.42); // the door mirrors
+    const x = cx + sx * (W / 2 - 0.092);                                   // (just proud of the glass)
+    // the pillars: the screen's, raked; the door's; the quarter's; the tailgate's, raked the other way
+    { const a = B.box(paint, x, 1.135, zu(0.525), 0.05, 0.76, 0.05); a.rotation.x = 1.03; a.updateMatrix(); }
+    B.box(paint, x, 1.14, zu(-0.55), 0.05, 0.44, 0.07); B.box(paint, x, 1.13, zu(-1.45), 0.05, 0.42, 0.06);
+    { const d = B.box(paint, x, 1.11, zu(-2.005), 0.05, 0.5, 0.05); d.rotation.x = -0.684; d.updateMatrix(); }
+    B.box(paint, x, 1.352, zu(-0.82), 0.05, 0.05, 2.12);                 // the cant rail over the side windows
+    // chrome: a strip along the flank, the door handle, a mirror on the wing; the door's shut lines
+    B.box('chrome', cx + sx * (W / 2 + 0.003), 0.67, zu(0.05), 0.008, 0.018, 3.7);
+    B.box('chrome', cx + sx * (W / 2 + 0.012), 0.85, zu(-0.36), 0.022, 0.025, 0.14);
+    for (const u of [0.78, -0.55]) B.box('carTrim', cx + sx * (W / 2 + 0.001), 0.62, zu(u), 0.004, 0.6, 0.012);
+    B.mesh(G.cyl, 'chrome', cx + sx * (W / 2 - 0.12), 0.97, zu(1.25), 0.014, 0.1, 0.014); B.mesh(G.sphere, 'chrome', cx + sx * (W / 2 - 0.12), 1.035, zu(1.25), 0.1, 0.075, 0.035);
+    // the lamps: two round ones a side at the nose, in chrome rims; a tall red one a side at the tail
+    for (const dx of [0.5, 0.71]) {
+      const h = B.mesh(G.cyl, 'chrome', cx + sx * dx, 0.6, zu(2.2), 0.18, 0.08, 0.18); h.rotation.x = Math.PI / 2; h.updateMatrix();
+      const lens = B.mesh(G.disc, 'white', cx + sx * dx, 0.6, zu(2.243), 0.15, 0.15, 1); lens.rotation.y = Math.PI; lens.updateMatrix();
+    }
+    B.box(BM.Basic(0x3a0806), cx + sx * 0.7, 0.7, zu(-2.252), 0.13, 0.22, 0.02); B.box('chrome', cx + sx * 0.7, 0.7, zu(-2.246), 0.15, 0.24, 0.012);
+    for (const [u, r] of [[2.29, 1], [-2.29, -1]]) B.box('chrome', cx + sx * 0.42, 0.47, zu(u), 0.05, 0.16, 0.05);    // the overriders
+    // the wheels: the tyre, a steel rim, a chrome hub cap
+    for (const u of [1.4, -1.3]) {
+      const w = B.mesh(G.cyl, 'rubber', cx + sx * (W / 2 - 0.13), 0.33, zu(u), 0.66, 0.2, 0.66); w.rotation.z = Math.PI / 2; w.updateMatrix();
+      const rim = B.mesh(G.cyl, 'metalDark', cx + sx * (W / 2 - 0.035), 0.33, zu(u), 0.38, 0.02, 0.38); rim.rotation.z = Math.PI / 2; rim.updateMatrix();
+      B.mesh(G.lowSphere, 'chrome', cx + sx * (W / 2 - 0.03), 0.33, zu(u), 0.06, 0.24, 0.24);
+    }
   }
-  // the wheels, with chrome hubcaps, under dark arches
-  for (const sx of [-1, 1]) for (const l of [0.85, L - 0.95]) {
-    const w = B.mesh(G.cyl, 'rubber', cx + sx * (W / 2 - 0.12), 0.33, z(l), 0.66, 0.2, 0.66); w.rotation.z = Math.PI / 2; w.updateMatrix();
-    const hub = B.mesh(G.cyl, 'chrome', cx + sx * (W / 2 - 0.02), 0.33, z(l), 0.36, 0.03, 0.36); hub.rotation.z = Math.PI / 2; hub.updateMatrix();
+  // the bumpers, slim and chromed; the grille, wide and low, with its bars; the number plates
+  for (const u of [2.27, -2.27]) B.box('chrome', cx, u > 0 ? 0.44 : 0.46, zu(u), W + 0.04, 0.085, 0.06);
+  B.box('carTrim', cx, 0.6, zu(2.222), 0.78, 0.14, 0.03);
+  for (const y of [0.55, 0.6, 0.65]) B.box('chrome', cx, y, zu(2.24), 0.8, 0.012, 0.015);
+  B.box('chrome', cx, 0.6, zu(2.243), 0.03, 0.15, 0.015);
+  if (BM.labelMat) {
+    const plate = BM.labelMat('EBT 449G', { w: 256, h: 64, size: 44, bg: '#0c0c0c', fg: '#d6d6cc', border: '#6a6a6a' });
+    const f = B.mesh(G.plane, plate, cx, 0.36, zu(2.262), 0.46, 0.1, 1); f.rotation.y = Math.PI; f.updateMatrix();
+    B.mesh(G.plane, plate, cx, 0.62, zu(-2.262), 0.46, 0.1, 1);
   }
+  // the wipers, parked along the foot of the screen (the card is under the nearside one); the filler cap; the tail pipe
+  for (const dx of [-0.45, 0.3]) { B.box('black', cx + dx, 0.966, zu(0.885), 0.44, 0.012, 0.02); B.box('chrome', cx + dx + 0.2, 0.958, zu(0.86), 0.03, 0.02, 0.05); }
+  B.mesh(G.cyl, 'chrome', cx - W / 2 + 0.02, 0.8, zu(-1.9), 0.09, 0.02, 0.09).rotation.z = Math.PI / 2;
+  { const t = B.mesh(G.cyl, 'chrome', cx - 0.5, 0.3, zu(-2.22), 0.05, 0.2, 0.05); t.rotation.x = Math.PI / 2; t.updateMatrix(); }
   B.phys.addWall(cx - W / 2 - 0.05, cx + W / 2 + 0.05, cz - L / 2, cz + L / 2 + 0.05, 0, 1.46, { kind: 'furniture', tag: 'shooting brake' });
 }
 
@@ -100,6 +130,8 @@ BM.buildCoachHouse = function (B, game) {
   // bay one: the Rover, laid up under a fitted cover: the sheet takes the car's shape, bonnet, screen, roof and boot, and hangs to the hubs
   const RZ = -1.2;
   P.addWall(G1 - 0.95, G1 + 0.95, RZ - 2.2, RZ + 2.2, 0, 1.45, { kind: 'furniture', tag: 'car under a sheet' });
+  // (a real car under its cover, where there is one: assets/models)
+  if (!(B.prop && B.prop('covered_car', G1, 0, RZ, 1.0, 0, { shadow: true, reach: 0 }))) {
   { const geo = BM.statuaryGeo('sheetedCar', () => {
       const pts = [[-2.2, 0.32], [-2.24, 0.62], [-2.15, 0.86], [-1.2, 0.98], [-0.55, 1.02], [0.05, 1.42], [1.0, 1.45], [1.45, 1.08], [2.1, 1.0], [2.24, 0.78], [2.2, 0.32]];
       const sh = new THREE.Shape(pts.map(q => new THREE.Vector2(q[0], q[1])));
@@ -113,6 +145,7 @@ BM.buildCoachHouse = function (B, game) {
       return g; });
     B.mesh(geo, 'dustSheet', G1, 0, RZ, 1, 1, 1); }
   for (const [dx, dz] of [[-0.85, -1.4], [0.85, -1.4], [-0.85, 1.4], [0.85, 1.4]]) { const w = B.mesh(G.cyl, 'rubber', G1 + dx, 0.35, RZ + dz, 0.7, 0.25, 0.7); w.rotation.z = Math.PI / 2; w.updateMatrix(); }
+  }
   // bay two: the shooting brake, uncovered, the dust on it like felt
   shootingBrake(B, G2, -1.15);
   B.readable('note-brake', 'A card under the wiper', 'Pencil, on the back of a garage bill:\n\n"E. — the keys are with your father and they are staying there. You are not to take it out again. Not in this weather and not on your own. — M."\n\nThe car has not moved since. The tyres have sat flat on the concrete in the same four places for fifty years.', [G2 - 0.6, 0.955, -2.05], [-1, 0], { ry: 0.3 });
@@ -121,8 +154,13 @@ BM.buildCoachHouse = function (B, game) {
   B.furniture('wood', 36.8, -5.42, 0, 3.0, 0.9, 0.7, 'workbench');
   B.box('wood', 36.8, 1.55, -5.8, 2.4, 0.9, 0.04);                                                        // the pegboard
   for (let i = 0; i < 9; i++) B.box(i % 3 ? 'metalDark' : 'iron', 35.8 + i * 0.25, 1.5 + (i % 2) * 0.15, -5.76, 0.04, 0.32 + (i % 3) * 0.08, 0.02);
-  B.furniture('metalDark', 42.9, -5.5, 0, 1.6, 1.9, 0.5, 'linen shelves');
-  for (const [x, y] of [[42.4, 0.45], [43.2, 0.45], [42.6, 1.05], [43.3, 1.6]]) B.box(['rust', 'garageGreen', 'wood', 'metal'][Math.floor(x * 7 + y * 3) % 4], x, y, -5.5, 0.32, 0.26, 0.28);
+  // the store shelves: real steel racking where there is some (assets/models: its shelves at 0.14, 0.64, 1.14 and 1.66), else boards
+  { const real = !!(B.prop && BM.hasModel && BM.hasModel('steel_shelves'));
+    if (real) { B.furniture(null, 42.9, -5.5, 0, 1.14, 2.14, 0.5, 'store shelves'); B.prop('steel_shelves', 42.9, 0.04, -5.5, 1.0, 0, { shadow: true, reach: 0 }); }
+    else B.furniture('metalDark', 42.9, -5.5, 0, 1.6, 1.9, 0.5, 'store shelves');
+    const L = real ? [0.18, 0.68, 1.18, 1.7] : BM.shelfLevels(1.9);      // (the garage floor is a slab 4 cm up)
+    for (const [x, l] of real ? [[42.6, 0], [43.18, 0], [42.62, 1], [43.2, 2], [42.7, 3]] : [[42.4, 0], [43.2, 0], [42.6, 1], [43.3, 2]])
+      B.box(['rust', 'garageGreen', 'wood', 'metal'][Math.floor(x * 7 + l * 3) % 4], x, L[l] + 0.13, -5.5, 0.32, 0.26, 0.28); }
   // on the bench, a car battery on charge: the gatekeeper kept the Rover's spare topped up
   { const bat = new THREE.Group(); bat.position.set(37.9, 0.9, -5.45); B.root.add(bat);
     B.box('black', 0, 0.1, 0, 0.26, 0.2, 0.17, 0, bat); B.box('black', 0, 0.2, 0, 0.26, 0.015, 0.17, 0, bat);
@@ -155,8 +193,10 @@ BM.buildCoachHouse = function (B, game) {
   B.fixture({ id: 'garage-lantern', name: 'Garage lantern', circuit: 'lodge', on: false, kind: 'incandescent', style: 'lantern', pos: [(G1 + G2) / 2, 2.5, 4.3], nz: 1, colour: 0xffb866, target: 0.9, range: 7 });
   B.fixture({ id: 'annexe-lantern', name: 'Annexe lantern', circuit: 'lodge', on: false, kind: 'incandescent', style: 'lantern', pos: [45.9, 2.3, 4.3], nz: 1, colour: 0xffb866, target: 0.8, range: 6 });
   B.fixture({ id: 'garage-side-lamp', name: 'Garage side lamp', circuit: 'lodge', on: false, kind: 'incandescent', style: 'lantern', pos: [x0 - 0.3, 2.4, -1.9], nx: -1, colour: 0xffb866, target: 0.7, range: 6 });
-  game.estateLights.garage.push('garage-tube', 'garage-tube-2', 'garage-lantern', 'annexe-lantern', 'garage-side-lamp');
-  B.lightSwitch('garage-switch', 'Garage light', [34.17, 1.4, 3.1], [1, 0], ['garage-tube', 'garage-tube-2']);
+  // over the bench, a workshop lamp on its chain: an enamelled bell with a guard (31c: 'works')
+  B.fixture({ id: 'garage-bench-lamp', name: 'Bench lamp', circuit: 'lodge', on: false, kind: 'incandescent', style: 'works', pos: [36.6, 1.92, -5.3], ceiling: 3.0, colour: 0xffd49a, target: 1.0, range: 6 });
+  game.estateLights.garage.push('garage-tube', 'garage-tube-2', 'garage-bench-lamp', 'garage-lantern', 'annexe-lantern', 'garage-side-lamp');
+  B.lightSwitch('garage-switch', 'Garage light', [34.17, 1.4, 3.1], [1, 0], ['garage-tube', 'garage-tube-2', 'garage-bench-lamp']);
 
   /* ======================= GROUND: THE GUEST ROOM ======================= */
   B.room = 'annexe room';

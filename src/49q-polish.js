@@ -79,8 +79,7 @@ BM.buildPolish = function (B, game) {
   B.box('chrome', 9.86, 1.1, -9.5, 0.04, 0.04, 0.9); for (const z of [-9.9, -9.1]) B.box('chrome', 9.88, 1.1, z, 0.04, 0.04, 0.04);
   B.box('linen', 9.83, 0.88, -9.5, 0.03, 0.45, 0.7);                                         // a towel over the rail
   B.box('fabricCream', 8.6, 0.012, -10.0, 0.9, 0.012, 0.55);                                 // the bath mat
-  B.box('white', 9.82, 1.55, -7.6, 0.12, 0.02, 0.55);                                         // a glass shelf over the basin
-  for (let i = 0; i < 4; i++) B.mesh(G.cyl, ['glass', 'porcelain', 'darkGlass', 'flowersPurple'][i], 9.82, 1.62, -7.82 + i * 0.14, 0.05, 0.12 + (i % 2) * 0.05, 0.05);
+  // (the shelf over the basin, with its bottles and the candle, is under the looking-glass: 46b-furnish)
   B.mesh(G.cyl, 'wood', 6.5, 0.3, -10.4, 0.42, 0.6, 0.42); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
   B.box('linen', 6.45, 0.62, -10.4, 0.36, 0.05, 0.3, 0.3);
 
@@ -113,15 +112,7 @@ BM.buildPolish = function (B, game) {
   // the furniture they put down here when the rooms upstairs were shut: shapes under dust sheets
   // a sideboard, a wing chair and a cabinet: the sheet takes the shape of what is under it, softly, and pools on the floor in folds
   for (const [x, z, w, d, h, kind] of [[-13.0, -6.2, 2.0, 1.0, 0.95, 'board'], [-10.4, -2.4, 1.2, 1.2, 1.4, 'chair'], [-14.6, -2.2, 0.9, 0.9, 1.1, 'board']]) {
-    const S = (cx, y0, cz, sw, sh, sd) => { B.box('dustSheet', cx, C + y0 + sh / 2, cz, sw, sh, sd); B.mesh(G.sphere, 'dustSheet', cx, C + y0 + sh, cz, sw * 1.02, 0.14, sd * 1.02); };
-    if (kind === 'chair') {
-      S(x, 0, z + 0.08, w + 0.06, h * 0.42, d - 0.1);                    // the seat
-      S(x, 0, z - d / 2 + 0.17, w + 0.06, h, 0.34);                      // the back, with its wings
-      for (const e of [-1, 1]) S(x + e * (w / 2 - 0.08), 0, z + 0.05, 0.2, h * 0.62, d - 0.16);   // the arms
-    } else S(x, 0, z, w + 0.08, h, d + 0.08);
-    B.box('dustSheet', x, C + 0.012, z, w + 0.24, 0.024, d + 0.24);      // the hem, lying on the flags
-    for (let k = 0; k < 4; k++) { const u = (k + 0.5) / 4 - 0.5, fh = h * (0.45 + 0.4 * ((k * 7) % 3) / 2);   // folds hanging down the front and back
-      for (const e of [-1, 1]) B.box('dustSheet', x + u * w, C + fh / 2, z + e * (d / 2 + 0.05), 0.07, fh, 0.03); }
+    B.dustSheet(x, C, z, w + 0.1, h, d + 0.1, kind === 'chair' ? 'sofa' : 'box');
     P.addWall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, C, C + h, { kind: 'furniture', tag: 'something under a sheet' }); }
   B.fixture({ id: 'cellar-5', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -9.6], colour: 0xffbb70, target: 0.8, range: 7 });
 

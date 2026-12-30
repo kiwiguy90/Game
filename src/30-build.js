@@ -780,6 +780,7 @@ class Builder {
   mesh(geo, mat, x, y, z, sx, sy, sz, ry, parent) {
     const m = new THREE.Mesh(geo, typeof mat === 'string' ? M(mat) : mat);
     m.position.set(x, y, z);
+    if (sx === undefined) sx = 1;                                    // (a shape made to size is given none)
     m.scale.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz);
     if (ry) m.rotation.y = ry;
     m.matrixAutoUpdate = false; m.updateMatrix();

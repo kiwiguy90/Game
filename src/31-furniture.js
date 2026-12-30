@@ -22,6 +22,64 @@ const turned = (b, mat, x, y0, z, h, r) => {
   b.mesh(G.sphere, mat, x, y0 + h * 0.3, z, r * 1.7, r * 1.4, r * 1.7);
   b.mesh(G.sphere, mat, x, y0 + h * 0.62, z, r * 1.5, r * 1.2, r * 1.5);
 };
+/* A swept shape, turned but not round: a profile of [radius, height, shift] swept round a plan somewhere between an
+   ellipse and a rounded oblong (n: 2 is an ellipse, more gives squarer shoulders). `shift` moves a ring towards the
+   front (+z), so a basin can keep a deck at the back for its taps. One metre across at radius 1, and as high as the
+   profile says: the piece is scaled to its box. Walked up the outside, over the rim and down the inside, the shape is
+   hollow. For the bath, the basin and the pan. */
+const TURNED = {};
+function swept(key, pts, n, seg) {
+  if (TURNED[key]) return TURNED[key];
+  seg = seg || 20; n = n || 2;
+  const P = pts.length, pos = [], uv = [], idx = [];
+  for (let i = 0; i < P; i++) for (let j = 0; j <= seg; j++) {
+    const a = j / seg * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+    const ex = Math.sign(c) * Math.pow(Math.abs(c), 2 / n), ez = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n);
+    pos.push(pts[i][0] * 0.5 * ex, pts[i][1], pts[i][0] * 0.5 * ez + (pts[i][2] || 0) * 0.5);
+    uv.push(j / seg, i / (P - 1));
+  }
+  for (let i = 0; i < P - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + 1, c = a + seg + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.computeVertexNormals();
+  // (the seam: the first and the last of each ring are one place, and share a normal)
+  const N = g.attributes.normal;
+  for (let i = 0; i < P; i++) { const a = i * (seg + 1), b = a + seg, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); }
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  g.userData.canonical = 'statuary:' + key;
+  return TURNED[key] = g;
+}
+// a dress form: from the hips up through the waist to the bust (set forward), the shoulders, the neck
+const FORM = [[0, 0], [0.82, 0], [0.95, 0.04], [1.0, 0.14], [0.94, 0.26], [0.76, 0.4], [0.73, 0.47], [0.84, 0.58, 0.08], [0.93, 0.68, 0.13], [0.95, 0.76, 0.08], [0.93, 0.84], [0.74, 0.9], [0.36, 0.935], [0.3, 0.975], [0.31, 1.0], [0, 1.0]];
+// a roll-top bath: the round of the bottom, the wall leaning out, the rolled rim, and down inside to the floor of the tub
+const BATH = [[0, 0.24], [0.5, 0.24], [0.76, 0.29], [0.9, 0.44], [0.955, 0.7], [0.975, 0.92], [1.0, 0.955], [1.0, 0.985], [0.975, 1.0], [0.945, 0.985], [0.93, 0.92], [0.9, 0.62], [0.82, 0.4], [0.64, 0.32], [0.35, 0.3], [0, 0.3]];
+// a pedestal basin: the bowl, with a flat deck round it (wider at the back, where the taps stand), and its pedestal
+const BASIN = [[0.3, 0.72], [0.62, 0.76], [0.88, 0.86], [0.97, 0.95], [1.0, 0.985], [0.99, 1.0], [0.9, 1.0], [0.82, 0.985, 0.1], [0.74, 0.9, 0.13], [0.54, 0.83, 0.15], [0.25, 0.8, 0.15], [0, 0.795, 0.15]];
+const PEDESTAL = [[0, 0], [0.95, 0], [1.0, 0.02], [0.9, 0.05], [0.62, 0.12], [0.5, 0.3], [0.48, 0.5], [0.56, 0.66], [0.85, 0.74]];
+// a lavatory pan on its foot, and the wooden seat that lies on it
+const PAN = [[0, 0], [0.6, 0], [0.62, 0.05], [0.5, 0.12], [0.4, 0.3], [0.46, 0.5], [0.72, 0.75], [0.94, 0.92], [1.0, 0.97], [0.99, 1.0], [0.88, 1.0], [0.8, 0.95, 0.03], [0.66, 0.75, 0.06], [0.42, 0.56, 0.1], [0.2, 0.5, 0.12], [0, 0.49, 0.12]];
+const SEAT = [[0.6, 0], [1.0, 0], [1.03, 0.5], [1.0, 1.0], [0.6, 1.0], [0.57, 0.5], [0.6, 0]];
+/* A pillar tap: its body, a spout turned to (fx, fz), a cross head and its china button. */
+function pillarTap(b, x, y, z, fx, fz) {
+  const ry = Math.atan2(fx, fz);
+  b.mesh(G.cyl, 'brass', x, y + 0.035, z, 0.034, 0.07, 0.034);
+  b.box('brass', x + fx * 0.04, y + 0.06, z + fz * 0.04, 0.022, 0.022, 0.09, ry);
+  b.box('brass', x + fx * 0.08, y + 0.045, z + fz * 0.08, 0.02, 0.035, 0.02, ry);
+  b.mesh(G.cyl, 'brass', x, y + 0.085, z, 0.014, 0.03, 0.014);
+  b.box('brass', x, y + 0.105, z, 0.085, 0.012, 0.014, ry); b.box('brass', x, y + 0.105, z, 0.014, 0.012, 0.085, ry);
+  b.mesh(G.cyl, 'porcelain', x, y + 0.115, z, 0.026, 0.008, 0.026);
+}
+/* Which way is the wall, from a box: the nearest within reach, as [nx, nz, how far from the box's side], or null. */
+function wallBy(b, cx, cz, y, sx, sz, reach) {
+  let best = null;
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const h = nx ? sx / 2 : sz / 2, hit = b.phys.occluded(cx + nx * (h - 0.02), y, cz + nz * (h - 0.02), cx + nx * (h + reach), y, cz + nz * (h + reach));
+    if (!hit || hit.kind !== 'wall') continue;
+    const d = (nx ? Math.abs((nx > 0 ? hit.x0 : hit.x1) - cx) : Math.abs((nz > 0 ? hit.z0 : hit.z1) - cz)) - h;
+    if (!best || d < best[2]) best = [nx, nz, d];
+  }
+  return best;
+}
 const PIECES = {
   table(b, mat, cx, cz, y0, sx, sy, sz) {
     const top = 0.04, apron = Math.min(0.12, sy * 0.15);
@@ -109,13 +167,53 @@ const PIECES = {
     { const [x, z] = at(0.29, 0); b.box('darkWood', x, by + 0.3, z, along ? 0.2 : 0.03, 0.05, along ? 0.03 : 0.2); }   // the mane
     { const [x, z] = at(-0.33, 0), tl = b.mesh(G.post, 'darkWood', x, by - 0.05, z, 0.04, 0.3, 0.04); if (along) tl.rotation.z = -0.4; else tl.rotation.x = 0.4; tl.updateMatrix(); }
   },
-  // a dressmaker's dummy: a padded torso on a turned pole and three feet
+  // a kitchen range of cast iron, the length of a wall: the fire in the middle behind its bars with the ash pit under,
+  // ovens and hot closets either side with strap hinges and brass latches, a polished hot plate with its round lids,
+  // a brass rail to hang cloths on, and the flue going back into the chimney
+  range(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const f = front || [0, 1], ry = Math.atan2(f[0], f[1]), W = f[0] ? sz : sx, D = f[0] ? sx : sz;
+    const at = (u, v) => [cx + u * f[1] + v * f[0], cz - u * f[0] + v * f[1]];
+    const bx = (m, u, y, v, w, h, d) => { const [x, z] = at(u, v); return b.box(m, x, y, z, w, h, d, ry); };
+    const face = D / 2 - 0.03;                                            // the front of the body (the fire's own black mouth stands just proud of it: 47-hearths)
+    bx('black', 0, y0 + 0.04, -0.03, W - 0.06, 0.08, D - 0.1);
+    bx('iron', 0, y0 + 0.08 + (sy - 0.13) / 2, -0.015, W - 0.02, sy - 0.13, D - 0.03);
+    bx(mat, 0, y0 + sy - 0.025, 0, W, 0.05, D);                           // the hot plate
+    bx('iron', 0, y0 + sy - 0.07, face + 0.008, W - 0.04, 0.04, 0.016);   // a moulding under it
+    // the fire: its bars, the frame round the mouth, the ash pit's door under it
+    for (let i = 0; i < 5; i++) bx('iron', 0, y0 + 0.29 + i * 0.065, face + 0.034, 0.52, 0.02, 0.02);
+    for (const e of [-1, 1]) { bx('iron', e * 0.275, y0 + 0.42, face + 0.02, 0.05, 0.46, 0.04); bx('iron', 0, y0 + 0.42 + e * 0.21, face + 0.02, 0.6, 0.05, 0.04); }
+    bx('iron', 0, y0 + 0.135, face + 0.012, 0.44, 0.09, 0.024); { const [x, z] = at(0, face + 0.035); b.mesh(G.sphere, 'brass', x, y0 + 0.135, z, 0.04, 0.04, 0.04); }
+    // the doors: two ovens and two hot closets
+    for (const [u, w, hinge] of [[-(W / 2 - 0.45), 0.72, -1], [-(W / 2 - 1.14), 0.5, -1], [W / 2 - 1.14, 0.5, 1], [W / 2 - 0.45, 0.72, 1]]) {
+      const h = sy - 0.4, y = y0 + 0.14 + h / 2;
+      bx('iron', u, y, face + 0.012, w, h, 0.024);
+      for (const e of [-1, 1]) { bx('iron', u + e * (w / 2 - 0.02), y, face + 0.03, 0.04, h, 0.014); bx('iron', u, y + e * (h / 2 - 0.02), face + 0.03, w, 0.04, 0.014); }
+      for (const e of [-1, 1]) bx('metal', u + hinge * (w / 2 - 0.09), y + e * h * 0.3, face + 0.04, 0.2, 0.032, 0.008);       // strap hinges, bright with blacklead worn off
+      { const [x, z] = at(u - hinge * (w / 2 - 0.07), face + 0.05); b.mesh(G.sphere, 'brass', x, y + 0.04, z, 0.05, 0.05, 0.05); }
+      bx('brass', u - hinge * (w / 2 - 0.1), y - 0.02, face + 0.036, 0.12, 0.022, 0.012);
+      { const [x, z] = at(u, face + 0.03), d = b.mesh(G.cyl, 'metalDark', x, y + h * 0.18, z, 0.1, 0.014, 0.1); d.rotation.set(Math.PI / 2, ry, 0, 'YXZ'); d.updateMatrix(); }   // the damper's boss
+    }
+    // the lids in the hot plate
+    for (const u of [-1.45, -1.05, -0.55, -0.1, 0.4, 0.9, 1.4]) if (Math.abs(u) < W / 2 - 0.2) {
+      const [x, z] = at(u, 0.04); b.mesh(G.cyl, 'iron', x, y0 + sy + 0.002, z, 0.27, 0.005, 0.27); b.mesh(G.cyl, mat, x, y0 + sy + 0.004, z, 0.05, 0.006, 0.05);
+    }
+    // the rail, on four brass arms
+    { const [x, z] = at(0, face + 0.1), r = b.mesh(G.cyl, 'brass', x, y0 + sy - 0.13, z, 0.026, W - 0.3, 0.026); r.rotation.set(0, ry, Math.PI / 2, 'YXZ'); r.updateMatrix();
+      for (const k of [-1.5, -0.5, 0.5, 1.5]) bx('brass', k * (W - 0.4) / 3, y0 + sy - 0.13, face + 0.05, 0.02, 0.02, 0.1); }
+    // the flue: a collar at the back of the plate, an elbow, and into the wall
+    { const [x, z] = at(0, -D / 2 + 0.15), [ex, ez] = at(0, -D / 2 + 0.06);
+      b.mesh(G.cyl, 'iron', x, y0 + sy + 0.16, z, 0.19, 0.32, 0.19); b.mesh(G.sphere, 'iron', x, y0 + sy + 0.33, z, 0.2, 0.2, 0.2);
+      const s = b.mesh(G.cyl, 'iron', ex, y0 + sy + 0.33, ez, 0.18, 0.2, 0.18); s.rotation.set(Math.PI / 2, ry, 0, 'YXZ'); s.updateMatrix(); }
+  },
+  // a dressmaker's dummy: a padded torso covered in holland (hips, waist, bust, the shoulders cut off square, a stub of
+  // neck under a turned wooden cap) on a pole and three splayed feet
   dressform(b, mat, cx, cz, y0, sx, sy, sz) {
-    b.mesh(G.post, 'darkWood', cx, y0 + sy * 0.32, cz, 0.035, sy * 0.62, 0.035);
-    for (let i = 0; i < 3; i++) { const a = i * 2.094, f = b.box('darkWood', cx + Math.cos(a) * 0.12, y0 + 0.025, cz + Math.sin(a) * 0.12, 0.26, 0.04, 0.05); f.rotation.y = -a; f.updateMatrix(); }
-    b.mesh(G.lowSphere, mat, cx, y0 + sy * 0.66, cz, 0.36, 0.3, 0.26);          // the hips
-    b.mesh(G.sphere, mat, cx, y0 + sy * 0.8, cz, 0.36, 0.42, 0.25);             // the bust
-    b.mesh(G.cyl, mat, cx, y0 + sy * 0.95, cz, 0.1, 0.08, 0.1); b.mesh(G.sphere, 'darkWood', cx, y0 + sy - 0.03, cz, 0.08, 0.06, 0.08);
+    const hip = y0 + sy * 0.47, th = sy * 0.44;
+    b.mesh(swept('dressform', FORM, 2, 16), mat, cx, hip, cz, 0.4, th, 0.27);
+    b.mesh(G.cyl, 'darkWood', cx, hip + th + 0.01, cz, 0.125, 0.022, 0.125); b.mesh(G.sphere, 'darkWood', cx, hip + th + 0.04, cz, 0.05, 0.05, 0.05);
+    b.mesh(G.cyl, 'darkWood', cx, y0 + (hip - y0) / 2 + 0.02, cz, 0.038, hip - y0, 0.038);
+    b.mesh(G.cyl, 'darkWood', cx, y0 + 0.2, cz, 0.075, 0.06, 0.075); b.mesh(G.cyl, 'brass', cx, hip - 0.06, cz, 0.055, 0.05, 0.055);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4, f = b.box('darkWood', cx + Math.sin(a) * 0.13, y0 + 0.09, cz + Math.cos(a) * 0.13, 0.04, 0.04, 0.32, a); f.rotation.set(0.5, a, 0, 'YXZ'); f.updateMatrix(); }
   },
   // a cast-iron garden seat: scrolled ends, wooden slats for the seat and the back
   gardenseat(b, mat, cx, cz, y0, sx, sy, sz, front) {
@@ -209,43 +307,123 @@ const PIECES = {
     }
     b.box(mat, cx, y0 + sy + 0.015, cz, sx + 0.04, 0.03, sz + 0.04);
   },
-  bookcase(b, mat, cx, cz, y0, sx, sy, sz, front) {
-    const fx = front[0], fz = front[1];
-    b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
-    const n = Math.max(3, Math.round(sy / 0.36)), sh = (sy - 0.08) / n, w = fx ? sz : sx, rnd = BM.mulberry32(Math.round(cx * 31 + cz * 17));
-    const cols = ['fabricRed', 'fabricGreen', 'darkWood', 'leather', 'fabricCream', 'frame'];
+  bookcase(b, mat, cx, cz, y0, sx, sy, sz, front, name) {
+    const fx = front[0], fz = front[1], rack = /wine|jar/.test(name || '');
+    const w = fx ? sz : sx, dep = fx ? sx : sz, ry = Math.atan2(fx, fz), rnd = BM.mulberry32(Math.round(cx * 31 + cz * 17));
+    // a real case: a back, two sides, a plinth and a top, the shelves set back between them, the books standing in it
+    // (u along its width, v up, t from its back to its front)
+    const at = (u, t) => [cx + fz * u + fx * (t - dep / 2), cz - fx * u + fz * (t - dep / 2)];
+    const pc = (m, u0, u1, v0, v1, t0, t1) => { const [px, pz] = at((u0 + u1) / 2, (t0 + t1) / 2); return b.box(m, px, y0 + (v0 + v1) / 2, pz, fx ? t1 - t0 : u1 - u0, v1 - v0, fx ? u1 - u0 : t1 - t0); };
+    pc(mat, -w / 2, w / 2, 0, sy, 0, 0.03);
+    pc(mat, -w / 2, -w / 2 + 0.04, 0, sy, 0.03, dep); pc(mat, w / 2 - 0.04, w / 2, 0, sy, 0.03, dep);
+    pc(mat, -w / 2 + 0.04, w / 2 - 0.04, 0, 0.1, 0.03, dep - 0.02); pc(mat, -w / 2 + 0.04, w / 2 - 0.04, sy - 0.04, sy, 0.03, dep);
+    const n = Math.max(3, Math.round((sy - 0.14) / 0.36)), sh = (sy - 0.14) / n, in0 = -w / 2 + 0.05, in1 = w / 2 - 0.05;
+    const cols = rack ? ['fabricRed', 'fabricGreen', 'darkWood', 'leather', 'fabricCream', 'frame'] : ['leather', 'darkWood', 'fabricRed', 'leather', 'fabricGreen', 'frame', 'darkWood', 'leather'];
+    const real = !rack && BM.hasModel && BM.hasModel('book_row'), RL = 0.5513, RH = 0.2374, RD = 0.1619;
     for (let i = 0; i < n; i++) {
-      const y = y0 + 0.04 + sh * i;
-      b.box('darkWood', cx + fx * 0.01, y + sh - 0.015, cz + fz * 0.01, fx ? sz * 0.9 : sx - 0.06, 0.03, fz ? sz * 0.9 : sz - 0.06);
-      let u = -w / 2 + 0.06;
-      while (u < w / 2 - 0.08) {
-        const bw = 0.03 + rnd() * 0.04, bh = sh * (0.5 + rnd() * 0.4);
-        if (rnd() < 0.08) { u += bw * 3; continue; } // a gap where a book was taken
-        b.box(cols[Math.floor(rnd() * cols.length)], cx + fx * (sx * 0.15) + (fz ? u + bw / 2 : 0), y + bh / 2, cz + fz * (sz * 0.15) + (fx ? u + bw / 2 : 0), fx ? sx * 0.55 : bw, bh, fz ? sz * 0.55 : bw);
-        u += bw + 0.004;
+      const v = 0.1 + sh * i;
+      if (i) pc('darkWood', in0 + 0.01, in1 - 0.01, v - 0.025, v, 0.03, dep - 0.012);
+      let u = in0 + 0.01;
+      // bound sets in rows at the heights the eye falls on (assets/models), single books above and below and between
+      const sets = real && v > 0.55 && v < 2.05;
+      const loose = (to) => { while (u < to - 0.035) {
+        const bw = Math.min(to - u, 0.028 + rnd() * 0.036), bh = (sh - 0.05) * (0.62 + rnd() * 0.34), bd = Math.min(dep - 0.07, 0.15 + rnd() * 0.06);
+        if (rnd() < 0.07) { u += bw * 2.5; continue; } // a gap where a book was taken
+        const [px, pz] = at(u + bw / 2, dep - 0.035 - bd / 2);
+        b.box(cols[Math.floor(rnd() * cols.length)], px, y0 + v + bh / 2, pz, fx ? bd : bw, bh, fx ? bw : bd);
+        u += bw + 0.003; } };
+      if (sets) {
+        while (u < in1 - 0.3) {
+          const k = Math.max(0.78, Math.min(1.5, (sh - 0.05) / RH * (0.8 + rnd() * 0.2)));
+          if (u + RL * k > in1 || rnd() < 0.22) { loose(Math.min(in1, u + 0.12 + rnd() * 0.3)); continue; }
+          const [px, pz] = at(u + RL * k / 2, Math.min(dep - 0.03 - RD * k / 2, 0.05 + RD * k / 2 + 0.06));
+          const m = b.mesh(BM.modelGeo('book_row'), BM.modelMat('book_row'), px, y0 + v, pz, k, k, k, ry); m.userData.model = 'book_row'; m.userData.noShadow = true; m.userData.reach = 22;
+          u += RL * k + 0.004;
+        }
       }
+      loose(in1);
     }
     b.box(mat, cx, y0 + sy + 0.03, cz, sx + 0.08, 0.06, sz + 0.08);
   },
+  /* A whatnot: open shelves on four turned posts, a knob on each (things stand on its shelves and on its top). */
+  whatnot(b, mat, cx, cz, y0, sx, sy, sz) {
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const px = cx + ex * (sx / 2 - 0.025), pz = cz + ez * (sz / 2 - 0.025);
+      b.mesh(G.cyl, mat, px, y0 + sy / 2, pz, 0.032, sy, 0.032); b.mesh(G.sphere, mat, px, y0 + sy + 0.03, pz, 0.05, 0.06, 0.05); }
+    for (const v of [0.07, 0.3, 0.64, 1]) b.box(mat, cx, y0 + sy * v - 0.012, cz, sx, 0.024, sz);
+  },
+  /* Open shelving (a pantry's, a linen room's, a store's): ends and uprights, a boarded back, and the shelves at
+     BM.shelfLevels — what stands on them is put there by the room. */
+  shelves(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, dep = fx ? sx : sz;
+    const at = (u, t) => [cx + fz * u + fx * (t - dep / 2), cz - fx * u + fz * (t - dep / 2)];
+    const pc = (m, u0, u1, v0, v1, t0, t1) => { const [px, pz] = at((u0 + u1) / 2, (t0 + t1) / 2); return b.box(m, px, y0 + (v0 + v1) / 2, pz, fx ? t1 - t0 : u1 - u0, v1 - v0, fx ? u1 - u0 : t1 - t0); };
+    const bays = Math.max(1, Math.round(w / 1.3));
+    // the two ends stand the whole height; between them each shelf is carried on bearers (things stand anywhere along it)
+    for (const e of [-1, 1]) pc(mat, e * (w / 2 - 0.02) - 0.02, e * (w / 2 - 0.02) + 0.02, 0, sy, 0, dep);
+    pc(mat, -w / 2, w / 2, 0.06, sy, 0, 0.016);
+    for (const v of BM.shelfLevels(sy)) { pc(mat, -w / 2 + 0.04, w / 2 - 0.04, v - 0.028, v, 0.016, dep - 0.008);
+      for (let i = 1; i < bays; i++) { const u = -w / 2 + w * i / bays; pc(mat, u - 0.02, u + 0.02, v - 0.13, v - 0.028, 0.016, dep - 0.03); } }
+    pc(mat, -w / 2 - 0.02, w / 2 + 0.02, sy - 0.03, sy, 0, dep + 0.015);
+  },
   trunk(b, mat, cx, cz, y0, sx, sy, sz) {
+    // a box four fifths of its height and a barrel lid over it, lying along its long side; iron straps; a brass hasp
+    const lx = sx >= sz;
     b.box(mat, cx, y0 + sy * 0.4, cz, sx, sy * 0.8, sz);
-    b.mesh(G.cyl, mat, cx, y0 + sy * 0.8, cz, sz, sx, sz).rotation.z = Math.PI / 2;
-    const lid = b.mesh(G.cyl, mat, cx, y0 + sy * 0.8, cz, sz * 0.98, sx, sz * 0.98); lid.rotation.z = Math.PI / 2; lid.updateMatrix();
-    for (const e of [-1, 1]) b.box('iron', cx + e * sx * 0.3, y0 + sy * 0.4, cz, 0.04, sy * 0.82, sz + 0.02);
-    b.box('brass', cx, y0 + sy * 0.55, cz + sz / 2 + 0.01, 0.1, 0.1, 0.02);
+    const lid = lx ? b.mesh(G.cyl, mat, cx, y0 + sy * 0.8, cz, sy * 0.4, sx, sz * 0.98) : b.mesh(G.cyl, mat, cx, y0 + sy * 0.8, cz, sx * 0.98, sz, sy * 0.4);
+    if (lx) lid.rotation.z = Math.PI / 2; else lid.rotation.x = Math.PI / 2; lid.updateMatrix();
+    for (const e of [-1, 1]) { if (lx) b.box('iron', cx + e * sx * 0.3, y0 + sy * 0.4, cz, 0.04, sy * 0.82, sz + 0.02); else b.box('iron', cx, y0 + sy * 0.4, cz + e * sz * 0.3, sx + 0.02, sy * 0.82, 0.04); }
+    if (lx) b.box('brass', cx, y0 + sy * 0.55, cz + sz / 2 + 0.01, 0.1, 0.1, 0.02); else b.box('brass', cx + (cx > 0 ? -1 : 1) * (sx / 2 + 0.01), y0 + sy * 0.55, cz, 0.02, 0.1, 0.1);
   },
-  bath(b, mat, cx, cz, y0, sx, sy, sz) {
-    b.mesh(G.sphere, 'porcelain', cx, y0 + sy * 0.55, cz, sx, sy * 0.9, sz);
-    b.box('porcelain', cx, y0 + sy - 0.03, cz, sx, 0.06, sz);
-    b.box('black', cx, y0 + sy + 0.001, cz, sx - 0.24, 0.002, sz - 0.24);
-    for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.mesh(G.sphere, 'brass', cx + ex * (sx / 2 - 0.15), y0 + 0.08, cz + ez * (sz / 2 - 0.12), 0.1, 0.16, 0.1);
-    b.mesh(G.post, 'brass', cx - sx / 2 + 0.15, y0 + sy + 0.12, cz, 0.02, 0.24, 0.02); b.box('brass', cx - sx / 2 + 0.15, y0 + sy + 0.24, cz, 0.04, 0.03, 0.16);
+  bath(b, mat, cx, cz, y0, sx, sy, sz, front, name) {
+    // a tin bath is the tub alone, in its own metal; the bathroom's is cast iron, enamelled, a roll top on four feet
+    if (/tin/.test(name || '')) { b.mesh(swept('bath', BATH, 2.7, 24), mat, cx, y0 - sy * 0.22, cz, sx, sy * 1.22, sz); return; }
+    const lx = sx >= sz;
+    b.mesh(swept('bath', BATH, 2.7, 24), 'porcelain', cx, y0, cz, sx, sy, sz);
+    for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const fx = cx + ex * (sx / 2 - (lx ? 0.3 : 0.16)), fz = cz + ez * (sz / 2 - (lx ? 0.16 : 0.3));
+      b.mesh(G.sphere, 'brass', fx, y0 + 0.045, fz, 0.09, 0.09, 0.09); b.mesh(G.sphere, 'brass', fx, y0 + 0.16, fz, 0.1, 0.24, 0.1);
+    }
+    // the taps: on standpipes at the end nearer a wall, their spouts over the rim; the plug hole under them
+    let e = -1;
+    { const w = wallBy(b, cx, cz, y0 + 0.3, sx, sz, 1.4); if (w && (lx ? w[0] : w[1])) e = lx ? w[0] : w[1]; }
+    for (const s of [-1, 1]) {
+      const px = lx ? cx + e * (sx / 2 + 0.03) : cx + s * 0.09, pz = lx ? cz + s * 0.09 : cz + e * (sz / 2 + 0.03);
+      b.mesh(G.post, 'brass', px, y0 + (sy + 0.1) / 2, pz, 0.03, sy + 0.1, 0.03);
+      pillarTap(b, px, y0 + sy + 0.1, pz, lx ? -e : 0, lx ? 0 : -e);
+    }
+    b.mesh(G.cyl, 'black', lx ? cx + e * (sx / 2 - 0.3) : cx, y0 + sy * 0.3 + 0.004, lx ? cz : cz + e * (sz / 2 - 0.3), 0.05, 0.006, 0.05);
   },
-  basin(b, mat, cx, cz, y0, sx, sy, sz) {
-    b.mesh(G.post, 'porcelain', cx, y0 + sy * 0.42, cz, sx * 0.4, sy * 0.84, sz * 0.4);
-    b.mesh(G.sphere, 'porcelain', cx, y0 + sy * 0.86, cz, sx, sy * 0.26, sz);
-    b.box('porcelain', cx, y0 + sy - 0.01, cz, sx, 0.02, sz);
-    for (const e of [-1, 1]) b.mesh(G.cyl, 'brass', cx + e * sx * 0.25, y0 + sy + 0.05, cz - sz * 0.3, 0.04, 0.1, 0.04);
+  basin(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    // a pedestal basin, its back to the wall: the bowl is sunk in a flat deck, with the taps at the back and a splashback
+    const f = front || [0, 1], ry = Math.atan2(f[0], f[1]), W = f[0] ? sz : sx, D = f[0] ? sx : sz;
+    const at = (u, v) => [cx + u * f[1] + v * f[0], cz - u * f[0] + v * f[1]];
+    b.mesh(swept('pedestal', PEDESTAL, 2, 14), 'porcelain', cx - f[0] * D * 0.06, y0, cz - f[1] * D * 0.06, 0.3, sy, 0.3);
+    b.mesh(swept('basin', BASIN, 2.5, 20), 'porcelain', cx, y0, cz, W, sy, D, ry);
+    { const [x, z] = at(0, -D / 2 + 0.014); b.box('porcelain', x, y0 + sy + 0.035, z, W * 0.92, 0.07, 0.028, ry); }
+    for (const u of [-1, 1]) { const [x, z] = at(u * W * 0.25, -D / 2 + 0.055); pillarTap(b, x, y0 + sy, z, f[0], f[1]); }
+    { const [x, z] = at(0, D * 0.075); b.mesh(G.cyl, 'black', x, y0 + sy * 0.795 + 0.003, z, 0.04, 0.005, 0.04); }
+  },
+  wc(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    // a pan on its foot with a mahogany seat, the lid up; behind it on the wall a high cistern on brackets, the flush
+    // pipe coming down, and the chain with its handle
+    const f = front || [0, 1], ry = Math.atan2(f[0], f[1]), W = (f[0] ? sz : sx) - 0.04, D = (f[0] ? sx : sz) - 0.1, h = sy - 0.02;
+    const at = (u, v) => [cx + u * f[1] + v * f[0], cz - u * f[0] + v * f[1]];
+    const [px, pz] = at(0, 0.05);
+    b.mesh(swept('pan', PAN, 2.2, 20), 'porcelain', px, y0, pz, W, h, D, ry);
+    { const [x, z] = at(0, 0.05 + D * 0.06); b.mesh(G.cyl, 'darkGlass', x, y0 + h * 0.5 + 0.004, z, W * 0.3, 0.005, D * 0.3); }      // the water in the trap
+    b.mesh(swept('seat', SEAT, 2.2, 20), 'darkWood', px, y0 + h, pz, W + 0.03, 0.022, D + 0.02, ry);
+    { const L = D + 0.02, [x, z] = at(0, 0.05 - L / 2 - 0.085 * L + 0.02);                                                             // the lid, up, leaning back
+      const lid = b.mesh(G.cyl, 'darkWood', x, y0 + h + 0.03 + 0.49 * L, z, W + 0.03, 0.018, L); lid.rotation.set(1.4, ry, 0, 'YXZ'); lid.updateMatrix(); }
+    const w = wallBy(b, cx, cz, y0 + 1.0, sx, sz, 0.6), back = (f[0] ? sx : sz) / 2;
+    if (w && w[0] === -f[0] && w[1] === -f[1]) {
+      const wall = -(back + w[2]), top = y0 + 2.2;
+      { const [x, z] = at(0, wall + 0.11); b.box('porcelain', x, top - 0.15, z, 0.5, 0.3, 0.2, ry); b.box('porcelain', x, top + 0.01, z, 0.53, 0.025, 0.23, ry); }
+      for (const u of [-0.19, 0.19]) { const [x, z] = at(u, wall + 0.09), [x2, z2] = at(u, wall + 0.02); b.box('iron', x, top - 0.33, z, 0.03, 0.06, 0.18, ry); b.box('iron', x2, top - 0.42, z2, 0.03, 0.18, 0.03, ry); }
+      { const [x, z] = at(0, wall + 0.05); b.mesh(G.post, 'brass', x, (top - 0.3 + y0 + h * 0.8) / 2, z, 0.04, top - 0.3 - (y0 + h * 0.8), 0.04); }      // the flush pipe
+      { const v0 = wall + 0.05, v1 = 0.05 - D / 2 + 0.03, [x, z] = at(0, (v0 + v1) / 2); b.box('brass', x, y0 + h * 0.8, z, 0.04, 0.04, v1 - v0 + 0.04, ry); }
+      { const [x, z] = at(0.33, wall + 0.11); b.box('iron', x, top - 0.02, z, 0.2, 0.015, 0.02, ry); }                                                  // the lever
+      { const [x, z] = at(0.42, wall + 0.11); b.mesh(G.post, 'iron', x, top - 0.02 - 0.45, z, 0.008, 0.9, 0.008); b.mesh(G.sphere, 'darkWood', x, top - 0.98, z, 0.045, 0.11, 0.045); }
+    }
   },
   panel(b, mat, cx, cz, y0, sx, sy, sz) {
     b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
@@ -255,6 +433,8 @@ const PIECES = {
 };
 
 /* Which piece a name is. */
+/* The heights of the shelves of open shelving of a given height (their top faces, from its foot). */
+BM.shelfLevels = function (sy) { const l = []; for (let v = 0.5; v <= sy - 0.3; v += 0.45) l.push(+v.toFixed(3)); return l; };
 function pieceOf(name) {
   const n = (name || '').toLowerCase();
   if (/rocking horse/.test(n)) return 'rockinghorse';
@@ -270,12 +450,16 @@ function pieceOf(name) {
   if (/narrow bed|^bed$|^bed /.test(n) || n === 'bed') return 'bed';
   if (/cot/.test(n)) return 'cot';
   if (/headboard/.test(n)) return 'panel';
-  if (/wardrobe|press|cabinet|dresser|pantry shelves|linen shelves/.test(n)) return 'cupboard';
+  if (/pantry shelves|linen shelves|store shelves/.test(n)) return 'shelves';
+  if (/whatnot/.test(n)) return 'whatnot';
+  if (/wardrobe|press|cabinet|dresser/.test(n)) return 'cupboard';
   if (/sideboard|chest of drawers|dressing table/.test(n)) return 'drawers';
   if (/bookcase|wine rack/.test(n)) return 'bookcase';
   if (/trunk|tea chest|hall chest/.test(n)) return 'trunk';
   if (/bath$/.test(n)) return 'bath';
   if (/basin/.test(n)) return 'basin';
+  if (/^wc$|lavatory/.test(n)) return 'wc';
+  if (/^range$/.test(n)) return 'range';
   if (/desk/.test(n)) return 'desk';
   if (/stand$|side table|bedside|landing table|nursery table|shelf$/.test(n)) return 'stand';
   if (/table|bench|lectern/.test(n)) return 'table';
@@ -291,7 +475,7 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   const built = () => {
     // which way a case piece faces: away from the nearest wall
     let front = [0, 1];
-    if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'chair' || piece === 'gardenseat') {
+    if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
       let best = Infinity;
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));
@@ -306,7 +490,7 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
         if (t) { const dx = (t.x0 + t.x1) / 2 - cx, dz = (t.z0 + t.z1) / 2 - cz; back = Math.abs(dx) > Math.abs(dz) ? [-Math.sign(dx), 0] : [0, -Math.sign(dz)]; }
         PIECES.chair(this, mat, cx, cz, y0, sx, sy, sz, back);
       } else if (piece === 'seating') PIECES.seating(this, mat, cx, cz, y0, sx, sy, sz, /chaise/.test(name) ? 'chaise' : 'sofa');
-      else PIECES[piece](this, mat, cx, cz, y0, sx, sy, sz, front);
+      else PIECES[piece](this, mat, cx, cz, y0, sx, sy, sz, front, name);
       return;
     }
     const m = this.boxE(mat, cx - sx / 2, cx + sx / 2, y0, y0 + sy, cz - sz / 2, cz + sz / 2);
@@ -319,13 +503,201 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   return w;
 };
 
+/* ---- a dust sheet thrown over something: a cloth lying on its top and hanging to the floor in folds. One shape for a
+   box, one for a sofa (its back, its arms and its seat showing through, the back along -z), each made for a box one
+   metre each way standing on the floor, and scaled to the piece. ---- */
+const DRAPE = {};
+BM.drapeGeo = function (kind) {
+  if (DRAPE[kind]) return DRAPE[kind];
+  const N = 72, top = [0, 0.4, 0.72, 0.92, 1.0], skirt = [[0.012, 0.9], [0.03, 0.62], [0.045, 0.3], [0.06, 0.04], [0.11, 0.012]];
+  const R = th => Math.pow(Math.pow(Math.abs(Math.cos(th)) / 0.5, 6) + Math.pow(Math.abs(Math.sin(th)) / 0.5, 6), -1 / 6);   // a box's plan, its corners rounded
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const H = kind === 'sofa' ? (u, v) => Math.max(0.5, sm(-0.14, -0.3, v), 0.74 * sm(0.3, 0.42, Math.abs(u))) + 0.012 * Math.cos(u * 9) * Math.cos(v * 7)
+    : (u, v) => 1 - 0.0175 * (1 - Math.cos(u * 6.283) * Math.cos(v * 6.283));
+  const rows = top.length + skirt.length, pos = [], uv = [], idx = [];
+  for (let k = 0; k < rows; k++) for (let i = 0; i <= N; i++) {
+    const th = i / N * Math.PI * 2, r = R(th), ca = Math.cos(th), sa = Math.sin(th);
+    if (k < top.length) { const f = top[k], u = ca * r * f, v = sa * r * f; pos.push(u, H(u, v), v); }
+    else {
+      const [o, y] = skirt[k - top.length], edge = H(ca * r, sa * r), fold = (1 - y) * (0.028 * Math.sin(th * 17 + 1.3) + 0.016 * Math.sin(th * 29));
+      pos.push(ca * (r + o + fold), Math.max(0.012, edge * y), sa * (r + o + fold));
+    }
+    uv.push(i / N * 6, k / rows * 2);
+  }
+  for (let k = 0; k < rows - 1; k++) for (let i = 0; i < N; i++) { const a = k * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+  g.userData.canonical = 'statuary:drape-' + kind;
+  return DRAPE[kind] = g;
+};
+/* The sheet over a box w wide, h high and d deep standing on y0 (ry turns a sofa's back to where it should be). */
+B.dustSheet = function (cx, y0, cz, w, h, d, kind, ry) { return this.mesh(BM.drapeGeo(kind || 'box'), 'dustSheet', cx, y0, cz, w, h, d, ry || 0); };
+
+/* The map on a library globe: the seas the colour of old paper, the land in faded washes, the lines of latitude and
+   longitude, the equator and the ecliptic, the whole under a brown varnish. Drawn flat, wrapped round the ball. */
+let GLOBE = null;
+BM.globeMat = function () {
+  if (GLOBE) return GLOBE;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d'), W = 512, H = 256, X = lon => (lon + 180) / 360 * W, Y = lat => (90 - lat) / 180 * H;
+  g.fillStyle = '#b9ad84'; g.fillRect(0, 0, W, H);
+  const LAND = [
+    ['#a98f5a', [[-165, 65], [-140, 70], [-95, 72], [-80, 62], [-60, 50], [-78, 35], [-82, 25], [-97, 18], [-88, 14], [-80, 8], [-105, 22], [-118, 33], [-125, 48], [-150, 58]]],
+    ['#9c9a62', [[-80, 10], [-62, 10], [-50, 0], [-35, -8], [-40, -22], [-55, -35], [-68, -52], [-75, -45], [-71, -18], [-81, -5]]],
+    ['#b08a66', [[-10, 36], [0, 44], [-5, 48], [5, 52], [10, 56], [5, 60], [15, 70], [30, 70], [42, 66], [40, 48], [28, 42], [22, 36], [12, 44], [3, 42]]],
+    ['#b39a58', [[-17, 15], [-10, 30], [10, 37], [32, 31], [42, 12], [51, 11], [40, -5], [38, -20], [30, -32], [19, -35], [13, -18], [9, 3], [-8, 5]]],
+    ['#a3936a', [[42, 66], [70, 72], [105, 77], [140, 72], [170, 66], [160, 58], [142, 50], [128, 38], [120, 24], [108, 12], [100, 5], [98, 18], [88, 22], [78, 8], [72, 20], [60, 25], [50, 28], [38, 36], [40, 48]]],
+    ['#ac8c5c', [[114, -22], [130, -12], [142, -11], [153, -27], [147, -38], [132, -33], [116, -34]]],
+    ['#bdb294', [[-55, 60], [-22, 70], [-25, 82], [-60, 80]]], ['#b08a66', [[-5, 50], [1, 51], [-2, 58], [-6, 56]]],
+    ['#a3936a', [[131, 31], [141, 36], [142, 44], [136, 36]]], ['#ac8c5c', [[167, -46], [174, -41], [178, -37], [173, -35]]], ['#b39a58', [[44, -24], [50, -15], [48, -25]]],
+    ['#bdb294', [[-180, -72], [-120, -74], [-60, -66], [0, -70], [60, -67], [120, -66], [180, -72], [180, -90], [-180, -90]]],
+  ];
+  for (const [col, pts] of LAND) {
+    g.fillStyle = col; g.beginPath(); pts.forEach(([lo, la], i) => i ? g.lineTo(X(lo), Y(la)) : g.moveTo(X(lo), Y(la))); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(70,50,25,0.7)'; g.lineWidth = 1; g.stroke();
+  }
+  g.strokeStyle = 'rgba(70,55,30,0.35)'; g.lineWidth = 0.6;
+  for (let lo = -180; lo <= 180; lo += 15) { g.beginPath(); g.moveTo(X(lo), 0); g.lineTo(X(lo), H); g.stroke(); }
+  for (let la = -75; la <= 75; la += 15) { g.beginPath(); g.moveTo(0, Y(la)); g.lineTo(W, Y(la)); g.stroke(); }
+  g.strokeStyle = 'rgba(60,40,20,0.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); g.stroke();
+  g.strokeStyle = 'rgba(120,40,20,0.55)'; g.lineWidth = 1; g.beginPath(); for (let lo = -180; lo <= 180; lo += 6) { const y = Y(23.4 * Math.sin(lo * Math.PI / 180)); lo === -180 ? g.moveTo(X(lo), y) : g.lineTo(X(lo), y); } g.stroke();   // the ecliptic
+  for (const la of [23.4, -23.4, 66.6, -66.6]) { g.setLineDash && g.setLineDash([4, 3]); g.strokeStyle = 'rgba(60,40,20,0.5)'; g.beginPath(); g.moveTo(0, Y(la)); g.lineTo(W, Y(la)); g.stroke(); }
+  g.setLineDash && g.setLineDash([]);
+  const rnd = BM.mulberry32(1851);
+  for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '60,40,15' : '230,215,170'},${0.04 + rnd() * 0.06})`; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 4 + rnd() * 22, 3 + rnd() * 10, rnd() * 3, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(70,45,10,0.22)'; g.fillRect(0, 0, W, H);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  GLOBE = new THREE.MeshPhongMaterial({ map: t, shininess: 70, specular: 0x4a4030 }); GLOBE.userData.unique = true;
+  return GLOBE;
+};
+
 /* ---- paintings: painted on a canvas, varnished, crazed, framed ---- */
 const PAINT = {};
-function painting(style, seed) {
+/* Who sits for the portraits that have names under them (41-mansion: the gallery) or a story (Eleanor as a child). */
+const SITTERS = {
+  11: { woman: false, age: 0.75, stern: true, coat: [0, 0, 7] }, 12: { woman: true, age: 0.5 }, 13: { woman: false, age: 0.2 },
+  61: { woman: false, wig: true, age: 0.8, stern: true, coat: [350, 40, 16] }, 62: { woman: false, wig: true, age: 0.6, coat: [225, 30, 14] },
+  63: { woman: false, stock: true, age: 0.5 }, 64: { woman: false, beard: true, age: 0.75 }, 65: { woman: false, uniform: true, moustache: true, age: 0.1, coat: [48, 32, 24] },
+  81: { child: true, woman: true, age: 0 },
+};
+/* A half-length portrait in oils. ar is how much taller than wide a dot of the canvas is on the wall; who says who sits. */
+function paintPortrait(g, W, H, rnd, ar, who, wide) {
+  who = who || {};
+  const hsl = (h, s, l, a) => `hsla(${h},${s}%,${l}%,${a === undefined ? 1 : a})`;
+  const turn = who.turn || (rnd() < 0.5 ? -1 : 1);                       // the way the sitter is turned; the light falls from the other side
+  const woman = who.woman !== undefined ? who.woman : rnd() < 0.35, child = !!who.child;
+  const age = who.age !== undefined ? who.age : rnd();                    // 0 young … 1 old
+  const hairH = 18 + rnd() * 18, hairL = who.wig ? 78 : age > 0.7 ? 55 + rnd() * 20 : 8 + rnd() * 22, hairS = who.wig || age > 0.7 ? 6 : 35;
+  const skinL = 58 + rnd() * 10, skinH = 22 + rnd() * 8;
+  const coat = who.coat || [[0, 0, 7], [225, 30, 14], [150, 25, 12], [350, 40, 16], [30, 20, 14]][Math.floor(rnd() * 5)];
+  // the ground: umber, lighter behind the shoulder on the lit side
+  g.fillStyle = hsl(28, 24, 8 + rnd() * 3); g.fillRect(0, 0, W, H);
+  const gx = W * (0.5 - turn * 0.2), gl = g.createRadialGradient(gx, H * 0.36, 2, gx, H * 0.36, H * 0.62);
+  gl.addColorStop(0, hsl(34, 30, 34, 0.75)); gl.addColorStop(0.5, hsl(30, 28, 20, 0.35)); gl.addColorStop(1, hsl(30, 20, 8, 0));
+  g.fillStyle = gl; g.fillRect(0, 0, W, H);
+  const hh = H * (child ? 0.13 : 0.115) * (wide ? 1.55 : 1), hw = hh * 0.74 * ar, cx = W * (0.5 + turn * 0.03), cy = H * (wide ? 0.4 : child ? 0.42 : 0.35);
+  const sw = hw * (woman || child ? 2.35 : 3.05), sy = cy + hh * (child ? 1.45 : 1.6);
+  const lit = (x0, y0, r, stops) => { const q = g.createRadialGradient(x0, y0, 1, x0, y0, r); for (const [t, c] of stops) q.addColorStop(t, c); return q; };
+  // the coat or gown: shoulders falling away from the neck, down out of the picture
+  const body = () => { g.beginPath(); g.moveTo(cx - hw * 0.5, cy + hh * 0.95); g.quadraticCurveTo(cx - sw * (woman || child ? 0.45 : 0.7), sy - hh * (woman || child ? 0.1 : 0.18), cx - sw, sy + hh * 0.3);
+    g.quadraticCurveTo(cx - sw * 1.18, sy + hh * 1.4, cx - sw * 1.22, H + 2); g.lineTo(cx + sw * 1.22, H + 2);
+    g.quadraticCurveTo(cx + sw * 1.18, sy + hh * 1.4, cx + sw, sy + hh * 0.3); g.quadraticCurveTo(cx + sw * (woman || child ? 0.45 : 0.7), sy - hh * (woman || child ? 0.1 : 0.18), cx + hw * 0.5, cy + hh * 0.95); g.closePath(); };
+  body(); g.fillStyle = lit(cx - turn * sw * 0.7, sy + hh * 0.6, sw * 2.4, [[0, hsl(coat[0], coat[1], coat[2] + 13)], [0.45, hsl(coat[0], coat[1], coat[2] + 3)], [1, hsl(coat[0], coat[1], Math.max(2, coat[2] - 5))]]); g.fill();
+  g.save(); body(); g.clip();
+  if (who.uniform) {                                                       // khaki: a collar, a cross belt, buttons
+    g.strokeStyle = hsl(28, 45, 16); g.lineWidth = hw * 0.34; g.beginPath(); g.moveTo(cx + turn * sw * 0.95, sy + hh * 0.2); g.lineTo(cx - turn * sw * 0.5, H); g.stroke();
+    for (let i = 0; i < 4; i++) { g.fillStyle = hsl(44, 60, 52); g.beginPath(); g.arc(cx, sy + hh * (0.75 + i * 0.75), hw * 0.07, 0, 7); g.fill(); }
+  } else if (!woman && !child) {                                           // lapels: two long dark folds to the first button
+    for (const e of [-1, 1]) { g.fillStyle = hsl(coat[0], coat[1], Math.max(2, coat[2] - 4), 0.9); g.beginPath(); g.moveTo(cx + e * hw * 0.62, cy + hh * 1.05); g.lineTo(cx + e * sw * 0.62, sy + hh * 1.5); g.lineTo(cx + e * hw * 0.08, sy + hh * 2.6); g.lineTo(cx, sy + hh * 0.7); g.closePath(); g.fill();
+      g.strokeStyle = hsl(coat[0], coat[1], coat[2] + 16, 0.5); g.lineWidth = 0.8; g.beginPath(); g.moveTo(cx + e * sw * 0.62, sy + hh * 1.5); g.lineTo(cx + e * hw * 0.08, sy + hh * 2.6); g.stroke(); }
+  }
+  g.restore();
+  const skin = (l, a) => hsl(skinH, 42, l, a);
+  // the neck, and what is worn at it
+  g.fillStyle = skin(skinL - 16); g.beginPath(); g.ellipse(cx, cy + hh * 1.02, hw * 0.46, hh * 0.5, 0, 0, 7); g.fill();
+  if (woman || child) {                                                    // an open neck, a lace edge, a string of pearls
+    g.fillStyle = lit(cx - turn * hw * 0.5, sy - hh * 0.2, sw, [[0, skin(skinL - 3)], [1, skin(skinL - 20)]]);
+    g.beginPath(); g.moveTo(cx - sw * 0.62, sy + hh * 0.12); g.quadraticCurveTo(cx, sy + hh * 1.25, cx + sw * 0.62, sy + hh * 0.12); g.quadraticCurveTo(cx, sy - hh * 0.75, cx - sw * 0.62, sy + hh * 0.12); g.fill();
+    g.strokeStyle = hsl(42, 25, 84, 0.9); g.lineWidth = Math.max(1.4, hh * 0.09); g.beginPath(); g.moveTo(cx - sw * 0.64, sy + hh * 0.1); g.quadraticCurveTo(cx, sy + hh * 1.3, cx + sw * 0.64, sy + hh * 0.1); g.stroke();
+    if (woman) for (let i = -5; i <= 5; i++) { const t = i / 5; g.fillStyle = hsl(45, 30, 86); g.beginPath(); g.arc(cx + t * hw * 0.62, cy + hh * (1.42 - t * t * 0.3), Math.max(0.9, hh * 0.035), 0, 7); g.fill(); }
+  } else if (who.stock || who.wig) {                                       // a white stock and a fall of linen
+    g.fillStyle = hsl(42, 18, 84); g.beginPath(); g.ellipse(cx, cy + hh * 1.18, hw * 0.52, hh * 0.24, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(cx - hw * 0.36, cy + hh * 1.25); g.lineTo(cx + hw * 0.36, cy + hh * 1.25); g.lineTo(cx + hw * 0.2, sy + hh * 1.3); g.lineTo(cx - hw * 0.2, sy + hh * 1.3); g.closePath(); g.fill();
+    g.strokeStyle = hsl(40, 12, 62, 0.8); g.lineWidth = 0.7; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(cx - hw * 0.3, cy + hh * (1.42 + i * 0.26)); g.quadraticCurveTo(cx, cy + hh * (1.52 + i * 0.26), cx + hw * 0.3, cy + hh * (1.42 + i * 0.26)); g.stroke(); }
+  } else {                                                                 // a collar and a tie
+    g.fillStyle = hsl(42, 15, 86);
+    for (const e of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy + hh * 1.5); g.lineTo(cx + e * hw * 0.56, cy + hh * 1.08); g.lineTo(cx + e * hw * 0.6, cy + hh * 1.4); g.lineTo(cx + e * hw * 0.2, cy + hh * 1.86); g.closePath(); g.fill(); }
+    g.fillStyle = who.uniform ? hsl(40, 30, 28) : hsl([350, 220, 140, 30][Math.floor(rnd() * 4)], 45, 20);
+    g.beginPath(); g.moveTo(cx - hw * 0.12, cy + hh * 1.5); g.lineTo(cx + hw * 0.12, cy + hh * 1.5); g.lineTo(cx + hw * 0.17, sy + hh * 1.5); g.lineTo(cx, sy + hh * 1.75); g.lineTo(cx - hw * 0.17, sy + hh * 1.5); g.closePath(); g.fill();
+  }
+  // the hair behind the head
+  const hair = (l, a) => hsl(hairH, hairS, l, a);
+  g.fillStyle = hair(hairL - 4);
+  if (who.wig) { g.beginPath(); g.ellipse(cx, cy - hh * 0.08, hw * 1.34, hh * 1.2, 0, 0, 7); g.fill(); for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(cx + e * hw * 1.12, cy + hh * (0.25 + i * 0.36), hw * 0.34, hh * 0.21, 0, 0, 7); g.fill(); } }
+  else if (woman) { g.beginPath(); g.ellipse(cx, cy - hh * 0.12, hw * 1.2, hh * 1.14, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx + turn * hw * 0.3, cy - hh * 1.12, hw * 0.52, hh * 0.3, 0, 0, 7); g.fill(); }
+  else if (child) { g.beginPath(); g.ellipse(cx, cy - hh * 0.05, hw * 1.22, hh * 1.2, 0, 0, 7); g.fill(); }
+  else { g.beginPath(); g.ellipse(cx, cy - hh * 0.2, hw * 1.1, hh * 1.0, 0, 0, 7); g.fill(); }
+  // the head: lit on one side, falling into shadow on the other, the jaw narrower than the brow
+  const face = () => { g.beginPath(); g.moveTo(cx - hw, cy - hh * 0.2); g.bezierCurveTo(cx - hw, cy - hh * 1.25, cx + hw, cy - hh * 1.25, cx + hw, cy - hh * 0.2);
+    g.bezierCurveTo(cx + hw, cy + hh * 0.5, cx + hw * 0.55, cy + hh * 1.02, cx, cy + hh * 1.04); g.bezierCurveTo(cx - hw * 0.55, cy + hh * 1.02, cx - hw, cy + hh * 0.5, cx - hw, cy - hh * 0.2); g.closePath(); };
+  face(); g.fillStyle = lit(cx - turn * hw * 0.45, cy - hh * 0.3, hw * 2.3, [[0, skin(skinL + 9)], [0.4, skin(skinL)], [0.75, skin(skinL - 17)], [1, skin(skinL - 30)]]); g.fill();
+  g.save(); face(); g.clip();
+  // the shadowed side of the face, the hollows of the eyes, under the nose and the lip, the cheeks
+  g.fillStyle = lit(cx + turn * hw * 1.25, cy + hh * 0.1, hw * 1.25, [[0, hsl(skinH - 6, 40, skinL - 36, 0.75)], [1, hsl(skinH, 40, skinL - 30, 0)]]); g.fillRect(cx - hw * 2, cy - hh * 2, hw * 4, hh * 4);
+  const ey = cy - hh * 0.1, ex = hw * 0.4, er = Math.max(1.6, hw * 0.17);
+  for (const e of [-1, 1]) { g.fillStyle = lit(cx + e * ex, ey - hh * 0.02, hw * 0.42, [[0, hsl(skinH - 8, 35, skinL - 26, 0.62)], [1, hsl(skinH, 35, skinL - 20, 0)]]); g.fillRect(cx - hw * 2, cy - hh * 2, hw * 4, hh * 4);
+    g.fillStyle = hsl(350, 45, skinL - 6, 0.16); g.beginPath(); g.ellipse(cx + e * hw * 0.52, cy + hh * 0.34, hw * 0.3, hh * 0.2, 0, 0, 7); g.fill(); }
+  g.fillStyle = hsl(skinH - 6, 38, skinL - 26, 0.5); g.beginPath(); g.ellipse(cx + turn * hw * 0.13, cy + hh * 0.2, hw * 0.1, hh * 0.3, 0, 0, 7); g.fill();          // the side of the nose
+  g.fillStyle = skin(skinL + 13, 0.5); g.beginPath(); g.ellipse(cx - turn * hw * 0.04, cy + hh * 0.2, hw * 0.06, hh * 0.24, 0, 0, 7); g.fill();                  // its ridge
+  g.fillStyle = hsl(skinH - 8, 38, skinL - 30, 0.6); g.beginPath(); g.ellipse(cx + turn * hw * 0.04, cy + hh * 0.43, hw * 0.17, hh * 0.045, 0, 0, 7); g.fill();     // under it
+  g.fillStyle = hsl(skinH - 6, 38, skinL - 28, 0.4); g.beginPath(); g.ellipse(cx, cy + hh * 0.74, hw * 0.2, hh * 0.05, 0, 0, 7); g.fill();                        // under the lip
+  if (age > 0.55) { g.strokeStyle = hsl(skinH - 6, 35, skinL - 26, 0.4); g.lineWidth = 0.8; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(cx + e * hw * 0.24, cy + hh * 0.4); g.quadraticCurveTo(cx + e * hw * 0.42, cy + hh * 0.56, cx + e * hw * 0.36, cy + hh * 0.72); g.stroke(); } }
+  g.restore();
+  // the mouth, the eyes and the brows
+  g.strokeStyle = hsl(358, 42, skinL - 30, 0.9); g.lineWidth = Math.max(1, hh * 0.05); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(cx - hw * 0.25, cy + hh * 0.6); g.quadraticCurveTo(cx, cy + hh * (0.63 - (who.stern ? 0.03 : 0)), cx + hw * 0.25, cy + hh * 0.6); g.stroke();
+  g.strokeStyle = hsl(356, 45, skinL - 14, 0.55); g.lineWidth = Math.max(1, hh * 0.045); g.beginPath(); g.moveTo(cx - hw * 0.17, cy + hh * 0.655); g.quadraticCurveTo(cx, cy + hh * 0.7, cx + hw * 0.17, cy + hh * 0.655); g.stroke();
+  const eyes = [];
+  for (const e of [-1, 1]) {
+    const x = cx + e * ex + turn * hw * 0.03;
+    g.fillStyle = hsl(40, 12, 76); g.beginPath(); g.ellipse(x, ey, er, er * 0.52, 0, 0, 7); g.fill();
+    g.fillStyle = hsl(who.eyes || [210, 30, 100, 25][Math.floor(rnd() * 4)], 30, 22); g.beginPath(); g.arc(x + turn * er * 0.12, ey, er * 0.5, 0, 7); g.fill();
+    g.fillStyle = '#080503'; g.beginPath(); g.arc(x + turn * er * 0.12, ey, er * 0.24, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,250,235,0.85)'; g.beginPath(); g.arc(x - turn * er * 0.1, ey - er * 0.14, Math.max(0.5, er * 0.11), 0, 7); g.fill();
+    g.strokeStyle = hsl(skinH - 8, 35, skinL - 40, 0.9); g.lineWidth = Math.max(0.9, er * 0.2); g.beginPath(); g.moveTo(x - er * 1.05, ey + er * 0.05); g.quadraticCurveTo(x, ey - er * 0.78, x + er * 1.05, ey + er * 0.05); g.stroke();   // the lid
+    g.strokeStyle = hair(Math.min(hairL, 30) - 2, 0.85); g.lineWidth = Math.max(1.2, hh * 0.055); g.beginPath(); g.moveTo(x - e * er * 1.15, ey - er * 1.25); g.quadraticCurveTo(x, ey - er * 1.75, x + e * er * 1.3, ey - er * 1.1); g.stroke();   // the brow
+    eyes.push([x, ey]);
+  }
+  // the hair over the brow and the temples; whiskers, a beard, a cap
+  g.fillStyle = hair(hairL);
+  if (who.wig) { g.beginPath(); g.moveTo(cx - hw * 1.08, cy + hh * 0.1); g.bezierCurveTo(cx - hw * 1.2, cy - hh * 1.5, cx + hw * 1.2, cy - hh * 1.5, cx + hw * 1.08, cy + hh * 0.1); g.bezierCurveTo(cx + hw * 0.86, cy - hh * 0.95, cx - hw * 0.86, cy - hh * 0.95, cx - hw * 1.08, cy + hh * 0.1); g.fill();
+    g.strokeStyle = hsl(30, 8, 58, 0.5); g.lineWidth = 0.7; for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(cx + e * hw * 1.12, cy + hh * (0.25 + i * 0.36), hw * 0.26, hh * 0.13, 0, 0, 7); g.stroke(); } }
+  else if (woman) { g.beginPath(); g.moveTo(cx - hw * 1.06, cy + hh * 0.3); g.bezierCurveTo(cx - hw * 1.2, cy - hh * 1.45, cx + hw * 1.2, cy - hh * 1.45, cx + hw * 1.06, cy + hh * 0.3);
+    g.bezierCurveTo(cx + hw * 0.95, cy - hh * 0.5, cx + hw * 0.5, cy - hh * 0.86, cx, cy - hh * 0.9); g.bezierCurveTo(cx - hw * 0.5, cy - hh * 0.86, cx - hw * 0.95, cy - hh * 0.5, cx - hw * 1.06, cy + hh * 0.3); g.fill(); }
+  else { g.beginPath(); g.moveTo(cx - hw * 1.04, cy - hh * 0.05); g.bezierCurveTo(cx - hw * 1.12, cy - hh * 1.42, cx + hw * 1.12, cy - hh * 1.42, cx + hw * 1.04, cy - hh * 0.05);
+    g.bezierCurveTo(cx + hw * 0.92, cy - hh * 0.62, cx + turn * hw * 0.3, cy - hh * (age > 0.6 ? 0.98 : 0.74), cx - turn * hw * 0.5, cy - hh * 0.8); g.bezierCurveTo(cx - hw * 0.8, cy - hh * 0.7, cx - hw * 0.96, cy - hh * 0.5, cx - hw * 1.04, cy - hh * 0.05); g.fill(); }
+  if (who.beard) { g.fillStyle = hair(hairL, 0.95); g.beginPath(); g.moveTo(cx - hw * 0.98, cy + hh * 0.15); g.bezierCurveTo(cx - hw * 1.0, cy + hh * 1.2, cx - hw * 0.4, cy + hh * 1.5, cx, cy + hh * 1.52); g.bezierCurveTo(cx + hw * 0.4, cy + hh * 1.5, cx + hw * 1.0, cy + hh * 1.2, cx + hw * 0.98, cy + hh * 0.15);
+    g.bezierCurveTo(cx + hw * 0.7, cy + hh * 0.55, cx + hw * 0.36, cy + hh * 0.46, cx, cy + hh * 0.5); g.bezierCurveTo(cx - hw * 0.36, cy + hh * 0.46, cx - hw * 0.7, cy + hh * 0.55, cx - hw * 0.98, cy + hh * 0.15); g.fill();
+    g.strokeStyle = hsl(358, 40, skinL - 28, 0.9); g.lineWidth = Math.max(1, hh * 0.045); g.beginPath(); g.moveTo(cx - hw * 0.2, cy + hh * 0.66); g.lineTo(cx + hw * 0.2, cy + hh * 0.66); g.stroke(); }
+  else if (who.moustache) { g.fillStyle = hair(hairL, 0.95); g.beginPath(); g.ellipse(cx, cy + hh * 0.53, hw * 0.34, hh * 0.07, 0, 0, 7); g.fill(); }
+  if (who.uniform) {                                                       // a service cap: the crown, the band, the peak
+    g.fillStyle = hsl(coat[0], coat[1], coat[2] + 6); g.beginPath(); g.ellipse(cx, cy - hh * 1.02, hw * 1.5, hh * 0.34, 0, 0, 7); g.fill();
+    g.fillStyle = hsl(coat[0], coat[1], coat[2] - 2); g.fillRect(cx - hw * 1.08, cy - hh * 0.98, hw * 2.16, hh * 0.3);
+    g.fillStyle = hsl(25, 40, 9); g.beginPath(); g.ellipse(cx, cy - hh * 0.66, hw * 1.02, hh * 0.13, 0, 0, 7); g.fill();
+    g.fillStyle = hsl(44, 55, 48); g.beginPath(); g.arc(cx, cy - hh * 0.86, hw * 0.12, 0, 7); g.fill();
+  }
+  // the brush: short strokes of the same paint dragged across every edge
+  for (let i = 0; i < 220; i++) { const x = rnd() * W, y = rnd() * H, a = rnd() * 3.14; g.strokeStyle = `rgba(${rnd() < 0.5 ? '255,235,200' : '20,10,0'},${0.012 + rnd() * 0.02})`; g.lineWidth = 1.5 + rnd() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (4 + rnd() * 9), y + Math.sin(a) * (4 + rnd() * 9)); g.stroke(); }
+  return { eyes, er };
+}
+function painting(style, seed, aspect) {
   const key = style + ':' + seed;
   if (PAINT[key]) return PAINT[key];
-  const c = document.createElement('canvas'); c.width = 256; c.height = 192;
-  const g = c.getContext('2d'), rnd = BM.mulberry32(seed * 977 + 13), W = 256, H = 192;
+  const tall = style === 'portrait' && aspect && aspect < 1;      // a portrait is painted upright
+  const c = document.createElement('canvas'); c.width = tall ? 192 : 256; c.height = tall ? 256 : 192;
+  const g = c.getContext('2d'), rnd = BM.mulberry32(seed * 977 + 13), W = c.width, H = c.height;
+  let sitter = null;
   const hsl = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
   if (style === 'landscape' || style === 'house') {
     const sky = g.createLinearGradient(0, 0, 0, H * 0.6); sky.addColorStop(0, hsl(215 + rnd() * 20, 30, 40 + rnd() * 20)); sky.addColorStop(1, hsl(35 + rnd() * 20, 45, 70));
@@ -337,14 +709,7 @@ function painting(style, seed) {
     for (let i = 0; i < 6; i++) { const x = rnd() * W, y = H * (0.68 + rnd() * 0.1), s = 10 + rnd() * 22; g.fillStyle = hsl(100 + rnd() * 30, 25, 14 + rnd() * 10); g.beginPath(); g.ellipse(x, y - s, s * 0.6, s, 0, 0, 7); g.fill(); g.fillRect(x - 2, y - s * 0.4, 4, s * 0.5); }
     if (rnd() < 0.6) { g.fillStyle = hsl(205, 25, 50); g.beginPath(); g.ellipse(W * 0.5, H * 0.86, W * 0.3, H * 0.06, 0, 0, 7); g.fill(); }
   } else if (style === 'portrait') {
-    g.fillStyle = hsl(25, 20, 12 + rnd() * 6); g.fillRect(0, 0, W, H);
-    const cx = W / 2, cy = H * 0.42, skin = hsl(28, 35, 60 + rnd() * 15);
-    g.fillStyle = hsl(rnd() < 0.5 ? 0 : 230, 25, 18); g.beginPath(); g.ellipse(cx, H * 0.95, W * 0.34, H * 0.45, 0, 0, 7); g.fill(); // the coat
-    g.fillStyle = hsl(40, 20, 85); g.beginPath(); g.ellipse(cx, H * 0.68, W * 0.13, H * 0.09, 0, 0, 7); g.fill(); // lace
-    g.fillStyle = skin; g.beginPath(); g.ellipse(cx, cy, W * 0.14, H * 0.2, 0, 0, 7); g.fill();
-    g.fillStyle = hsl(20 + rnd() * 20, 30, 12 + rnd() * 25); g.beginPath(); g.ellipse(cx, cy - H * 0.14, W * 0.15, H * 0.1, 0, 0, 7); g.fill(); // hair
-    g.fillStyle = hsl(30, 20, 20); for (const e of [-1, 1]) { g.beginPath(); g.ellipse(cx + e * W * 0.05, cy - H * 0.02, 5, 3, 0, 0, 7); g.fill(); }
-    g.strokeStyle = 'rgba(80,40,30,0.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 8, cy + H * 0.09); g.quadraticCurveTo(cx, cy + H * 0.11, cx + 8, cy + H * 0.09); g.stroke();
+    sitter = paintPortrait(g, W, H, rnd, (W / H) / (aspect || W / H), SITTERS[seed], !tall);
   } else {
     g.fillStyle = hsl(30, 25, 14); g.fillRect(0, 0, W, H);
     g.fillStyle = hsl(28, 30, 30); g.fillRect(0, H * 0.6, W, H * 0.4);
@@ -359,21 +724,53 @@ function painting(style, seed) {
   for (let i = 0; i < 70; i++) { let x = rnd() * W, y = rnd() * H; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (rnd() - 0.5) * 16; y += (rnd() - 0.5) * 16; g.lineTo(x, y); } g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   const m = new THREE.MeshPhongMaterial({ map: t, shininess: 60, specular: 0x333322 }); m.userData.unique = true;
+  if (sitter) m.userData.sitter = sitter;                         // where its eyes are (49zc: they move)
   return PAINT[key] = m;
 }
 BM.painting = painting;
 
 /* A framed picture on a wall: x,y,z its centre on the wall face, ry facing into the room. */
+/* A real frame (assets/models), carved and gilt, hung at x, y, z on a wall it faces away from (ry), round something
+   w wide and h high. A small thing has the heavy one, deep and scrolled at the corners; a large one (`big`) the narrow
+   one. Either is turned on its side for a picture the other way up, and its opening is brought to what it holds. Null
+   where there is none, or the thing is too far from the frame's own shape. Otherwise its outer size [ow, oh] and how
+   far out from the wall the thing in it lies (ct). F: the frame's size and its opening, [wide, high]. */
+B.frame = function (x, y, z, ry, w, h, big) {
+  const s = Math.sin(ry), c = Math.cos(ry), id = big ? 'frame_gilt_thin' : 'frame_gilt_heavy';
+  if (!(BM.hasModel && BM.hasModel(id))) return null;
+  const F = big ? { W: 0.603, H: 0.4641, ow: 0.539, oh: 0.4, mid: 0.232, back: 0.01, face: 0.006 } : { W: 0.6606, H: 0.7709, ow: 0.392, oh: 0.5, mid: 0.387, back: 0.0445, face: 0.01 };
+  const roll = (F.ow > F.oh) !== (w >= h);                 // the frame lies the other way to the picture
+  const kx = roll ? h / F.ow : w / F.ow, ky = roll ? w / F.oh : h / F.oh, kz = Math.min(kx, ky);
+  if (Math.max(kx, ky) / Math.min(kx, ky) >= 1.45) return null;
+  const t = F.back * kz + 0.003;
+  const m = roll ? this.mesh(BM.modelGeo(id), BM.modelMat(id), x + c * ky * F.mid + s * t, y, z - s * ky * F.mid + c * t, kx, ky, kz, ry)
+    : this.mesh(BM.modelGeo(id), BM.modelMat(id), x + s * t, y - ky * F.mid, z + c * t, kx, ky, kz, ry);
+  if (roll) { m.rotation.z = Math.PI / 2; m.updateMatrix(); }
+  m.userData.model = id; m.userData.noShadow = true;
+  return { ow: roll ? F.H * ky : F.W * kx, oh: roll ? F.W * kx : F.H * ky, ct: F.face * kz + 0.006 };
+};
+
 B.picture = function (x, y, z, ry, w, h, style, seed) {
   const s = Math.sin(ry), c = Math.cos(ry), fw = 0.09;
-  // a moulded gilt frame: four bars, stepped
-  for (const [u, v, bw, bh] of [[0, h / 2 + fw / 2, w + fw * 2, fw], [0, -h / 2 - fw / 2, w + fw * 2, fw], [-w / 2 - fw / 2, 0, fw, h], [w / 2 + fw / 2, 0, fw, h]]) {
-    this.box('gilt', x + c * u + s * 0.04, y + v, z - s * u + c * 0.04, bw, bh, 0.08, ry);
-    this.box('frame', x + c * u + s * 0.075, y + v, z - s * u + c * 0.075, bw * 0.96, bh * 0.5, 0.012, ry);
+  const paint = () => painting(style || 'landscape', seed || Math.round(x * 7 + y * 3 + z * 11), w / h);
+  let canvas = null, ow = w + fw * 2, oh = h + fw * 2;
+  // a real frame where one suits it: the picture in the heavy one is itself a little smaller for it. A canvas in a
+  // stack (this.plainFrames) keeps the built frame.
+  const big = Math.max(w, h) > 0.95, cw = big ? w : w * 0.8, ch = big ? h : h * 0.8;
+  const f = this.plainFrames ? null : this.frame(x, y, z, ry, cw, ch, big);
+  if (f) {
+    canvas = this.mesh(G.plane, paint(), x + s * f.ct, y, z + c * f.ct, cw + 0.02, ch + 0.02, 1, ry);
+    ow = f.ow; oh = f.oh;
+  } else {
+    // a moulded gilt frame: four bars, stepped
+    for (const [u, v, bw, bh] of [[0, h / 2 + fw / 2, w + fw * 2, fw], [0, -h / 2 - fw / 2, w + fw * 2, fw], [-w / 2 - fw / 2, 0, fw, h], [w / 2 + fw / 2, 0, fw, h]]) {
+      this.box('gilt', x + c * u + s * 0.04, y + v, z - s * u + c * 0.04, bw, bh, 0.08, ry);
+      this.box('frame', x + c * u + s * 0.075, y + v, z - s * u + c * 0.075, bw * 0.96, bh * 0.5, 0.012, ry);
+    }
+    canvas = this.mesh(G.plane, paint(), x + s * 0.035, y, z + c * 0.035, w, h, 1, ry);
   }
-  const canvas = this.mesh(G.plane, painting(style || 'landscape', seed || Math.round(x * 7 + y * 3 + z * 11)), x + s * 0.035, y, z + c * 0.035, w, h, 1, ry);
   canvas.userData.picture = true;
-  (this.pictures || (this.pictures = [])).push({ x, y, z, ry, w: w + fw * 2, h: h + fw * 2, level: this.levelName, room: this.room });
+  (this.pictures || (this.pictures = [])).push({ x, y, z, ry, w: ow, h: oh, level: this.levelName, room: this.room });
   return canvas;
 };
 })();

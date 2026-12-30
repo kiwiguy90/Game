@@ -100,7 +100,9 @@ BM.buildHalcyonOutside = function (B, game) {
   BM.KIT.sofa(B, FX, FZ + 3.0, R, 4.2, Math.PI, { mat: 'hFabricSand', accent: 'hFabricRust', d: 0.95 });
   BM.KIT.sofa(B, FX - 3.0, FZ, R, 4.2, Math.PI / 2, { mat: 'hFabricSand', accent: 'hFabricOlive', d: 0.95 });
   for (const [x, z] of [[2, -10], [22, -10], [2, 8], [22, 8]]) {
-    B.furniture('hCorten', x, z, R, 1.6, 0.75, 1.6, 'planter'); B.boxE('hSoil', x - 0.74, x + 0.74, R + 0.7, R + 0.74, z - 0.74, z + 0.74);
+    // (a planter: corten sides standing a finger above the soil in it)
+    B.furniture(null, x, z, R, 1.6, 0.75, 1.6, 'planter'); B.boxE('hCorten', x - 0.8, x + 0.8, R, R + 0.7, z - 0.8, z + 0.8); B.boxE('hSoil', x - 0.74, x + 0.74, R + 0.7, R + 0.74, z - 0.74, z + 0.74);
+    for (const e of [-1, 1]) { B.boxE('hCorten', x + e * 0.77 - 0.03, x + e * 0.77 + 0.03, R + 0.7, R + 0.76, z - 0.8, z + 0.8); B.boxE('hCorten', x - 0.74, x + 0.74, R + 0.7, R + 0.76, z + e * 0.77 - 0.03, z + e * 0.77 + 0.03); }
     const rnd = BM.mulberry32(Math.floor(x * 9 + z));
     if (x === 22 && z === 8) BM.KIT.plant(B, x, z, R + 0.15, 'olive', 2.2, { pot: 'hSoil', out: true });
     // (real plants, scanned: tall grass at the corners of each planter and one kind of flower in the middle of it)
@@ -128,7 +130,7 @@ BM.buildHalcyonOutside = function (B, game) {
   const tailRotor = new THREE.Group(); tailRotor.position.set(0.2, 2.3, 5.8); heli.add(tailRotor);
   for (let i = 0; i < 2; i++) { const b = B.box(M.black, 0, 0, 0, 0.03, 1.4, 0.14, 0, tailRotor); b.rotation.x = i * Math.PI / 2; }
   heli.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
-  const beacon = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0x300000 }), 0, 2.0, 2.6, 0.1, 0.1, 0.1, 0, heli);
+  const beacon = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0x300000 }), 0, 1.79, 2.6, 0.1, 0.1, 0.1, 0, heli);   // (on top of the tail boom)
   P.addWall(HX - 1.6, HX + 1.6, HZ - 3.2, HZ + 3.2, R, R + 2.5, { kind: 'furniture', tag: 'helicopter' });
   HC.heli = { heli, rotor, tailRotor, beacon, spin: 0 };
   B.interactable({ id: 'helicopter', label: () => HC.rotorOn ? 'Helicopter: shut the engine down' : 'Helicopter: start the rotors', pos: [HX + 1.8, R + 1.3, HZ], n: [1, 0], approachDist: 1.2, act: g => BM.halcyonHeli(g) });

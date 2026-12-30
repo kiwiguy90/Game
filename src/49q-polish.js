@@ -21,19 +21,25 @@ BM.buildPolish = function (B, game) {
 
   /* ======================= THE STAIR HALL ======================= */
   B.room = 'corridor';
-  // a console table against the east wall, a lamp, a bowl, a mirror over it
-  B.furniture('darkWood', 3.48, -6.6, 0, 0.5, 0.82, 1.8, 'console table');
-  B.mesh(G.cyl, 'brass', 3.5, 0.95, -7.2, 0.14, 0.26, 0.14); B.mesh(G.cone, 'fabricCream', 3.5, 1.22, -7.2, 0.36, 0.26, 0.36);
-  B.fixture({ id: 'stairhall-lamp', name: 'Table lamp', circuit: 'ground', kind: 'lamp', style: 'none', pos: [3.5, 1.15, -7.2], colour: 0xffc070, target: 0.5, range: 4, corona: 0.4 });
-  B.mesh(G.sphere, 'porcelain', 3.5, 0.9, -6.2, 0.36, 0.14, 0.36);
-  B.box('gilt', 3.77, 1.85, -6.6, 0.04, 0.95, 1.1); B.box('glass', 3.74, 1.85, -6.6, 0.01, 0.85, 1.0);
-  for (const z of [-8.1, -5.1]) B.furniture('darkWood', 3.4, z, 0, 0.46, 0.95, 0.46, 'chair');
+  // (the hall runs the full width of the house's middle, from the kitchen wall to the bathroom's; the lift shaft stands in
+  //  its south-east corner, and the cellar stairs go down along the back wall)
+  // a console table against the lift shaft's north wall, a lamp and a bowl on it, a looking-glass over it
+  B.furniture('darkWood', 4.9, -4.37, 0, 1.8, 0.82, 0.5, 'console table');
+  B.mesh(G.cyl, 'brass', 4.3, 0.95, -4.37, 0.14, 0.26, 0.14); B.mesh(G.cone, 'fabricCream', 4.3, 1.22, -4.37, 0.36, 0.26, 0.36);
+  B.fixture({ id: 'stairhall-lamp', name: 'Table lamp', circuit: 'ground', kind: 'lamp', style: 'none', pos: [4.3, 1.15, -4.37], colour: 0xffc070, target: 0.5, range: 4, corona: 0.4 });
+  B.mesh(G.sphere, 'porcelain', 5.3, 0.9, -4.37, 0.36, 0.14, 0.36);
+  { const f = B.frame && B.frame(4.9, 1.82, -4.13, Math.PI, 0.95, 0.75, false);
+    if (f) B.mesh(G.plane, BM.mirrorGlass(), 4.9, 1.82, -4.13 - f.ct, 0.97, 0.77, 1, Math.PI);
+    else { B.box('gilt', 4.9, 1.82, -4.12, 1.1, 0.9, 0.04); B.box(BM.mirrorGlass(), 4.9, 1.82, -4.145, 0.95, 0.75, 0.01); } }
+  // two hall chairs against the east wall, beyond the bathroom door
+  for (const z of [-7.95, -9.05]) B.furniture('darkWood', 5.62, z, 0, 0.46, 0.95, 0.46, 'chair');
   // a dead kentia palm in a brass pot between the kitchen door and the hall stand
   B.mesh(G.cyl, 'brass', -5.45, 0.25, -8.3, 0.5, 0.5, 0.5); solid(-5.75, -5.15, -8.6, -8.0, 0, 1.2, 'palm');
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; tiltPost('deadStalk', -5.45 + Math.cos(a) * 0.18, 0.95, -8.3 + Math.sin(a) * 0.18, 0.9, 0.025, Math.sin(a) * 0.5, -Math.cos(a) * 0.5); }
-  // pictures: a pair of hunting prints by the lift, the estate map framed over the settle
-  B.picture(3.78, 1.95, -3.9, -Math.PI / 2, 0.55, 0.42, 'landscape', 91);
-  B.picture(3.78, 1.95, -9.2, -Math.PI / 2, 0.55, 0.42, 'landscape', 92);
+  // pictures: a pair of hunting prints either side of the lift gate, a third over the hall chairs, the estate map framed by the sitting-room door
+  B.picture(3.88, 1.95, -3.62, -Math.PI / 2, 0.55, 0.42, 'landscape', 91);
+  B.picture(3.88, 1.95, -0.98, -Math.PI / 2, 0.55, 0.42, 'landscape', 92);
+  B.picture(5.88, 1.95, -8.5, -Math.PI / 2, 0.6, 0.45, 'landscape', 93);
   B.box('gilt', -5.87, 1.95, -3.65, 0.03, 0.72, 1.1);
   B.mesh(G.plane, BM.labelMat('PLAN OF THE\nBLACKTHORN ESTATE\n1961', { w: 256, h: 160, size: 22, bg: '#d8c69c', fg: '#3a2c1a', border: '#8a7044' }), -5.85, 1.95, -3.65, 1.0, 0.62, 1, Math.PI / 2);
   // a long-case barometer and a brass dinner gong by the arch
@@ -59,7 +65,7 @@ BM.buildPolish = function (B, game) {
   // wellingtons in pairs along the south wall, heels to the skirting: real ones (32-models), no two pairs set down quite alike
   { const real = !!(B.prop && BM.hasModel && BM.hasModel('rubber_boots'));
     for (let i = 0; i < 5; i++) {
-      if (real) B.prop('rubber_boots', 14.3 + i * 0.5, 0, -4.37 - (i % 2) * 0.03, i === 2 ? 0.9 : 1, Math.PI + ((i * 0.37) % 1 - 0.5) * 0.36, { shadow: true });
+      if (real) B.prop('rubber_boots', [14.25, 14.66, 15.34, 15.72, 16.4][i], 0, -4.37 - [0, 0.05, 0.01, 0.09, 0.03][i], [1, 0.94, 0.86, 1, 0.9][i], Math.PI + [0.12, -0.2, 0.05, 0.34, -0.1][i], { shadow: true });
       else for (const s of [-1, 1]) { const x = 14.3 + i * 0.5 + s * 0.08; B.mesh(G.cyl, i === 2 ? 'garageGreen' : 'black', x, 0.2, -4.32, 0.12, 0.4, 0.15); B.box(i === 2 ? 'garageGreen' : 'black', x, 0.05, -4.42, 0.11, 0.08, 0.2); }
     } }
   // a long low rack of pigeonholes against the west wall, for shoes and brushes, with the things that get put down on such a rack: real ones
@@ -89,8 +95,8 @@ BM.buildPolish = function (B, game) {
   BM.towel(B, 'linen', 9.86, 1.1, -9.5, 0.7, 0.45, { back: 0.38, r: 0.03, ry: -Math.PI / 2 });   // a towel over the rail (31f-linen)
   B.box('fabricCream', 8.6, 0.012, -10.0, 0.9, 0.012, 0.55);                                 // the bath mat
   // (the shelf over the basin, with its bottles and the candle, is under the looking-glass: 46b-furnish)
-  B.mesh(G.cyl, 'wood', 6.5, 0.3, -10.4, 0.42, 0.6, 0.42); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
-  B.box('linen', 6.45, 0.62, -10.4, 0.36, 0.05, 0.3, 0.3);
+  B.mesh(G.cyl, 'wicker', 6.5, 0.29, -10.4, 0.42, 0.58, 0.42); B.mesh(G.cyl, 'wicker', 6.5, 0.588, -10.4, 0.46, 0.036, 0.46); B.mesh(G.cyl, 'wicker', 6.5, 0.016, -10.4, 0.44, 0.032, 0.44); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
+  B.box('linen', 6.47, 0.63, -10.4, 0.32, 0.05, 0.27, 0.3);
 
   /* ======================= ELEANOR'S BEDROOM (as a girl) ======================= */
   B.levelName = 'upper'; B.room = "eleanor's bedroom";
@@ -103,8 +109,8 @@ BM.buildPolish = function (B, game) {
   B.furniture('fabricRed', -16.6, -7.2, U, 0.7, 0.8, 0.7, 'armchair');
   B.furniture('wood', -15.5, -9.85, U, 1.4, 0.5, 0.45, 'toy chest');
   // a worn teddy on the pillow
-  B.mesh(G.sphere, 'leather', -15.9, U + 0.86, -11.3, 0.28, 0.3, 0.22); B.mesh(G.sphere, 'leather', -15.9, U + 1.1, -11.32, 0.2, 0.19, 0.18);
-  for (const s of [-1, 1]) B.mesh(G.sphere, 'leather', -15.9 + s * 0.08, U + 1.19, -11.32, 0.07, 0.07, 0.05);
+  B.mesh(G.sphere, 'leather', -15.9, U + 0.815, -11.3, 0.28, 0.3, 0.22); B.mesh(G.sphere, 'leather', -15.9, U + 1.055, -11.32, 0.2, 0.19, 0.18);
+  for (const s of [-1, 1]) B.mesh(G.sphere, 'leather', -15.9 + s * 0.08, U + 1.145, -11.32, 0.07, 0.07, 0.05);
   // a Pony Club rosette pinned over the bed
   // (a ring of pleated ribbon round a card centre with a gilt stud, and two tails hanging from behind it)
   { const ring = BM.statuaryGeo('rosette', () => {
@@ -126,16 +132,15 @@ BM.buildPolish = function (B, game) {
   /* ======================= THE WEST CELLAR ======================= */
   B.levelName = 'cellar'; B.room = 'cellar w';
   const C = -3.2;
-  B.furniture('wood', -17.5, -10.0, C, 0.6, 2.2, 2.6, 'wine rack');
-  for (let r = 0; r < 6; r++) for (let i = 0; i < 7; i++) if ((r * 7 + i) % 5) { const b = B.mesh(G.cyl, 'darkGlass', -17.25, C + 0.25 + r * 0.33, -11.1 + i * 0.32, 0.08, 0.3, 0.08); b.rotation.z = Math.PI / 2; b.updateMatrix(); }
+  B.furniture('wood', -17.5, -9.7, C, 0.6, 2.2, 3.2, 'wine rack');   // (a second rack, end to end with the first: 41-mansion; the bottles are laid in both by 31-furniture)
   for (const [x, z] of [[-7.0, 1.1], [-7.85, 1.15], [-7.0, 0.25]]) { B.furniture(null, x, z, C, 0.78, 1.0, 0.78, 'barrel'); if (B.barrel && B.barrel(x, C, z, 0.8, 1.0, x * 3 + z)) continue; B.mesh(G.cyl, 'wood', x, C + 0.5, z, 0.8, 1.0, 0.8); for (const y of [C + 0.2, C + 0.8]) B.mesh(G.cyl, 'iron', x, y, z, 0.82, 0.05, 0.82); }
-  for (const [x, z, y] of [[-7.2, -10.9, 0], [-7.95, -10.9, 0], [-7.55, -10.9, 0.6], [-7.2, -10.1, 0]]) B.solid('wood', x - 0.32, x + 0.32, C + y, C + y + 0.6, z - 0.32, z + 0.32, { kind: 'furniture', tag: 'crate' });
+  for (const [x, z, y] of [[-7.2, -10.9, 0], [-7.95, -10.9, 0], [-7.55, -10.9, 0.6], [-7.2, -10.1, 0]]) { B.solid(null, x - 0.32, x + 0.32, C + y, C + y + 0.6, z - 0.32, z + 0.32, { kind: 'furniture', tag: 'crate' }); BM.crate(B, x, C + y, z, 0.64, 0.6, 0.64); }
   // the furniture they put down here when the rooms upstairs were shut: shapes under dust sheets
   // a sideboard, a wing chair and a cabinet: the sheet takes the shape of what is under it, softly, and pools on the floor in folds
   for (const [x, z, w, d, h, kind] of [[-13.0, -6.2, 2.0, 1.0, 0.95, 'board'], [-10.4, -2.4, 1.2, 1.2, 1.4, 'chair'], [-14.6, -2.2, 0.9, 0.9, 1.1, 'board']]) {
     B.dustSheet(x, C, z, w + 0.1, h, d + 0.1, kind === 'chair' ? 'sofa' : 'box');
     P.addWall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, C, C + h, { kind: 'furniture', tag: 'something under a sheet' }); }
-  B.fixture({ id: 'cellar-5', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -9.6], colour: 0xffbb70, target: 0.8, range: 7 });
+  B.fixture({ id: 'cellar-5', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -9.6], ceiling: -0.2, colour: 0xffbb70, target: 0.8, range: 7 });
 
 
   /* ======================= THE GARDEN SHED ======================= */

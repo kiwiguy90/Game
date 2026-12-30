@@ -82,7 +82,7 @@ BM.buildSecrets = function (B, game) {
   // the shaft behind it: a black drop in the floor, iron rungs going down into it
   const shaft = S.book.shaft = new THREE.Group(); B.root.add(shaft); shaft.visible = false;
   B.boxE(BM.Basic(0x030303), 17.32, 17.78, 0.004, 0.012, -3.55, -1.65, shaft);
-  for (let i = 0; i < 4; i++) B.box('iron', 17.7, -0.05 - i * 0.28, -2.6, 0.03, 0.025, 0.5, 0, shaft);
+  for (let i = 0; i < 4; i++) { B.box('iron', 17.7, -0.05 - i * 0.28, -2.6, 0.03, 0.025, 0.5, 0, shaft); for (const e of [-1, 1]) B.box('iron', 17.75, -0.05 - i * 0.28, -2.6 + e * 0.2375, 0.1, 0.025, 0.025, 0, shaft); }   // (staples, let into the wall)
   shaft.traverse(o => { o.userData.dynamic = true; });
   B.interactable({ id: 'secret-book', label: () => S.book.open ? 'The red book (it is a lever)' : 'A red book that will not come off the shelf', pos: [BC.x0 - 0.03, 1.38, -2.3], n: [-1, 0], act: g => BM.secretBook(g) });
   const down = { x: 16.4, y: HIDE.y, z: -2.6 }, up = { x: 16.7, y: 0, z: -2.8 };
@@ -92,7 +92,7 @@ BM.buildSecrets = function (B, game) {
   B.levelName = 'cellar'; B.room = 'hidden room';
   const wall = (x0, x1, z0, z1) => B.solid('brick', x0, x1, HIDE.y, -0.2, z0, z1, { kind: 'wall', tag: 'wall' });
   wall(HIDE.x0 - 0.2, HIDE.x0, HIDE.z0 - 0.2, HIDE.z1 + 0.2); wall(HIDE.x0, HIDE.x1, HIDE.z0 - 0.2, HIDE.z0); wall(HIDE.x0, HIDE.x1, HIDE.z1, HIDE.z1 + 0.2);
-  for (let i = 0; i < 11; i++) B.box('iron', 17.66, HIDE.y + 0.25 + i * 0.28, -2.6, 0.03, 0.025, 0.5);   // the rungs up the wall
+  for (let i = 0; i < 11; i++) { const y = HIDE.y + 0.25 + i * 0.28; B.box('iron', 17.66, y, -2.6, 0.03, 0.025, 0.5); for (const e of [-1, 1]) B.box('iron', 17.73, y, -2.6 + e * 0.2375, 0.14, 0.025, 0.025); }   // the rungs up the wall: iron staples let into the brick
   B.interactable({ id: 'secret-ladder-up', kind: 'ladder', label: 'Climb the iron ladder', pos: [17.55, HIDE.y + 1.2, -2.6], n: [-1, 0], approachDist: 0.9, links: [up], act: g => g.climb(up, Math.PI) });
   // what she kept down here: a camp bed and a blanket, a little table, a candle stub, a biscuit tin, drawings pinned to the brick
   B.furniture('wood', 16.0, -3.4, HIDE.y, 0.7, 0.4, 0.9, 'camp bed'); B.box('fabricGreen', 16.0, HIDE.y + 0.42, -3.45, 0.66, 0.05, 0.86);

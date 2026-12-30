@@ -200,7 +200,7 @@ const REAL = [
   [/^washstand$/, 'painted_wooden_cabinet', CASE],
   [/^bed$/, q => Math.min(q.sx, q.sz) >= 1.5 ? 'GothicBed_01' : null, { fit: 'true', face: 'bed', max: 1.08, stretch: 1.22 }],
   [/^servant bed$/, 'iron_bedstead', { fit: 'true', face: 'bed', max: 1.0, stretch: 1.15 }],
-  [/^trunk$|^toy chest$|^linen chest$/, 'treasure_chest', CASE],
+  [/^trunk$|^toy chest$|^linen chest$|^tack chest$/, 'treasure_chest', CASE],
   [/^(garden |yard )?bench$/, 'WoodenTable_01', LONG],
   [/^(hall )?settle$/, 'painted_wooden_bench', { fit: 'true', face: 'case', max: 1.15, stretch: 1.4 }],
 ];

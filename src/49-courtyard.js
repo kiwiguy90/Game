@@ -66,18 +66,25 @@ BM.buildCourtyard = function (B, game) {
   { const h = B.box('iron', -9.5, 1.35, -20.75, 0.04, 0.9, 0.04); h.rotation.x = 0.7; h.updateMatrix(); }
   B.box('stone', -9.5, 0.08, -21.0, 1.0, 0.16, 1.0); B.mesh(G.cyl, 'stone', -9.5, 0.3, -21.6, 0.5, 0.3, 0.5);
   P.addWall(-9.8, -9.2, -21.3, -20.7, 0, 1.4, { kind: 'furniture', tag: 'pump' });
-  B.solid('brick', YD.x0 + 0.2, YD.x0 + 2.6, 0, 1.6, -23.5, -21.0, { kind: 'furniture', tag: 'coal store' });
-  B.boxE('boards', YD.x0 + 0.1, YD.x0 + 2.7, 1.6, 1.75, -23.6, -20.9);
-  B.boxE('black', YD.x0 + 2.6, YD.x0 + 2.62, 0.1, 1.2, -23.2, -21.3);
-  B.mesh(G.lowSphere, 'coal', YD.x0 + 2.0, 0.2, -22.2, 2.2, 0.5, 1.6);
-  for (let i = 0; i < 16; i++) B.mesh(G.lowSphere, 'coal', YD.x0 + 2.8 + rnd() * 1.2, 0.05, -23.3 + rnd() * 2.2, 0.12, 0.08, 0.1);
+  // the coal store: a brick bunker against the yard wall under a boarded lid, open to the yard above two coal boards, and
+  // what is left of the last load heaped inside it (a bunker, not a block with a black panel painted on it)
+  { const x0 = YD.x0 + 0.2, x1 = YD.x0 + 2.6, z0 = -23.5, z1 = -21.0, cr = BM.mulberry32(4117);
+    B.solid(null, x0, x1, 0, 1.6, z0, z1, { kind: 'furniture', tag: 'coal store' });
+    B.boxE('brick', x0, x0 + 0.22, 0, 1.6, z0, z1); B.boxE('brick', x0 + 0.22, x1, 0, 1.6, z0, z0 + 0.22); B.boxE('brick', x0 + 0.22, x1, 0, 1.6, z1 - 0.22, z1);
+    B.boxE('boards', x0 - 0.1, x1 + 0.1, 1.6, 1.68, z0 - 0.1, z1 + 0.1);
+    for (const y of [0.02, 0.28]) B.boxE('boards', x1 - 0.06, x1 - 0.02, y, y + 0.24, z0 + 0.22, z1 - 0.22);
+    const cx = (x0 + 0.22 + x1) / 2 - 0.05, cz = (z0 + z1) / 2, hx = (x1 - x0 - 0.5) / 2, hz = (z1 - z0 - 0.6) / 2;
+    B.mesh(G.lowSphere, 'coal', cx, 0.1, cz, hx * 2, 1.5, hz * 2);
+    for (let i = 0; i < 22; i++) { const a = cr() * 6.283, q = Math.sqrt(cr()) * 0.85;
+      B.mesh(G.lowSphere, 'coal', cx + Math.cos(a) * q * hx, 0.12 + 0.75 * Math.sqrt(1 - q * q), cz + Math.sin(a) * q * hz, 0.13 + cr() * 0.1, 0.09 + cr() * 0.06, 0.12 + cr() * 0.08, cr() * 3); }
+    for (let i = 0; i < 16; i++) B.mesh(G.lowSphere, 'coal', YD.x0 + 2.8 + rnd() * 1.2, 0.05, -23.3 + rnd() * 2.2, 0.12, 0.08, 0.1, cr() * 3); }
   B.mesh(G.cyl, 'boards', -17.3, 0.55, -13.0, 0.9, 1.1, 0.9); B.mesh(G.cyl, 'water', -17.3, 1.08, -13.0, 0.82, 0.04, 0.82);
   P.addWall(-17.75, -16.85, -13.45, -12.55, 0, 1.1, { kind: 'furniture', tag: 'water butt' });
   B.box('iron', -17.6, 2.2, -12.3, 0.1, 4.4, 0.1); B.box('iron', -17.45, 1.3, -12.6, 0.08, 0.08, 0.5);
   for (const x of [-6.9, -7.6]) { if (!(B.prop && B.prop('dustbin', x + (x > -7 ? 0.08 : -0.08), 0, -23.3, 0.92, x > -7 ? 0.3 : Math.PI + 0.2, { shadow: true }))) { B.mesh(G.cyl, 'metalDark', x, 0.45, -23.3, 0.55, 0.9, 0.55); B.mesh(G.cyl, 'metalDark', x, 0.93, -23.3, 0.6, 0.06, 0.6); } P.addWall(x - 0.3, x + 0.3, -23.6, -23.0, 0, 1, { kind: 'furniture', tag: 'dustbin' }); }
   B.box('iron', -7.2, 0.02, -22.4, 0.6, 0.04, 0.3, 0.4); // a lid blown off
   B.furniture('iron', -8.6, -23.4, 0, 0.8, 1.2, 0.5, 'mangle'); B.mesh(G.cyl, 'iron', -8.6, 1.1, -23.4, 0.14, 0.7, 0.14).rotation.z = Math.PI / 2;
-  for (const [x, z] of [[-13.6, -23.2], [-14.3, -23.5]]) B.furniture('boards', x, z, 0, 0.6, 0.4, 0.5, 'crate');
+  for (const [x, z] of [[-13.6, -23.2], [-14.3, -23.5]]) { B.furniture(null, x, z, 0, 0.6, 0.4, 0.5, 'crate'); BM.crate(B, x, 0, z, 0.6, 0.4, 0.5); }
   for (const x of [-16, -9.8]) B.mesh(G.post, 'boards', x, 1.1, -18.6, 0.08, 2.2, 0.08);
   B.box('wire', -12.9, 2.05, -18.6, 6.2, 0.012, 0.012);
   for (const [x, w] of [[-15.0, 1.1], [-12.6, 1.4], [-10.8, 0.9]]) { const sh = B.box('dustSheet', x, 1.45, -18.6, w, 1.2, 0.03); sh.rotation.y = 0.08; sh.updateMatrix(); }
@@ -119,7 +126,13 @@ BM.buildCourtyard = function (B, game) {
   for (let i = 0; i < 6; i++) { const z = GH.z0 + 0.6 + i * 1.0; const r = B.box('paintedWood', (GH.x0 + GH.x1) / 2, 2.9, z, GH.x1 - GH.x0, 0.05, 0.06); r.rotation.z = 0.15; r.updateMatrix(); if (rnd() < 0.55) { const g = B.box('glass', (GH.x0 + GH.x1) / 2 - 0.4, 2.85, z + 0.5, GH.x1 - GH.x0 - 1.0, 0.01, 0.9); g.rotation.z = 0.15; g.updateMatrix(); } }
   for (let i = 0; i < 4; i++) if (rnd() < 0.7) B.box('glass', GH.x0, 1.3, GH.z0 + 0.8 + i * 1.4, 0.01, 2.0, 1.2);
   for (const [x0, x1, z0, z1] of [[GH.x0 - 0.05, GH.x0 + 0.05, GH.z0, -26.0], [GH.x0 - 0.05, GH.x0 + 0.05, -24.8, GH.z1], [GH.x0, GH.x1, GH.z1 - 0.05, GH.z1 + 0.05]]) P.addWall(x0, x1, z0, z1, 0, 2.4, { kind: 'glass' });
-  B.furniture('wood', 16.6, -27.0, 0, 0.9, 0.9, 5.0, 'potting staging');
+  // the staging down the east side: a slatted bench on legs, a shelf of slats under it
+  B.furniture(null, 16.6, -27.0, 0, 0.9, 0.9, 5.0, 'potting staging');
+  for (let i = 0; i < 7; i++) B.box('wood', 16.2 + i * 0.1333, 0.889, -27.0, 0.105, 0.022, 5.0);
+  for (const x of [16.2, 17.0]) { B.box('wood', x, 0.83, -27.0, 0.045, 0.095, 4.96); for (let k = 0; k < 5; k++) B.box('wood', x, 0.39, -29.4 + k * 1.2, 0.07, 0.78, 0.07); }
+  for (let k = 0; k < 5; k++) { B.box('wood', 16.6, 0.83, -29.4 + k * 1.2, 0.8, 0.07, 0.045); B.box('wood', 16.6, 0.265, -29.4 + k * 1.2, 0.8, 0.05, 0.045); }
+  for (let i = 0; i < 4; i++) B.box('wood', 16.3 + i * 0.2, 0.3, -27.0, 0.13, 0.02, 4.9);
+  if (B.prop) { B.prop('watering_can', 16.5, 0.31, -25.3, 1.0, 0.9); for (const [z, k] of [[-27.6, 0.9], [-27.95, 0.8], [-28.6, 1.0]]) B.prop('planter_pot_clay', 16.7, 0.31, z, k, z * 3); }   // what is kept under it
   for (let i = 0; i < 9; i++) { const z = -29.2 + i * 0.6; B.plant('pot_plant_2', 16.6, z, 0.42 + (i % 3) * 0.04, i * 2.1, { soft: true, y: 0.9 }); }
   B.plant('pachira', 14.2, -26.6, 1.25, 0.7, { soft: true }); B.plant('calathea', 13.4, -28.2, 1.3, 1.9, { soft: true }); B.plant('anthurium', 14.6, -24.9, 1.1, 0.4, { soft: true }); B.plant('fern_clump', 13.2, -25.4, 0.8, 2.6, { soft: true });   // what is grown under glass
   for (let i = 0; i < 18; i++) B.box('glass', GH.x0 + 0.5 + rnd() * 4.8, 0.035, GH.z0 + 0.4 + rnd() * 5.4, 0.2 + rnd() * 0.3, 0.004, 0.15 + rnd() * 0.25, rnd() * 3); // broken panes on the floor

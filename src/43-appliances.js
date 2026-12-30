@@ -80,10 +80,18 @@ BM.buildAppliances = function (B, game) {
     a.light = B.fixture({ id: id + '-glow', name: name + ' glow', circuit, kind: 'emergency', style: 'none', pos: [x + nx * 0.5, y + 0.35, z + nz * 0.5], colour: 0xff6a20, target: 0.6, range: 4.5, on: false, noFail: true, corona: 0 });
     return a;
   };
-  const fridge = (id, name, circuit, x, y, z, nx, nz) => {
-    const along = nx !== 0;
-    B.box('white', x + nx * 0.02, y + 1.12, z + nz * 0.02, along ? 0.02 : 0.08, 0.3, along ? 0.08 : 0.02);
-    const tell = B.box(BM.Own(0x101010), x + nx * 0.37, y + 1.45, z + nz * 0.37 + (along ? 0.2 : 0), 0.04, 0.04, 0.04);
+  /* A refrigerator of the sixties, drawn on the box that B.furniture has stood there (x, z its middle; w across its front, d deep, h high; it
+     faces nx, nz): the door a finger proud of the cabinet, a long chrome pull on two stand-offs, the maker's name on a strip, two hinges, a dark
+     kick strip, and the pilot lamp that glows while it runs. */
+  const fridge = (id, name, circuit, x, y, z, nx, nz, w, d, h) => {
+    const g = group(x + nx * d / 2, y, z + nz * d / 2, Math.atan2(nx, nz));                 // (local +z is out of the front)
+    B.box('white', 0, 0.14 + (h - 0.18) / 2, 0.013, w - 0.03, h - 0.18, 0.026, 0, g);
+    B.box('metalDark', 0, 0.065, 0.004, w - 0.04, 0.09, 0.008, 0, g);
+    B.box('chrome', w / 2 - 0.09, h * 0.62, 0.062, 0.026, 0.34, 0.022, 0, g);
+    for (const e of [-1, 1]) B.box('chrome', w / 2 - 0.09, h * 0.62 + e * 0.14, 0.04, 0.022, 0.03, 0.03, 0, g);
+    for (const yy of [0.3, h - 0.2]) B.box('chrome', -w / 2 + 0.012, yy, 0.02, 0.02, 0.07, 0.03, 0, g);
+    B.mesh(G.plane, BM.labelMat('COLDHARBOUR', { w: 256, h: 40, size: 26, bg: '#b9bec4', fg: '#2a2e34' }), -0.05, h - 0.13, 0.0275, 0.2, 0.032, 1, 0, g);
+    const tell = B.box(BM.Own(0x101010), w / 2 - 0.09, h - 0.13, 0.03, 0.022, 0.022, 0.012, 0, g);
     tell.userData.dynamic = true;
     const a = grid.addAppliance({ id, name, kind: 'fridge', circuit, room: B.room, pos: [x, y + 0.8, z] });
     a.object = tell;
@@ -108,15 +116,35 @@ BM.buildAppliances = function (B, game) {
     a.object = hands;
     return a;
   };
+  /* A radiogram of the fifties: a long low walnut cabinet on four turned legs; the speaker behind cloth and gilt bars along most of its front, the
+     wireless's dial, its knobs and its push keys at one end; and that end's lid stood open on its stay over the record deck in its well.
+     (x, z its middle; it faces nx, nz.) */
   const radiogram = (id, name, circuit, x, y, z, nx, nz) => {
-    const along = nx !== 0;
-    B.box('darkWood', x, y + 0.82, z, along ? 0.5 : 1.0, 0.04, along ? 1.0 : 0.5);
-    const g = group(x + (along ? 0 : -0.15), y + 0.86, z + (along ? -0.15 : 0));
+    const c = group(x, y, z, Math.atan2(nx, nz)), W = 1.2, D = 0.5, box = (m, X, Y, Z, sx, sy, sz) => B.box(m, X, Y, Z, sx, sy, sz, 0, c);
+    box('darkWood', 0, 0.48, 0, W, 0.64, D);
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) { B.mesh(G.post, 'darkWood', ex * (W / 2 - 0.08), 0.085, ez * (D / 2 - 0.07), 0.05, 0.15, 0.05, 0, c); B.mesh(G.post, 'brass', ex * (W / 2 - 0.08), 0.012, ez * (D / 2 - 0.07), 0.042, 0.024, 0.042, 0, c); }
+    box('darkWood', -0.27, 0.83, 0, 0.66, 0.06, D);                                              // the fixed top, over the speaker
+    for (const ez of [-1, 1]) box('darkWood', 0.33, 0.83, ez * (D / 2 - 0.012), 0.54, 0.06, 0.024);  // the well's rim
+    box('darkWood', 0.588, 0.83, 0, 0.024, 0.06, D - 0.048);
+    box('cream', 0.318, 0.804, 0, 0.516, 0.008, D - 0.048);                                      // the deck plate in the bottom of it
+    { const lid = box('darkWood', 0.33, 1.106, -0.207, 0.54, 0.02, D); lid.rotation.x = -1.396; lid.updateMatrix(); }
+    { const stay = box('brass', 0.57, 0.975, -0.09, 0.006, 0.318, 0.006); stay.rotation.x = -0.763; stay.updateMatrix(); }
+    // the front: the cloth and its bars; the dial, three knobs and the wave-change keys
+    box('fabricCream', -0.26, 0.48, D / 2 + 0.003, 0.62, 0.5, 0.006);
+    for (const bx of [-0.47, -0.33, -0.19, -0.05]) box('gilt', bx, 0.48, D / 2 + 0.008, 0.008, 0.5, 0.004);
+    B.mesh(G.plane, BM.labelMat('LONG    MEDIUM    SHORT    VHF', { w: 256, h: 64, size: 17, bg: '#e8dcae', fg: '#3a2a18' }), 0.34, 0.66, D / 2 + 0.004, 0.36, 0.09, 1, 0, c);
+    box('gilt', 0.34, 0.607, D / 2 + 0.004, 0.38, 0.008, 0.006);
+    for (const kx of [0.2, 0.34, 0.48]) { const k = B.mesh(G.cyl, 'cream', kx, 0.52, D / 2 + 0.018, 0.045, 0.036, 0.045, 0, c); k.rotation.x = Math.PI / 2; k.updateMatrix(); }
+    for (let i = 0; i < 5; i++) box('cream', 0.22 + i * 0.06, 0.4, D / 2 + 0.01, 0.045, 0.022, 0.02);
+    // the record on its platter (it turns), the spindle, and the pick-up arm on its pivot
+    const g = new THREE.Group(); g.position.set(0.25, 0.808, 0.01); c.add(g);
     B.mesh(G.cyl, 'black', 0, 0.01, 0, 0.3, 0.02, 0.3, 0, g);
     B.mesh(G.cyl, 'fabricRed', 0, 0.022, 0, 0.1, 0.005, 0.1, 0, g);
-    B.box('chrome', 0.1, 0.03, 0.04, 0.12, 0.01, 0.02, 0, g);
+    B.box('cream', 0.028, 0.0252, 0, 0.026, 0.001, 0.008, 0, g);
+    B.mesh(G.post, 'chrome', 0, 0.03, 0, 0.008, 0.03, 0.008, 0, g);
     dyn(g);
-    B.box('chrome', x + (along ? -0.15 : 0.22), y + 0.9, z + (along ? 0.22 : -0.15), 0.02, 0.06, 0.25);
+    B.mesh(G.cyl, 'chrome', 0.5, 0.833, -0.15, 0.034, 0.05, 0.034, 0, c);
+    { const arm = box('chrome', 0.43, 0.856, -0.075, 0.012, 0.008, 0.205); arm.rotation.y = -0.751; arm.updateMatrix(); const head = box('black', 0.36, 0.849, 0, 0.022, 0.014, 0.036); head.rotation.y = -0.751; head.updateMatrix(); }
     const a = grid.addAppliance({ id, name, kind: 'record', circuit, room: B.room, pos: [x, y + 0.9, z] });
     a.object = g;
     return a;
@@ -152,16 +180,18 @@ BM.buildAppliances = function (B, game) {
   /* ======================= THE HOUSE ======================= */
   B.zone = 'mansion'; B.levelName = 'ground';
   B.room = 'kitchen';
+  B.room = 'pantry';   // (the refrigerator stands in the pantry; its handle and its lamp used to hang in the air in the kitchen, where it once stood)
   B.furniture('white', -17.4, -6.55, 0, 0.7, 1.6, 0.68, 'fridge');
-  const kFridge = fridge('kitchen-fridge', 'Fridge', 'ground', -12.6, 0, -4.55, 0, -1);
-  control(kFridge, [-17.03, 1.0, -6.55], [1, 0]);
+  const kFridge = fridge('kitchen-fridge', 'Fridge', 'ground', -17.4, 0, -6.55, 1, 0, 0.68, 0.7, 1.6);
+  control(kFridge, [-17.0, 1.0, -6.55], [1, 0]);
+  B.room = 'kitchen';
   const kKettle = kettle('kitchen-kettle', 'Kettle', 'ground', -8.9, 0.9, -11.4, 0);
   control(kKettle, [-9.3, 1.0, -11.3], [0, 1]);
-  clock('kitchen-clock', 'Kitchen clock', 'ground', -11, 2.7, -4.13, 0, -1);
+  clock('kitchen-clock', 'Kitchen clock', 'ground', -11, 3.3, -4.13, 0, -1);   // (on the wall above the cupboards: it had been behind them)
   B.room = 'drawing';
-  B.furniture('darkWood', 6.5, 5.0, 0, 0.8, 0.82, 1.2, 'radiogram');
-  const record = radiogram('drawing-radiogram', 'Radiogram', 'east', 6.5, 0, 5.0, 1, 0);
-  control(record, [6.95, 0.85, 5.0], [1, 0]);
+  B.furniture(null, 6.36, 5.0, 0, 0.52, 0.86, 1.2, 'radiogram');
+  const record = radiogram('drawing-radiogram', 'Radiogram', 'east', 6.36, 0, 5.0, 1, 0);
+  control(record, [6.66, 0.85, 5.0], [1, 0]);
   // the back sitting room television throws its light too
   const oldTv = grid.appliances.find(a => a.id === 'tv');
   if (oldTv) { B.room = 'back sitting'; oldTv.light = B.fixture({ id: 'tv-glow', name: 'Television screen', circuit: oldTv.circuit, kind: 'emergency', style: 'none', pos: [-15.7, 1.05, 2.7], colour: 0x9fb8ff, target: 0.55, range: 5, lightType: 'flicker', on: false, noFail: true, corona: 0 }); }

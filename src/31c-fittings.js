@@ -214,7 +214,11 @@ BM.drawFitting = function (B, style, o, rec) {
       }
       // falls through: a caged bulb where the model is not on board
     case 'cage': {
-      // a bare bulb in a wire cage under a cast cap: cellars and outbuildings
+      // a bare bulb in a wire cage under a cast cap: cellars and outbuildings. Where it is told how high the ceiling is, it hangs
+      // from it: on a length of conduit from a box on the ceiling, or, for a long drop, on its flex
+      if (o.ceiling && o.ceiling - (y + 0.17) > 0.02) { const len = o.ceiling - (y + 0.17), flex = len > 0.7;
+        B.mesh(G.post, flex ? 'black' : 'metalDark', x, y + 0.17 + len / 2, z, flex ? 0.012 : 0.026, len, flex ? 0.012 : 0.026).userData.noShadow = true;
+        B.mesh(G.cyl, 'metalDark', x, o.ceiling - 0.012, z, 0.09, 0.024, 0.09); }
       B.mesh(lathe('cageCap', [[0.001, 0.06], [0.05, 0.06], [0.1, 0.02], [0.11, 0.0], [0.001, 0.0]], 14), 'metalDark', x, y + 0.12, z, 1, 1, 1);
       const glass = glowing(rec, 0xd8dcd0, 90);
       B.mesh(lathe('cageGlass', [[0.08, 0.12], [0.09, 0.05], [0.08, -0.04], [0.04, -0.09], [0.001, -0.1]], 14), glass, x, y, z, 1, 1, 1);

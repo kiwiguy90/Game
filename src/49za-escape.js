@@ -126,10 +126,11 @@ BM.buildEscape = function (B, game) {
     B.box('garageGreen', 0, 0.06, 0, 0.5, 0.1, 0.18, 0, g); B.box('metalDark', 0.1, 0.16, 0, 0.12, 0.14, 0.1, 0, g); B.box('metalDark', 0.1, 0.25, 0, 0.16, 0.03, 0.12, 0, g);
     B.box('iron', -0.38, 0.1, 0, 0.5, 0.025, 0.025, 0, g);
   }, 'A little scissor jack, green paint and rust. It goes in your coat pocket — just.');
-  tool('wheel-brace', 'wheel brace', [-55.22, 1.25, -1.1], [-1, 0], 'Take the wheel brace', g => {
+  B.box('iron', -55.12, 1.515, -1.1, 0.04, 0.012, 0.012);                                               // (the nail it hangs on)
+  tool('wheel-brace', 'wheel brace', [-55.105, 1.25, -1.1], [-1, 0], 'Take the wheel brace', g => {
     g.rotation.z = Math.PI / 2;
-    const a = B.box('iron', 0, 0.015, 0, 0.5, 0.025, 0.025, 0, g); const b = B.box('iron', 0, 0.015, 0, 0.025, 0.025, 0.5, 0, g);
-    B.mesh(G.cyl, 'iron', 0.25, 0.015, 0, 0.04, 0.05, 0.04, 0, g);
+    B.box('iron', 0, 0.015, 0, 0.5, 0.025, 0.025, 0, g); B.box('iron', 0, 0.015, 0, 0.025, 0.025, 0.5, 0, g);
+    for (const e of [-1, 1]) { B.box('iron', e * 0.25, 0.015, 0, 0.05, 0.04, 0.04, 0, g); B.box('iron', 0, 0.015, e * 0.25, 0.04, 0.04, 0.05, 0, g); }   // a socket on each arm
   }, 'A cross-shaped wheel brace, four sizes of socket. Somebody wrote ROVER on it in white paint.');
   B.levelName = 'ground'; B.room = null;
 

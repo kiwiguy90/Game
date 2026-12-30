@@ -32,8 +32,8 @@ Object.assign(BM.MAT_EXTRA, {
   hPopcorn: [0xf0d070, null, 0, 6],
   hSpeaker: [0x1a1a1c, 'linenWeave', 3, 2],
   hGreenFelt: [0x1f4d3a, 'linenWeave', 3, 2],
-  hTowel: [0xf2efe8, 'rugPile', 3, 1],
-  hTowelGrey: [0x8e8a84, 'rugPile', 3, 1],
+  hTowel: [0xf2efe8, 'boucle', 3, 1],        // (a soft looped cloth: a carpet's pile made a towel look like static)
+  hTowelGrey: [0x8e8a84, 'boucle', 3, 1],
   hKettle: [0x2a2c2e, null, 0, 40],
   hHerb: [0x4a7a3a, null, 0, 6],
   hBread: [0xc8904a, null, 0, 6],
@@ -191,12 +191,15 @@ BM.buildHalcyonDetail = function (B, game) {
   K.plant(B, 43.4, -17.4, 0.03, 'fig', 2.2);
   B.room = 'spa';
   // robes on hooks, stacked towels, a stone basin of water, candles, a tall plant
-  for (let i = 0; i < 2; i++) { const x = 42.4 + i * 0.6; B.box('hBrass', x, 1.8, -2.95, 0.03, 0.03, 0.08);
-    if (BM.robeGeo) B.mesh(BM.robeGeo(), 'hTowel', x, 0.6, -2.895, 0.78, 0.79, 0.2, i ? 0.06 : -0.05); else B.box('hTowel', x, 1.25, -2.88, 0.45, 1.1, 0.1); }   // (a robe hangs in folds from its collar)
-  B.solid('hTravertine', 26.5, 27.1, 0, 0.9, -2.6, -1.2, { kind: 'furniture', tag: 'basin' });
-  B.box(new THREE.MeshPhongMaterial({ color: 0x9ac8d0, shininess: 140, transparent: true, opacity: 0.75 }), 26.8, 0.88, -1.9, 0.45, 0.01, 1.2);
-  for (let i = 0; i < 4; i++) B.box(i % 2 ? 'hTowelGrey' : 'hTowel', 26.8, 0.96 + i * 0.07, -2.4, 0.4, 0.065, 0.3);
-  for (let i = 0; i < 3; i++) candle(26.8, 0.9, -1.5 + i * 0.12, 0.08 + i * 0.03);
+  for (let i = 0; i < 2; i++) { const x = 42.4 + i * 0.6; B.box('hBrass', x, 1.8, -2.86, 0.03, 0.03, 0.08);
+    BM.coat(B, 'hTowel', x, 1.8, -2.812, i ? 0.06 : -0.05, { len: 1.15 }); }   // (a robe hangs in folds from its collar: 31f-linen)
+  // (the basin is cut into the top of a travertine block: a ledge at one end for the towels, one at the other for the candles, the water between)
+  B.solid(null, 26.5, 27.1, 0, 0.9, -2.6, -1.2, { kind: 'furniture', tag: 'basin' });
+  B.boxE('hTravertine', 26.5, 27.1, 0, 0.8, -2.6, -1.2); B.boxE('hTravertine', 26.5, 27.1, 0.8, 0.9, -2.6, -2.18); B.boxE('hTravertine', 26.5, 27.1, 0.8, 0.9, -1.44, -1.2);
+  for (const x of [26.525, 27.075]) B.boxE('hTravertine', x - 0.025, x + 0.025, 0.8, 0.9, -2.18, -1.44);
+  B.boxE(new THREE.MeshPhongMaterial({ color: 0x9ac8d0, shininess: 140, transparent: true, opacity: 0.75 }), 26.55, 27.05, 0.8, 0.87, -2.18, -1.44);
+  for (let i = 0; i < 4; i++) B.box(i % 2 ? 'hTowelGrey' : 'hTowel', 26.8, 0.9325 + i * 0.065, -2.4, 0.4, 0.065, 0.3);
+  for (let i = 0; i < 3; i++) candle(26.64 + i * 0.15, 0.9, -1.32 + (i % 2) * 0.03, 0.08 + i * 0.03);
   K.plant(B, 43.4, 3.4, 0.03, 'olive', 2.0, { pot: 'hTravertine' });
 
   /* ================= THE MASTER SUITE ================= */
@@ -240,7 +243,7 @@ BM.buildHalcyonDetail = function (B, game) {
   B.box('hTowelGrey', 22, F1 + 0.015, -14.6, 1.0, 0.012, 0.6); B.box('hTowelGrey', 19.1, F1 + 0.015, -10, 0.6, 0.012, 1.4);
   B.solid('hMarble', 25.4, 25.9, F1, F1 + 0.45, -4.1, -3.1, { kind: 'furniture', tag: 'shower bench' }); for (let i = 0; i < 3; i++) B.mesh(G.cyl, ['hWhite', 'hBottleAmber', 'hCeramicDark'][i], 25.7, F1 + 0.55, -3.9 + i * 0.25, 0.07, 0.2, 0.07);
   B.mesh(G.cyl, 'hChrome', 24.8, C2 - 0.06, -3.1, 0.3, 0.02, 0.3); B.box('hBlackSteel', 24.8, F1 + 0.025, -2.3, 1.1, 0.006, 0.06);
-  B.box('hBlackSteel', 18.2, F1 + 1.9, -2.6, 0.08, 0.04, 0.04); B.box('hTowelGrey', 18.24, F1 + 1.35, -2.6, 0.1, 1.1, 0.42); B.box('hTowelGrey', 18.26, F1 + 1.85, -2.6, 0.12, 0.12, 0.2);   // a robe on its hook
+  B.box('hBlackSteel', 18.14, F1 + 1.9, -2.6, 0.08, 0.04, 0.04); BM.coat(B, 'hTowelGrey', 18.2, F1 + 1.9, -2.6, Math.PI / 2, { len: 1.2 });   // a robe on its hook on the wall (31f-linen)
   // a bench by the glass, a tall plant, a stool by the bath
   B.box('hTeak', 22.5, F1 + 0.42, -6.5, 1.6, 0.05, 0.42); for (const s of [-1, 1]) B.box('hTeak', 22.5 + s * 0.72, F1 + 0.2, -6.5, 0.05, 0.4, 0.4); B.box('hTowel', 22.0, F1 + 0.48, -6.5, 0.4, 0.07, 0.3);
   P.addWall(21.7, 23.3, -6.72, -6.28, F1, F1 + 0.45, { kind: 'furniture', tag: 'bench' });

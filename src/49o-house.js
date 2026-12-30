@@ -79,7 +79,7 @@ BM.buildHouseTouches = function (B, game) {
   B.mesh(G.plane, tallies(), -10.62, Y + 1.25, 0, 1.15, 1.75, 1, -Math.PI / 2).renderOrder = 3;
   B.readable('attic-tally', 'Marks on the chimney breast', 'Scratched into the plaster of the chimney breast with something sharp — a hairpin, perhaps — row after row of marks in fives.\n\nYou start to count them and stop. Hundreds. Thousands. At the bottom the rows go ragged, and the last group of five is not finished.\n\nThirteen years of days, more or less. You do the sum in your head and wish you had not.', [-10.65, Y + 1.0, 0], [-1, 0], { visual: false });
   // one bare bulb, on its own switch inside the door
-  B.fixture({ id: 'eleanor-attic-bulb', name: "Eleanor's bulb", circuit: 'attic', style: 'cage', pos: [-13.0, 10.1, 0.4], colour: 0xffc070, target: 0.9, range: 7 });
+  B.fixture({ id: 'eleanor-attic-bulb', name: "Eleanor's bulb", circuit: 'attic', style: 'cage', pos: [-13.0, 10.1, 0.4], ceiling: 11.54, colour: 0xffc070, target: 0.9, range: 7 });
   B.lightSwitch('sw-eleanor-attic', "Eleanor's room light", [XP - 0.06, Y + 1.4, 0.6], [-1, 0], ['eleanor-attic-bulb']);
 
   /* the two front gables come down into the attic: board them off as low eaves box-rooms */
@@ -92,7 +92,7 @@ BM.buildHouseTouches = function (B, game) {
 
   /* ======================= THE BELL BOARD ======================= */
   B.levelName = 'ground'; B.room = 'kitchen';
-  const BX = -6.14, BZ = -9.6, BY = 2.95;
+  const BX = -6.1, BZ = -9.6, BY = 2.95;   // (its back on the kitchen wall's face)
   B.boxE('darkWood', BX - 0.06, BX, BY - 0.62, BY + 0.62, BZ - 0.85, BZ + 0.85);
   B.boxE('gilt', BX - 0.08, BX - 0.05, BY + 0.55, BY + 0.6, BZ - 0.8, BZ + 0.8);
   const names = ['DINING', 'DRAWING', 'LIBRARY', 'NURSERY', 'BEDROOM 1', 'BEDROOM 2', 'GALLERY', 'ATTIC'];

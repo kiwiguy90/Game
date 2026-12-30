@@ -1845,13 +1845,14 @@ suite('budgets', () => {
   assert(geos.size - sculpt - realG - plantG <= 20, 'unique geometries ' + (geos.size - sculpt - realG - plantG));
   const plantKinds = new Set([...geos].filter(isPlant).map(canon)).size;   // (a tree's patches of ground share one shape: 55-optimize)
   assert(plantKinds >= 30 && plantKinds <= 80, 'scanned plants: wood and leaf pieces ' + plantKinds);
-  assert(sculpt <= 125, 'statuary, car, fitting and stair geometries ' + sculpt);   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs;
+  assert(sculpt <= 130, 'statuary, car, fitting and stair geometries ' + sculpt);   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs;
                                                                                     //  116 with the hollow bath, basin, pedestal, pan and seat, the suit of armour's four turned parts, the library globe's two,
-                                                                                    //  the dress form and the shooting brake's three)
+                                                                                    //  the dress form and the shooting brake's three; 126 with the hanging coat, the piano's sheet, the wine bottle in
+                                                                                    //  the cellar racks and the ring of the door knockers and the mangle's wheel)
   assert(real <= 160, 'real pieces ' + real);
   const seenPlant = new Set();
   let tris = 0, realTris = 0, plantTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) { if (!seenPlant.has(canon(g))) realTris += n; seenPlant.add(canon(g)); } else if (isPlant(g)) { if (!g.userData.shared || !seenPlant.has(canon(g))) plantTris += n; seenPlant.add(canon(g)); } else tris += n; }
-  assert(tris < 70000, 'unique triangles ' + tris);   // (64 thousand with the two draped dust sheets, the pleated curtain, the flames and bulbs of the real chandeliers, and the hollow bath, basin and pan;
+  assert(tris < 75000, 'unique triangles ' + tris);   // (70 thousand with the towels over their rails and the piano's own sheet; 64 thousand with the two draped dust sheets, the pleated curtain, the flames and bulbs of the real chandeliers, and the hollow bath, basin and pan;
                                                       //  67 thousand with the suit of armour, the globe, the dress form and the shooting brake's body, cabin and roof)
   assert(plantTris < 140000, 'triangles in the scanned plants ' + plantTris);
   // the trees are scanned ones (33-plants): no plain cones and no built tiers left

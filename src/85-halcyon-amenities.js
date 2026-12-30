@@ -122,9 +122,12 @@ BM.buildHalcyonAmenities = function (B, game) {
   HC.steam2 = { on: false, mat: mistMat, light: led({ id: 'steam-light', name: 'Steam room', room: 'spa', pos: [32.7, 2.2, W.z1 - 1.3], colour: 0x80b8ff, target: 0.6, range: 4, corona: 0 }) };
   B.interactable({ id: 'steam', label: () => HC.steam2.on ? 'Steam room: switch off' : 'Steam room: switch on', pos: [32.7, 1.3, W.z1 - 2.75], n: [0, -1], act: g => BM.halcyonSteam(g) });
   // the cold plunge: a steel tub of icy water, lit blue
-  B.solid(M.steel, 35.6, 38.4, 0, 0.9, W.z1 - 2.2, W.z1 - 0.6, { kind: 'wall', tag: 'cold plunge' });
+  // (a tub, not a block: four steel walls and a floor, and the water standing in it a hand below the rim)
+  B.solid(null, 35.6, 38.4, 0, 0.9, W.z1 - 2.2, W.z1 - 0.6, { kind: 'wall', tag: 'cold plunge' });
+  for (const [x0, x1, z0, z1] of [[35.6, 35.72, W.z1 - 2.2, W.z1 - 0.6], [38.28, 38.4, W.z1 - 2.2, W.z1 - 0.6], [35.72, 38.28, W.z1 - 2.2, W.z1 - 2.08], [35.72, 38.28, W.z1 - 0.72, W.z1 - 0.6]]) B.boxE(M.steel, x0, x1, 0, 0.9, z0, z1);
+  B.boxE(M.steel, 35.72, 38.28, 0, 0.12, W.z1 - 2.08, W.z1 - 0.72);
   const plunge = new THREE.MeshPhongMaterial({ color: 0x9ad8ff, emissive: 0x0a3050, shininess: 140, transparent: true, opacity: 0.85 });
-  B.boxE(plunge, 35.75, 38.25, 0.82, 0.84, W.z1 - 2.05, W.z1 - 0.75);
+  B.boxE(plunge, 35.72, 38.28, 0.12, 0.82, W.z1 - 2.08, W.z1 - 0.72);
   led({ id: 'plunge-light', name: 'Cold plunge', room: 'spa', pos: [37, 0.5, W.z1 - 1.4], colour: 0x4ab8ff, target: 0.7, range: 3, corona: 0 });
   B.interactable({ id: 'plunge', label: 'Cold plunge: 6°C', pos: [37, 0.95, W.z1 - 2.25], n: [0, -1], act: g => BM.halcyonSay(g, 'The cold plunge is at six degrees. Two minutes, after the sauna.', 3) });
   // a rain shower and two loungers by the glass
@@ -175,7 +178,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   B.interactable({ id: 'golf', label: 'Golf simulator: take a shot', pos: [-22.4, F1 + 1.0, 8], n: [1, 0], act: g => BM.halcyonGolf(g) });
   // the pool table
   K_.poolTable(B, -14, 8.6, F1, 0);
-  B.box(M.black, -14, F1 + 1.93, 8.6, 2.1, 0.1, 0.34); for (const s of [-1, 1]) B.box(M.steel, -14 + s * 0.9, F1 + 2.8, 8.6, 0.006, 1.7, 0.006);
+  B.box(M.black, -14, F1 + 1.93, 8.6, 2.1, 0.1, 0.34); for (const s of [-1, 1]) { B.box(M.steel, -14 + s * 0.9, (F1 + 1.98 + HL.ROOF - 0.3) / 2, 8.6, 0.006, HL.ROOF - 0.3 - F1 - 1.98, 0.006); B.mesh(G.cyl, M.steel, -14 + s * 0.9, HL.ROOF - 0.31, 8.6, 0.07, 0.02, 0.07); }   // (two wires up to roses on the ceiling)
   led({ id: 'pool-table-lamp', name: 'Pool table lamp', room: 'games room', pos: [-14, F1 + 1.75, 8.6], colour: 0xffd2a1, target: 1.1, range: 4, corona: 0.3, glow: [-14, F1 + 1.875, 8.6, 2.0, 0.01, 0.28] });
   // the bar: a long counter, a backlit shelf wall, stools, a neon sign
   // the bar: a fluted oak front, a black marble top with a lit groove under its edge, a brass foot rail, stools
@@ -197,8 +200,17 @@ BM.buildHalcyonAmenities = function (B, game) {
   { const brnd = BM.mulberry32(5), bc = ['hBottleGreen', 'hBottleAmber', 'hBottleClear', 'hBottleRed', 'hBottleAmber'];
     for (let k = 0; k < 4; k++) { const y = F1 + 1.2 + k * 0.4; B.boxE(M.glass, -23.4, -17.6, y, y + 0.012, 13.36, 13.6);
       for (let x = -23.3; x < -17.7; x += 0.11 + brnd() * 0.06) { const h = 0.24 + brnd() * 0.08, c = bc[Math.floor(brnd() * bc.length)]; B.mesh(G.cyl, c, x, y + 0.012 + h / 2, 13.47, 0.075, h, 0.075); B.mesh(G.cyl, c, x, y + 0.012 + h + 0.04, 13.47, 0.025, 0.08, 0.025); } } }
-  const neon = B.mesh(G.plane, BM.labelMat('HALCYON CLUB', { w: 512, h: 96, size: 52, bg: '#000000', fg: '#ff4fd8' }), -20.5, F1 + 3.1, 13.64, 2.4, 0.45, 1, Math.PI);
-  neon.material.blending = THREE.AdditiveBlending; neon.material.transparent = true;
+  // the sign over the bar: glass tube bent into letters, glowing in whatever colour its light is set to (and dark, but
+  // still there, when it is switched off)
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 192; const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);          // (clear round the letters: the sign is laid over the wall, not added to it. Added to a pale wall, every colour came out white.)
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'round'; g.letterSpacing = '8px';
+    g.font = '600 112px "Trebuchet MS", "Segoe UI", Arial, sans-serif';
+    const tube = (lw, col, blur) => { g.lineWidth = lw; g.strokeStyle = col; g.shadowColor = '#ffffff'; g.shadowBlur = blur; g.strokeText('HALCYON CLUB', c.width / 2, c.height / 2 + 6); };
+    tube(9, 'rgba(255,255,255,0.12)', 26); tube(6, 'rgba(255,255,255,0.35)', 8); tube(4, '#ffffff', 0);   // (its halo on the wall, its glow, the tube itself: kept faint, or by night the letters drown in their own light)
+    const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x111111, transparent: true, depthWrite: false }); m.userData.unique = true;
+    const neon = B.mesh(G.plane, m, -20.5, F1 + 3.1, 13.64, 2.6, 0.4875, 1, Math.PI); neon.userData.dynamic = true;
+    led({ id: 'bar-neon', name: 'Bar sign', room: 'games room', pos: [-20.5, F1 + 3.05, 13.25], colour: 0xff4fd8, target: 0.4, range: 3.5, corona: 0 }).bulbBox = neon; }
   { const more = [1, 2, 3].map(k => ['box', -20.5, F1 + 1.19 + k * 0.4, 13.58, 5.7, 0.008, 0.02]);
     led({ id: 'bar-glow', name: 'Bar backlight', room: 'games room', pos: [-20.5, F1 + 1.9, 13.2], colour: 0xffb070, target: 0.6, range: 5, corona: 0, glow: [-20.5, F1 + 1.19, 13.58, 5.7, 0.008, 0.02], glowMore: more }); }
 
@@ -223,7 +235,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   led({ id: 'vanity-under', name: 'Under-vanity light', room: 'master suite', pos: [18.6, F1 + 0.2, -10], colour: 0xffc890, target: 0.25, range: 2, corona: 0, glow: [18.62, F1 + 0.385, -10, 0.01, 0.006, 2.1] });
   // the dressing room: shelves lit like a boutique, an island, a long mirror
   B.room = 'dressing room';
-  for (const z of [13.62]) for (let k = 0; k < 4; k++) {
+  for (const z of [13.7]) for (let k = 0; k < 4; k++) {   // (the front wall's inner face)
     const y = F1 + 0.5 + k * 0.6;
     B.boxE(M.oak, 8, 24, y, y + 0.03, z - 0.45, z);
     const strip = led({ id: 'shelf-' + k, name: 'Shelf light', room: 'dressing room', pos: [16, y - 0.05, z - 0.3], colour: 0xfff4e6, target: 0.25, range: 2, corona: 0, glow: [16, y - 0.01, z - 0.4, 16, 0.01, 0.04] });
@@ -246,13 +258,15 @@ BM.buildHalcyonAmenities = function (B, game) {
   { const more = []; for (let x = 9.4; x < 19.6; x += 1.0) if (x < 11.3 || x > 12.7) more.push(['box', x, F1 + 1.2, 2.74, 0.01, 2.2, 0.01]);
     const f0 = more.shift(); led({ id: 'closet-profiles', name: 'Wardrobe lights', room: 'dressing room', pos: [14, F1 + 1.5, 3.2], colour: 0xffe0c0, target: 0.4, range: 4, corona: 0, glow: [f0[1], f0[2], f0[3], f0[4], f0[5], f0[6]], glowMore: more }); }
   B.box('hFabricStone', 16, F1 + 0.22, 4.6, 0.9, 0.44, 0.9);   // an ottoman
-  B.boxE(new THREE.MeshPhongMaterial({ color: 0xcad6de, shininess: 160, specular: 0xffffff }), 25.66, 25.7, F1 + 0.2, F1 + 2.6, 6, 9);
+  B.boxE(new THREE.MeshPhongMaterial({ color: 0xcad6de, shininess: 160, specular: 0xffffff }), 25.965, 25.985, F1 + 0.2, F1 + 2.6, 6, 9);   // (the long mirror, fixed to the east wall)
+  B.boxE('hBlackSteel', 25.975, 26.0, F1 + 0.17, F1 + 2.63, 5.97, 9.03);
   B.levelName = 'ground';
 
   /* ================= THE FRONT DOOR: FACE RECOGNITION ================= */
   B.zone = 'exterior'; B.room = 'grounds';
   const sc = new THREE.MeshBasicMaterial({ color: 0x0a1018 });
   B.box(M.black, 2.0, 1.55, HL.H.z1 + 0.04, 0.16, 0.26, 0.04);
+  B.box(M.black, 2.0, 0.71, HL.H.z1 + 0.04, 0.07, 1.42, 0.03); B.box(M.black, 2.0, 0.006, HL.H.z1 + 0.04, 0.2, 0.012, 0.14);   // (on a slim post, clear of the glass)
   const scr = B.box(sc, 2.0, 1.58, HL.H.z1 + 0.065, 0.12, 0.16, 0.01); scr.userData.dynamic = true;
   HC.face = { mat: sc, scanT: 0, known: false };
   HC.faceOK = 0;

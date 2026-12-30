@@ -87,7 +87,7 @@ BM.buildHalcyonGrounds = function (B, game) {
   fence(SC.x0, SC.x1, SC.z0 - 0.03, SC.z0); fence(SC.x0, SC.x1, SC.z1, SC.z1 + 0.03); fence(SC.x0 - 0.03, SC.x0, SC.z0, SC.z1); fence(SC.x1, SC.x1 + 0.03, SC.z0, cz - 1); fence(SC.x1, SC.x1 + 0.03, cz + 1, SC.z1);
   for (let z = SC.z0; z <= SC.z1; z += 3) for (const x of [SC.x0, SC.x1]) B.box(M.charcoal, x, 1.5, z, 0.06, 3, 0.06);
   // a basketball hoop on the north end
-  B.box(M.charcoal, cx, 1.6, SC.z1 - 0.3, 0.12, 3.2, 0.12); B.box(M.white, cx, 3.35, SC.z1 - 0.65, 1.8, 1.05, 0.04);
+  B.box(M.charcoal, cx, 1.72, SC.z1 - 0.3, 0.12, 3.44, 0.12); B.box(M.white, cx, 3.35, SC.z1 - 0.65, 1.8, 1.05, 0.04);   // (the post stands as high as the arm)
   B.box(M.charcoal, cx, 3.35, SC.z1 - 0.51, 0.08, 0.08, 0.3); B.box(M.charcoal, cx, 3.05, SC.z1 - 0.7, 0.06, 0.04, 0.06);   // the arm out to the board, the rim's bracket
   { const rim = B.mesh(G.ring, new THREE.MeshPhongMaterial({ color: 0xff5a10 }), cx, 3.05, SC.z1 - 0.95, 0.46, 0.46, 0.46); rim.rotation.x = -Math.PI / 2; rim.updateMatrix(); }
   // floodlights on four masts
@@ -128,12 +128,13 @@ BM.buildHalcyonGrounds = function (B, game) {
   // one room: a bed against the back wall facing the glass, a galley kitchenette (a sink, a two-zone hob, a fridge under), a sofa bed
   BM.KIT.rug(B, 50, 75.6 - 1.5, 0.02, 3.05, 2.45, 0, { mat: 'hRugCream', border: 'hRugGrey' });
   BM.KIT.bed(B, 50, 76.45, 0.02, Math.PI, { w: 1.55, l: 2.05, headboard: 'hBoucle', throw: 'hFabricOlive' });
-  B.boxE('hBattens', 47.8, 52.2, 0.02, GH.h, 77.64, 77.7);
-  B.furniture('hOak', 52.9, 68.5, 0, 0.62, 0.9, 2.8, 'kitchenette'); B.boxE('hTravertine', 52.55, 53.7, 0.9, 0.94, 67.1, 69.9);
-  for (let z = 67.1; z <= 69.9; z += 0.7) B.boxE('hBlackSteel', 52.585, 52.59, 0.05, 0.88, z - 0.0015, z + 0.0015);
-  B.boxE('hBlackSteel', 52.75, 53.4, 0.92, 0.942, 67.4, 67.9); B.mesh(G.post, 'hBlackSteel', 53.5, 1.1, 67.65, 0.025, 0.35, 0.025);
-  B.boxE('hBlackGlass', 52.7, 53.45, 0.94, 0.945, 68.8, 69.6);
-  B.boxE('hOak', 53.4, 53.7, 1.5, 1.53, 67.1, 69.9); for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'hCeramic', 53.55, 1.58, 67.4 + i * 0.12, 0.08, 0.1, 0.08);
+  B.boxE('hBattens', 47.8, 52.2, 0.02, GH.h, 77.64, GH.z1);   // (a batten wall behind the bed, built out from the back wall)
+  // (the kitchenette stands against the east wall, whose inner face is GH.x1: a counter 0.62 deep, a sink and its tap, a hob)
+  B.furniture('hOak', 53.68, 68.5, 0, 0.62, 0.9, 2.8, 'kitchenette'); B.boxE('hTravertine', 53.33, GH.x1, 0.9, 0.94, 67.1, 69.9);
+  for (let z = 67.1; z <= 69.9; z += 0.7) B.boxE('hBlackSteel', 53.365, 53.37, 0.05, 0.88, z - 0.0015, z + 0.0015);
+  B.boxE('hBlackSteel', 53.42, 53.86, 0.92, 0.942, 67.4, 67.9); B.mesh(G.post, 'hBlackSteel', 53.93, 1.1, 67.65, 0.025, 0.35, 0.025); B.box('hBlackSteel', 53.85, 1.265, 67.65, 0.18, 0.022, 0.022);
+  B.boxE('hBlackGlass', 53.42, 53.92, 0.94, 0.945, 68.9, 69.5);
+  B.boxE('hOak', 53.7, GH.x1, 1.5, 1.53, 67.1, 69.9); for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'hCeramic', 53.85, 1.58, 67.4 + i * 0.12, 0.08, 0.1, 0.08);
   BM.KIT.sofa(B, 44, 68.2, 0.02, 2.4, 0, { mat: 'hFabricStone', accent: 'hFabricRust', d: 0.95 });
   BM.KIT.roundTable(B, 44, 69.6, 0.02, 0.45, 0.4, { top: 'hTravertine' });
   BM.KIT.plant(B, 41.0, 77.1, 0.02, 'fig', 2.0);

@@ -121,17 +121,27 @@ BM.buildSky = function (B, game) {
     S.oak = { g, x, z, split, ember, flames, fl, light: B.fixture({ id: 'oak-fire', name: 'Burning oak', circuit: 'fire', kind: 'fire', style: 'none', pos: [x, 2.5, z], colour: 0xff7a2a, target: 2.2, range: 18, on: false, lightType: 'flicker', noFail: true }) };
   }
   /* ---- the weathervane on the clock tower, and wind chimes in the porch ---- */
-  { const v = S.vaneG = new THREE.Group(); v.position.set(0, 18.9, 11.8); root.add(v);
-    B.mesh(G.post, 'iron', 0, -0.4, 0, 0.04, 0.9, 0.04);
-    v.position.y = 19.3;
-    B.box('iron', 0, 0, 0, 1.2, 0.03, 0.03, 0, v); B.mesh(G.cone, 'iron', 0.62, 0, 0, 0.12, 0.2, 0.12, 0, v).rotation.z = -Math.PI / 2;
-    B.box('iron', -0.5, 0.06, 0, 0.25, 0.2, 0.02, 0, v);   // the tail
-    // the cockerel on top
-    const ck = new THREE.Group(); ck.position.set(0, 0.25, 0); v.add(ck); B.mesh(G.sphere, 'iron', 0, 0, 0, 0.32, 0.22, 0.06, 0, ck); B.mesh(G.sphere, 'iron', 0.15, 0.14, 0, 0.1, 0.12, 0.05, 0, ck); B.box('iron', -0.18, 0.12, 0, 0.12, 0.22, 0.03, 0, ck);
-    for (const [dx, dz, t] of [[0.5, 0, 'E'], [-0.5, 0, 'W'], [0, 0.5, 'S'], [0, -0.5, 'N']]) { B.box('iron', dx / 2, -0.25, dz / 2, Math.abs(dx) || 0.02, 0.02, Math.abs(dz) || 0.02); }
+  { // (on the iron rod that stands out of the spire: 45-gothic. It had been built inside the tower's masonry, with its spindle and compass
+    //  arms left at the centre of the map, under the cellar ceiling.)
+    const VX = 0, VY = 38.3, VZ = 9.475;
+    const v = S.vaneG = new THREE.Group(); v.position.set(VX, VY, VZ); root.add(v);
+    // fixed under it: the four arms of the compass, a ball on the end of each, a boss where they cross
+    B.box('iron', VX, VY - 0.55, VZ, 1.1, 0.035, 0.035); B.box('iron', VX, VY - 0.55, VZ, 0.035, 0.035, 1.1);
+    for (const [dx, dz] of [[0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]]) B.mesh(G.lowSphere, 'iron', VX + dx, VY - 0.55, VZ + dz, 0.1);
+    B.mesh(G.lowSphere, 'iron', VX, VY - 0.55, VZ, 0.16); B.mesh(G.lowSphere, 'gilt', VX, VY - 0.2, VZ, 0.2);
+    // turning on the top of the rod: the arrow, its head and its tail fin, and the cockerel riding it
+    B.box('iron', 0, 0, 0, 1.6, 0.04, 0.04, 0, v);
+    { const h = B.mesh(G.cone, 'iron', 0.86, 0, 0, 0.16, 0.26, 0.16, 0, v); h.rotation.z = -Math.PI / 2; h.updateMatrix(); }
+    B.box('iron', -0.66, 0.08, 0, 0.3, 0.26, 0.02, 0, v); B.box('iron', -0.74, -0.1, 0, 0.16, 0.14, 0.02, 0, v);
+    const ck = new THREE.Group(); ck.position.set(0.04, 0.3, 0); v.add(ck);
+    B.box('gilt', 0, -0.2, 0, 0.03, 0.2, 0.03, 0, ck);                                                              // its leg
+    B.mesh(G.sphere, 'gilt', 0, 0, 0, 0.44, 0.28, 0.07, 0, ck); B.mesh(G.sphere, 'gilt', 0.2, 0.17, 0, 0.13, 0.2, 0.06, 0, ck);   // body, neck
+    B.mesh(G.sphere, 'gilt', 0.24, 0.3, 0, 0.12, 0.11, 0.06, 0, ck); B.box('gilt', 0.33, 0.29, 0, 0.07, 0.025, 0.02, 0, ck);       // head, beak
+    B.box('gilt', 0.23, 0.38, 0, 0.1, 0.06, 0.015, 0, ck);                                                           // comb
+    for (const [tx, ty, a] of [[-0.24, 0.12, 0.9], [-0.3, 0.06, 0.55], [-0.32, -0.02, 0.2]]) { const f = B.box('gilt', tx, ty, 0, 0.26, 0.07, 0.015, 0, ck); f.rotation.z = -a; f.updateMatrix(); }   // tail feathers
     v.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
     // the wind chimes: a wrought-iron bracket off the front wall, a wooden disc on a chain, five tubes on their strings
-    const cx = 1.9, cz = 12.75;
+    const cx = 1.55, cz = 12.75;   // (clear of the porch pier)
     S.chimes = { pos: { x: cx, y: 2.5, z: cz } };
     B.box('iron', cx, 2.8, (12.22 + cz) / 2, 0.03, 0.03, cz - 12.2); B.box('iron', cx, 2.8, 12.23, 0.1, 0.14, 0.02);
     B.box('iron', cx, 2.73, cz, 0.008, 0.13, 0.008);

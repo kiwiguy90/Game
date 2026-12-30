@@ -35,7 +35,7 @@ BM.MAT_EXTRA.fireRed = [0xa8231c, null, 0.35, 40];         // fire-bucket and ex
 
 const ATTIC = ['attic', 'attic', -17.8, 17.5, -5, 5, 8.2, 11.2];
 const GAS = { room: 'back sitting', x: -15.1, y: 1.95, z: 3.6 };
-const METER = { x: 5.62, y: -2.0, z: -6.5 };           // on the cellar wall, under the back stairs
+const METER = { x: 5.79, y: -2.0, z: -6.5 };           // on the cellar wall, under the back stairs
 const STOPCOCK = { x: -9.25, y: 0.3, z: -11.2 };       // under the Belfast sink
 const LEAKS = [['dining', -8.0, 5.0], ['back sitting', -9.6, -1.4], ['library', 10.8, -1.8]];
 const ASH = { x: 28, z: 8, h: 10.5, fall: 1.12 };      // the ash east of the conservatory, and how far over it comes to rest
@@ -83,7 +83,11 @@ BM.buildDisasters = function (B, game) {
     R.soot.position.set((R.x0 + R.x1) / 2, R.y1 - 0.03, (R.z0 + R.z1) / 2); R.soot.scale.set(R.x1 - R.x0 - 0.1, 0.02, R.z1 - R.z0 - 0.1); R.soot.visible = false; R.soot.userData.dynamic = R.soot.userData.noInstance = true; B.root.add(R.soot);
     R.flameMat = flameMat(); R.coreMat = coreMat(); R.flames = [];
     for (let i = 0; i < 7; i++) {
-      const fx = R.x0 + 0.8 + rnd() * (R.x1 - R.x0 - 1.6), fz = R.z0 + 0.8 + rnd() * (R.z1 - R.z0 - 1.6);
+      let fx = R.x0 + 0.8 + rnd() * (R.x1 - R.x0 - 1.6), fz = R.z0 + 0.8 + rnd() * (R.z1 - R.z0 - 1.6);
+      if (/corridor/.test(R.name)) {
+        if (fx > 3.5 && fz > -4.5) fx = 3.1;                                              // (the stair hall: not inside the lift shaft,
+        if (R.name === 'corridor' && fz < -9.6 && fx > -2.8 && fx < 3.9) fz = -9.3;        //  nor in the air over the cellar stairs)
+      }
       const f = new THREE.Mesh(G.cone, R.flameMat); f.position.set(fx, R.y0, fz); f.visible = false; f.userData.dynamic = f.userData.noInstance = true; f.userData.base = 0.6 + rnd() * 0.8; B.root.add(f);
       const c = new THREE.Mesh(G.cone, R.coreMat); c.position.set(0, -0.12, 0); c.scale.set(0.55, 0.6, 0.55); f.add(c);   // the hot yellow heart of it
       R.flames.push(f);
@@ -110,7 +114,7 @@ BM.buildDisasters = function (B, game) {
   B.box('iron', -5.86, 1.35, 0.95, 0.04, 0.04, 1.1); for (let i = 0; i < 3; i++) carryItem('fire-bucket-' + i, 'bucket', [-5.66, 0.96, 0.55 + i * 0.4], [1, 0], bucket);
   B.box('iron', -13.86, 1.35, -5.0, 0.04, 0.04, 0.5); carryItem('fire-bucket-3', 'bucket', [-13.66, 0.96, -5.0], [1, 0], bucket);
   carryItem('extinguisher-kitchen', 'extinguisher', [-8.34, 0.0, -11.66], [0, 1], extinguisher);
-  carryItem('extinguisher-landing', 'extinguisher', [3.62, 4.2, -6.0], [-1, 0], extinguisher);
+  carryItem('extinguisher-landing', 'extinguisher', [5.72, 4.2, -5.2], [-1, 0], extinguisher);
   carryItem('extinguisher-cellar', 'extinguisher', [-5.7, -3.2, -4.0], [1, 0], extinguisher);
 
   // the gas meter in the cellar, and the stopcock under the kitchen sink
@@ -119,7 +123,13 @@ BM.buildDisasters = function (B, game) {
   B.mesh(G.cyl, 'brass', METER.x - 0.05, METER.y - 0.3, METER.z, 0.05, 0.2, 0.05); B.box('metalDark', METER.x - 0.1, METER.y - 0.3, METER.z, 0.03, 0.03, 0.14);
   B.interactable({ id: 'gas-meter', kind: 'control', pos: [METER.x - 0.15, METER.y, METER.z], n: [-1, 0], label: () => D.gas.on ? 'Turn the gas off at the meter' : 'The gas meter', act: g => gasOff(g) });
   B.levelName = 'ground';
-  B.mesh(G.cyl, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z, 0.05, 0.08, 0.05); B.box('metalDark', STOPCOCK.x, STOPCOCK.y + 0.06, STOPCOCK.z, 0.12, 0.02, 0.025);
+  { // (on the rising main in the open bay under the sink: 41-mansion. A brass body, a spindle out to the front, a red wheel on it.)
+    const red = BM.matte({ color: 0xa01c14 });
+    B.mesh(G.cyl, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z, 0.06, 0.09, 0.06);
+    { const sp = B.mesh(G.post, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.02, 0.02, 0.04, 0.02); sp.rotation.x = Math.PI / 2; sp.updateMatrix(); }
+    B.mesh(BM.ringGeo(), red, STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.04, 0.1, 0.1, 0.25);
+    B.box(red, STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.04, 0.09, 0.014, 0.012); B.box(red, STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.04, 0.014, 0.09, 0.012);
+  }
   B.interactable({ id: 'stopcock', kind: 'control', pos: [STOPCOCK.x, STOPCOCK.y + 0.1, STOPCOCK.z + 0.1], n: [0, 1], approachDist: 0.8, label: () => D.pipes.on && !D.pipes.off ? 'Turn off the stopcock' : 'The stopcock, under the sink', act: g => stopcock(g) });
 
   // the leaks: a stain spreading on the ceiling, drops, a puddle (or a bucket), and a belly of wet plaster that can come down

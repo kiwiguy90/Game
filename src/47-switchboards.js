@@ -134,7 +134,7 @@ BM.buildSwitchboards = function (B, game) {
   /* ---- the gate motor, in the cellar by the boiler: one big switch on the house supply ---- */
   B.zone = 'mansion'; B.levelName = 'cellar'; B.room = 'cellar';
   board({
-    n: [-1, 0], px: 17.8, pz: -5.5, y: -1.6, w: 0.7, h: 0.8, ceiling: 0, title: 'GATE MOTOR', danger: [-0.1, -1.95],
+    n: [0, -1], px: -1.6, pz: 1.8, y: -1.6, w: 0.7, h: 0.8, ceiling: 0, title: 'GATE MOTOR', danger: [-0.1, -1.95],   // (on the south wall, beside the boiler)
     build: ({ lever, lamp, label, meter }) => {
       lever(-0.1, -1.55, () => game.gates.escaping, true);
       label(-0.1, -1.33, 'OPEN', 0.18, 0.05);
@@ -144,7 +144,7 @@ BM.buildSwitchboards = function (B, game) {
     },
   });
   B.interactable({
-    id: 'gate-motor', label: () => game.gates.escaping ? 'Gate motor: running' : 'Gate motor switch', pos: [17.75, -1.6, -5.5], n: [-1, 0], kind: 'control', approachDist: 0.95,
+    id: 'gate-motor', label: () => game.gates.escaping ? 'Gate motor: running' : 'Gate motor switch', pos: [-1.6, -1.6, 1.75], n: [0, -1], kind: 'control', approachDist: 0.95,
     act: g => g.throwGateMotor(),
   });
 };

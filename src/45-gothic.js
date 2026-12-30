@@ -191,8 +191,7 @@ BM.buildGothic = function (B, game) {
   for (const x of [T.x0, T.x1]) for (const z of [T.z0, T.z1]) { B.box('gothicStone', x, T.top + 1, z, 0.7, 2, 0.7); B.mesh(G.pyramid, 'slate', x, T.top + 3.3, z, 0.8, 2.6, 0.8); }
   B.mesh(G.pyramid, 'slate', 0, T.top + 0.35 + 5.6, (T.z0 + T.z1) / 2, 7.2, 11.2, 5.4);
   B.mesh(G.post, 'iron', 0, T.top + 12.4, (T.z0 + T.z1) / 2, 0.06, 1.8, 0.06);
-  B.box('iron', 0, T.top + 12.9, (T.z0 + T.z1) / 2, 0.9, 0.05, 0.05);
-  B.box('iron', 0.2, T.top + 13.2, (T.z0 + T.z1) / 2, 0.5, 0.3, 0.02); // the weathervane's pennant
+  // (the weathervane that turns on this rod, and the compass arms under it: 49zf-sky)
 
   /* ---- inside the tower ---- */
   // the base room over the roof, reached by a ladder from the attic through a hatch
@@ -259,8 +258,8 @@ BM.buildGothic = function (B, game) {
   B.fixture({ id: 'clock-dial-2', name: 'Dial lamp', circuit: 'attic', kind: 'incandescent', style: 'bulkhead', pos: [1.3, 18.2, IZ1 - 0.06], nz: -1, colour: 0xffd8a0, target: 1.0, range: 7, on: false });
   B.fixture({ id: 'clock-face', name: 'Clock face', circuit: 'attic', kind: 'incandescent', style: 'none', pos: [0, 18.6, T.z1 + 0.2], colour: 0xffe2b0, target: 1.6, range: 18, spot: true, dir: [0, -0.35, 1], on: false, noFail: true, corona: 0.8 });
   B.lightSwitch('sw-clock-dial', 'Clock dial lights', [-1.6, T.clock + 1.4, IZ0 + 1.55], [0, 1], ['clock-dial-1', 'clock-dial-2', 'clock-face']);
-  B.fixture({ id: 'clock-room-bulb', name: 'Clock room bulb', circuit: 'attic', style: 'cage', pos: [0, T.clock + 2.6, 9.0], colour: 0xffc070, target: 0.9, range: 7 });
-  B.fixture({ id: 'tower-base-bulb', name: 'Tower stair bulb', circuit: 'attic', style: 'cage', pos: [0, T.base + 2.4, 9.5], colour: 0xffc070, target: 0.9, range: 8, flicker: 0.15 });
+  B.fixture({ id: 'clock-room-bulb', name: 'Clock room bulb', circuit: 'attic', style: 'cage', pos: [0, T.clock + 2.6, 9.0], ceiling: 20.8, colour: 0xffc070, target: 0.9, range: 7 });
+  B.fixture({ id: 'tower-base-bulb', name: 'Tower stair bulb', circuit: 'attic', style: 'cage', pos: [0, T.base + 2.4, 9.5], ceiling: 14.95, colour: 0xffc070, target: 0.9, range: 8, flicker: 0.15 });
   B.lightSwitch('sw-clock-room', 'Tower lights', [-2.2, T.clock + 1.4, IZ0 + 1.55], [0, 1], ['clock-room-bulb', 'tower-base-bulb', 'belfry-bulb']);
   // a ladder on up to the belfry
   for (let i = 0; i < 12; i++) B.box('wood', 2.9, T.clock + 0.4 + i * 0.4, 9.1, 0.6, 0.05, 0.08);
@@ -291,7 +290,7 @@ BM.buildGothic = function (B, game) {
     hammer.traverse(o => { o.userData.dynamic = true; });
     game.towerClock.hammer = hammer; game.towerClock.bellPos = { x: 0, y: T.belfry + 2.4, z: 10.3 }; game.towerClock.mechPos = { x: 0, y: T.clock + 1.2, z: 10.25 };
   }
-  B.fixture({ id: 'belfry-bulb', name: 'Belfry bulb', circuit: 'attic', style: 'cage', pos: [-1.5, T.belfry + 2.2, 9.6], colour: 0xffc070, target: 0.8, range: 7, flicker: 0.25 });
+  B.fixture({ id: 'belfry-bulb', name: 'Belfry bulb', circuit: 'attic', style: 'cage', pos: [-1.5, T.belfry + 2.2, 9.6], ceiling: 24.75, colour: 0xffc070, target: 0.8, range: 7, flicker: 0.25 });
   B.levelName = 'ground'; B.room = 'exterior';
 
   /* ---- four octagonal corner towers with slate spires ---- */
@@ -302,8 +301,8 @@ BM.buildGothic = function (B, game) {
     const crown = B.mesh(G.post, 'gothicTrim', cx, H + 0.4, cz, R * 2 + 0.8, 0.8, R * 2 + 0.8); crown.rotation.y = Math.PI / 8; crown.updateMatrix();
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; B.box('gothicStone', cx + Math.sin(a) * (R + 0.3), H + 1.1, cz + Math.cos(a) * (R + 0.3), 0.55, 0.7, 0.35, a); }
     B.mesh(G.spire, 'slate', cx, H + 0.8 + 6.5, cz, R * 2 + 0.4, 13, R * 2 + 0.4);
-    B.mesh(G.sphere, 'iron', cx, H + 14.1, cz, 0.3);
-    B.mesh(G.post, 'iron', cx, H + 14.9, cz, 0.05, 1.6, 0.05);
+    B.mesh(G.sphere, 'iron', cx, H + 13.88, cz, 0.3);                 // (the finial: a ball on the spire's point, a rod standing out of it)
+    B.mesh(G.post, 'iron', cx, H + 14.7, cz, 0.05, 1.6, 0.05);
     // lancets on the faces turned away from the house
     const out = Math.atan2(cx, cz);
     [[-0.5, 2.0, {}], [0.5, 9.4, { boarded: true }], [0, 17.2, { lit: cz > 0 && cx < 0 }], [1.3, 9.4, {}], [-1.3, 17.2, {}]].forEach(([da, y, o]) => {

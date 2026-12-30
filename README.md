@@ -159,8 +159,9 @@ Over the front door, inside, hangs a trophy of arms: two real swords crossed
 behind a shield. The boathouse has a real lifebuoy on its wall, and a long
 green-shaded lamp hangs on its chains over the billiard table in the cellar,
 with two iron stools drawn up to the drinks cabinet. In the boot room real
-wellingtons stand in pairs along the skirting, beside a long rack of
-pigeonholes with a basket, a sun hat and a watering can put down on it. A
+wellingtons stand in pairs along the skirting and kicked off by the bench,
+beside a long rack of pigeonholes with a basket, a sun hat and a watering can
+put down on it. A
 second longcase clock, long stopped, stands in the upstairs corridor (the one
 that still goes is in the hall); there is a portable television on a little
 table in the flat over the coach house; and the tea table in the drawing room
@@ -211,7 +212,105 @@ rather than boxes:
   over it and down the front, a finger thick, creased and with an uneven hem,
   where it used to be a flat board; the brass rail in the manor's bathroom
   stands on brackets; and the two robes in Halcyon's spa hang in folds from
-  their hooks.
+  their hooks;
+- the **coats** on the hall stand, by the back door and in the boot room: each
+  hangs from its collar, shoulders slumped, in a few long folds with its
+  sleeves empty at its sides, where it used to be a board with a ball on top;
+- the **grand piano** in the drawing room: under its dust sheet it now has a
+  piano's own shape (square across the keyboard, the long curved side, the
+  narrow tail, the step down over the keys); it stands with its keyboard to
+  the room, and its buttoned stool is left out in front of it.
+
+**Then every room was searched for things that were not what they claimed to
+be.** Four checks were written for this and run over both houses: one finds
+anything standing on nothing, one finds things buried behind a wall's finish,
+one finds small things sealed inside a solid block where nobody can see them,
+and one lists every piece of furniture that is drawn as a plain box. What
+they found was put right:
+
+- the **cellar**: the boiler was a featureless block whose flue came up
+  through the floor of the stair hall. It is now a sectional cast-iron boiler
+  on a brick plinth, with firing, ashpit and cleaning doors, a maker's plate,
+  a gauge, lagged pipes with a red-wheeled valve, and a flue that turns into
+  the wall; its coal is a heap of lumps in the corner beside it, a shovel
+  stood in it and a bucket by. (The coal used to lie in the billiard room,
+  under the cue rack.) The **gate switch**, which every note in the house
+  says is "in the cellar, by the boiler", was twenty metres away on the far
+  wall of the billiard room; it is on the wall beside the boiler now, and the
+  cellar's light switch is at the foot of the stairs where a hand looks for
+  it;
+- **shelves and racks**: the jars in the cellar and the hat boxes in the
+  attic were sealed inside solid blocks, and are now on open shelves and in a
+  stack of round boxes with lids; the kitchen plate rack was sunk in the
+  wall; a second wine rack fills the wine cellar's other wall;
+- the **grandfather clock**: its weights and pendulum hung inside a solid
+  trunk. The trunk is a hollow case now, so the brass weights (one lower than
+  the other) and the swinging pendulum show behind the glass of its door, and
+  the columns of the hood stand free at its corners;
+- the **lodge**: the stove's fire door was sealed inside it (the stove now
+  has legs, a top plate with hob rings, an ash drawer and a flue collar), and
+  the filing cabinet was a metal box with a cupboard's wooden doors (now steel
+  drawers with pulls and card holders);
+- the **yard coal store** was a block of brick with a black panel painted on
+  it: now a brick bunker under a boarded lid, open at the front above two
+  coal boards, the coal heaped inside;
+- **crates** (boarded, with battens and a framed lid), the **greenhouse
+  staging** (a slatted bench with pots and a watering can under it), the
+  **gallery's ottomans** (two scanned leather ones) and its **pedestals**
+  (foot, shaft and moulded cap), the **tack chest** (a scanned chest);
+- the **tack room**: saddles with a shaped seat, cut flaps over a white
+  numnah, girth straps, and stirrup irons hanging on their leathers; bridles
+  on pegs; the wheel brace hung on a nail instead of floating off the wall;
+- the **nursery**: seated china dolls with hair, arms, legs and shoes, where
+  there was a cone with a ball on it; the rocking horse's body now points the
+  way its legs do;
+- **wall finishes**: twelve stretches of outside wall had lost their paper,
+  dado and skirting (the finish was being laid inside the brickwork) and have
+  them back. The white tiles in the kitchen and bathroom, the embossed brown
+  dado and the cream embossed paper on the stairs were drawn many times too
+  large (one tile came out 1.6 m across); they are tile-sized and
+  hand-sized now, and the two embossed patterns were redrawn;
+- the **refrigerator**: its handle and its pilot lamp were hanging in mid-air
+  in the kitchen, where it once stood, while the cabinet itself was in the
+  pantry. They are back on it, and it has a door, a chrome pull, hinges, a
+  maker's strip and a kick strip;
+- the **radiogram** was a plain dark box with a record lying on top: now a
+  walnut cabinet on four legs, its speaker behind cloth and gilt bars, a
+  dial, knobs and push keys, and its lid stood open on a stay over the record
+  deck and the pick-up arm;
+- **Eleanor's drawings** were blank sheets: they are crayon drawings now (a
+  house with the sun out, a pony, a girl, an apple tree, and the big house
+  under a black sky with one window lit);
+- the **weathervane** had never been on the roof at all: its turning part had
+  been built inside the clock tower's masonry and its spindle and compass
+  arms left at the very centre of the map, where they hung out of the cellar
+  ceiling as an iron cross. It now stands on the rod at the top of the spire:
+  four compass arms with a ball on each, an arrow with a head and a tail fin,
+  and a gilt cockerel riding it, all turning to the wind;
+- the nursery **rocking chair** was a board on two planks: now bow rockers,
+  turned legs and stretchers, a spindle back under a crest rail and two arms
+  (it still rocks, with the doll in it);
+- the two **lecterns** (library and chapel) were small tall tables with a
+  closed book on top: each is now a stepped foot, a turned pillar and a sloped
+  desk with a ledge, and the book lies open on it with a ribbon down the page;
+- **lamps**: every caged lamp that hung in mid-air now has a conduit or a
+  flex to the ceiling, and the conservatory lanterns hang on chains;
+- **small things**: knockers on the front doors; wicker linen baskets, woven;
+  the porch wind chimes out of the stone pier they were hanging in; a glazed
+  conservatory door where there was a black slab; the mangle's hand wheel;
+  cupboard doors under the kitchen sink; the box of matches in the pantry out
+  of the wall it was buried in;
+  bars set in the reveal of Eleanor's window; her drawings and the height
+  marks by her door out from behind the wallpaper; the gas meter, the bell
+  board, the cue rack and the scoring board back on their walls.
+
+At Halcyon the same checks found the spa's cold plunge and its stone basin
+drawn as solid blocks with the water sealed inside them (both are hollow now,
+the water standing in them), the robes and their hooks half inside the wall,
+and roof planters whose soil could not be seen (they have a rim, and the soil
+lies a finger below it). The neon sign over the bar was being added to the
+pale wall behind it, so whatever colour it was set to it burned out white and
+could not be read by night: it is laid over the wall now and keeps its colour.
 
 **Halcyon House has its own real things**, modern ones, and none of the old
 house's: leather armchairs in oak frames beside the lounge chairs, turned
@@ -232,7 +331,9 @@ roof, an arm out from the garage wall, a rod down from the atrium roof. The
 infinity pool has the same water as the old house's pool (see *The pool
 garden*): clear to the tiles, moving, mirroring the sky, and lit from under by
 the colour chosen on the panel. Its far edge is tiled like the rest and lies
-just under the surface, so the water runs out over it into the trough.
+just under the surface, so the water runs out over it into the trough. The
+sign over the bar upstairs is neon tube bent into letters; it has a light of
+its own on the panel (*Bar sign*) and glows in whatever colour that is set to.
 
 With all of this the game file is now about 44 MB.
 

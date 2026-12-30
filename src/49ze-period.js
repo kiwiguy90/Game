@@ -81,7 +81,8 @@ BM.buildPeriod = function (B, game) {
   solid(null, x1 - 0.03, x1 + 0.03, 2.5, eave, CV.door[0], CV.door[1], 'glass');
   // the door: one glazed leaf hanging open off its top hinge, the other gone
   { const g = new THREE.Group(); g.position.set(x1, 0, CV.door[0]); g.rotation.y = -1.9; B.root.add(g);
-    B.boxE('castIron', 0, 0.04, 0, 2.45, 0, 0.7, g); B.boxE(glass, 0.01, 0.03, 0.1, 2.35, 0.05, 0.65, g);
+    for (const [y0, y1, z0, z1] of [[0, 2.45, 0, 0.05], [0, 2.45, 0.65, 0.7], [0, 0.1, 0.05, 0.65], [2.35, 2.45, 0.05, 0.65], [0.98, 1.03, 0.05, 0.65]]) B.boxE('castIron', 0, 0.04, y0, y1, z0, z1, g);   // its stiles and rails
+    B.boxE(glass, 0.015, 0.025, 0.1, 2.35, 0.05, 0.65, g);
     g.rotation.z = 0.05; g.traverse(o => { o.matrixAutoUpdate = true; }); }
   // the columns, and the roof: a lean-to of glass on iron rafters, from the house wall down to the eave
   for (const [x, z] of [[x1, z0], [x1, z1], [x1, CV.door[0]], [x1, CV.door[1]], [x0 + 2.3, z0], [x0 + 4.5, z0], [x0 + 2.3, z1], [x0 + 4.5, z1]]) {
@@ -144,6 +145,7 @@ BM.buildPeriod = function (B, game) {
   /* lights: two lanterns on chains from the rafters, an uplight in the palm; a brass switch by the door */
   const lights = [];
   for (const x of [x0 + 2.0, x0 + 4.6]) lights.push(B.fixture({ id: 'conservatory-lantern-' + Math.round(x), name: 'Conservatory lantern', circuit: 'east', kind: 'incandescent', style: 'lantern', pos: [x, 2.6, (z0 + z1) / 2], colour: 0xffb870, target: 0.9, range: 8, on: false }).id);
+  for (const x of [x0 + 2.0, x0 + 4.6]) { const roof = top - (top - eave) * (x - x0) / (x1 - x0) - 0.03; B.mesh(G.post, 'iron', x, (2.93 + roof) / 2, (z0 + z1) / 2, 0.016, roof - 2.93, 0.016).userData.noShadow = true; }
   lights.push(B.fixture({ id: 'conservatory-uplight', name: 'Palm uplight', circuit: 'east', kind: 'incandescent', style: 'none', pos: [x0 + 1.5, 0.15, z1 - 1.0], spot: true, dir: [-0.2, 1, -0.1], colour: 0xffd8a0, target: 0.8, range: 6, on: false }).id);
   B.lightSwitch('sw-conservatory', 'Conservatory lights', [x1 - 0.06, 1.4, CV.door[1] + 0.25], [-1, 0], lights);
   C.lights = lights;
@@ -188,7 +190,7 @@ BM.buildPeriod = function (B, game) {
     B.mesh(G.ring, 'black', x + 0.1, y + 0.405, z, 0.16, 0.16, 0.16).rotation.x = -Math.PI / 2; }
   // black mould in the damp corners of the attic and the cellar
   const mould = new THREE.MeshBasicMaterial({ color: 0x1b1c16, transparent: true, opacity: 0.45, depthWrite: false });
-  for (const [x, y, z, ry] of [[-17.75, 6.4, -11.2, Math.PI / 2], [17.75, 6.8, -11.0, -Math.PI / 2], [-17.75, -1.2, -11.3, Math.PI / 2], [17.75, -0.9, 1.2, -Math.PI / 2]]) {
+  for (const [x, y, z, ry] of [[-17.785, 6.4, -11.2, Math.PI / 2], [17.785, 6.8, -11.0, -Math.PI / 2], [-17.785, -1.2, -11.3, Math.PI / 2], [17.785, -0.9, 1.2, -Math.PI / 2]]) {
     for (let i = 0; i < 9; i++) B.mesh(G.disc, mould, x, y + (rnd() - 0.5) * 0.8, z + (rnd() - 0.5) * 0.8, 0.12 + rnd() * 0.3, 0.1 + rnd() * 0.25, 1, ry);
   }
   // a child's footprints in the dust of the upstairs corridor, going to Eleanor's door

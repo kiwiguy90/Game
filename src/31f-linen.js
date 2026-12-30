@@ -10,6 +10,10 @@
    long behind (0.8 of the front unless given); r is how far its middle
    stands off the rail's (the rail's half thickness and a little); ry turns
    its front to face the room (0: towards +z).
+
+   A coat or a robe on a hook hangs from its collar: the shoulders slump, the
+   body falls in a few long folds, and the sleeves hang empty at its sides.
+   BM.coat(B, mat, x, y, z, ry, { len }) hangs one from a hook at x, y, z.
    ========================================================================== */
 (function () {
 'use strict';
@@ -59,6 +63,50 @@ function towelGeo(w, front, back, r) {
     return g;
   });
 }
+
+const coatGeo = () => BM.statuaryGeo('coat', () => {
+  const P = [[0.001, 0], [0.19, 0], [0.2, 0.02], [0.2, 0.3], [0.205, 0.55], [0.21, 0.7], [0.19, 0.78], [0.12, 0.83], [0.07, 0.86], [0.06, 0.9], [0.001, 0.9]];
+  const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(p[0], p[1])), 24), pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i), r = Math.hypot(px, pz); if (r < 0.01) continue;
+    const a = Math.atan2(pz, px), k = 1 + ((0.012 + 0.03 * (1 - py / 0.9)) * Math.sin(a * 5 + py * 2.2) - 0.02 * (1 - py / 0.9)) / r; pos.setXYZ(i, px * k, py, pz * k); }
+  g.computeVertexNormals(); return g; });
+BM.coat = function (B, mat, x, y, z, ry, o) {
+  const len = (o && o.len) || 0.9, k = len / 0.9, c = Math.cos(ry || 0), sn = Math.sin(ry || 0);
+  const body = B.mesh(coatGeo(), mat, x, y - len, z, 1, k, 0.32, ry || 0);
+  for (const e of [-1, 1]) B.mesh(BM.G.cyl, mat, x + c * e * 0.2 + sn * 0.012, y - 0.47 * k, z - sn * e * 0.2 + c * 0.012, 0.085, 0.58 * k, 0.07, ry || 0);
+  return body;
+};
+
+/* Wicker: willow rods woven over upright stakes, each rod over one stake and under the next, the rows stepped. */
+BM.TEX_EXTRA = BM.TEX_EXTRA || {};
+BM.TEX_EXTRA.wicker = { size: 128, draw(g, s, r) {
+  g.fillStyle = '#2e1f10'; g.fillRect(0, 0, s, s);
+  const rows = 16, cols = 8, rh = s / rows, cw = s / cols;
+  for (let j = 0; j < rows; j++) for (let i = (j % 2); i < cols + 2; i += 2) {
+    const v = 150 + Math.round(r() * 45), y = j * rh, x = (i - 1) * cw + cw * 0.5 - cw * 0.92;
+    const gr = g.createLinearGradient(0, y, 0, y + rh);
+    gr.addColorStop(0, 'rgb(' + Math.round(v * 0.5) + ',' + Math.round(v * 0.37) + ',' + Math.round(v * 0.2) + ')');
+    gr.addColorStop(0.42, 'rgb(' + v + ',' + Math.round(v * 0.77) + ',' + Math.round(v * 0.46) + ')');
+    gr.addColorStop(1, 'rgb(' + Math.round(v * 0.45) + ',' + Math.round(v * 0.33) + ',' + Math.round(v * 0.18) + ')');
+    g.fillStyle = gr; g.fillRect(x, y + 0.5, cw * 1.84, rh - 1);
+    for (const e of [x, x + cw * 1.84 - 2]) { g.fillStyle = 'rgba(20,12,4,0.45)'; g.fillRect(e, y + 0.5, 2, rh - 1); }   // (where it dips under the next stake)
+  }
+} };
+BM.MAT_EXTRA = BM.MAT_EXTRA || {};
+BM.MAT_EXTRA.wicker = [0xffffff, 'wicker', 5, 10, { bump: 2 }];
+
+/* A packing crate: boarded sides, battens down its corners and round its top and bottom, two across the lid.
+   x, z its middle, y0 what it stands on. */
+BM.crate = function (B, x, y0, z, sx, sy, sz, mat) {
+  const b = 0.05, p = 0.012;
+  B.box(mat || 'boards', x, y0 + sy / 2, z, sx - 2 * p, sy - 0.006, sz - 2 * p);
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) B.box('wood', x + ex * (sx - b) / 2, y0 + sy / 2, z + ez * (sz - b) / 2, b, sy, b);
+  for (const y of [y0 + b / 2, y0 + sy - b / 2]) {
+    for (const ez of [-1, 1]) B.box('wood', x, y, z + ez * (sz - p) / 2, sx - 2 * b, b, p);
+    for (const ex of [-1, 1]) B.box('wood', x + ex * (sx - p) / 2, y, z, p, b, sz - 2 * b);
+  }
+  for (const e of [-1, 1]) B.box('wood', x + e * sx * 0.25, y0 + sy + 0.006, z, b * 1.4, 0.012, sz);
+};
 
 BM.towel = function (B, mat, x, y, z, w, front, o) {
   o = o || {};

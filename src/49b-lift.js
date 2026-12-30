@@ -84,6 +84,7 @@ BM.buildLift = function (B, game) {
     // (under the attic roof there is no room over the gate: there it goes on the wall beside it)
     const low = f.level === 'attic', dk = low ? 0.8 : 1, dY = low ? y0 + 2.0 : y0 + GATE_H + 0.42, dZ = low ? -3.07 : (LIFT.gate0 + LIFT.gate1) / 2;
     B.mesh(G.plane, dial, LIFT.wall - 0.03, dY, dZ, 0.5 * dk, 0.25 * dk, 1, -Math.PI / 2);
+    B.box('darkWood', LIFT.wall - 0.01, dY, dZ, 0.02, 0.25 * dk + 0.04, 0.5 * dk + 0.04);                         // (the board it is painted on, screwed to the wall)
     const pivot = new THREE.Group(); pivot.position.set(LIFT.wall - 0.04, dY - 0.11 * dk, dZ); pivot.scale.setScalar(dk); B.root.add(pivot);
     const needle = B.box('black', 0, 0.09, 0, 0.01, 0.18, 0.012, 0, pivot); needle.userData.dynamic = true;
     pivot.userData.dynamic = true; pivot.matrixAutoUpdate = true;

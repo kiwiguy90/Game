@@ -148,10 +148,14 @@ BM.buildHearths = function (B, game) {
 
   /* ---- the lodge's stove ---- */
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'lodge';
-  B.furniture('metalDark', -13.3, 81.2, 0, 0.7, 0.9, 0.6, 'stove');
-  B.mesh(G.cyl, 'metalDark', -13.3, 2.0, 81.2, 0.14, 2.2, 0.14);
-  B.box('brass', -12.93, 0.55, 81.2, 0.02, 0.06, 0.06);
-  firebox({ id: 'stove', name: 'Lodge stove', pos: [-12.95, 0.45, 81.2], n: [1, 0], kind: 'stove', target: 0.8 });
+  // a cast-iron stove on four short legs: a plate over it for the kettle, the fire door in its east face, an ash drawer under that
+  B.furniture(null, -13.3, 81.2, 0, 0.7, 0.9, 0.6, 'stove');
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) B.mesh(G.post, 'iron', -13.3 + ex * 0.27, 0.06, 81.2 + ez * 0.22, 0.06, 0.12, 0.06);
+  B.boxE('castIron', -13.62, -12.98, 0.12, 0.84, 80.93, 81.47); B.boxE('castIron', -13.66, -12.94, 0.84, 0.9, 80.89, 81.51);
+  for (const [x, z] of [[-13.14, 81.36], [-13.46, 81.06]]) B.mesh(G.cyl, 'iron', x, 0.902, z, 0.22, 0.006, 0.22);
+  B.boxE('castIron', -12.98, -12.965, 0.24, 0.68, 80.93, 81.47); B.boxE('metalDark', -12.98, -12.955, 0.13, 0.22, 80.98, 81.42); B.box('brass', -12.945, 0.175, 81.2, 0.02, 0.03, 0.08);
+  B.mesh(G.cyl, 'metalDark', -13.3, 2.0, 81.2, 0.14, 2.2, 0.14); B.mesh(G.cyl, 'castIron', -13.3, 0.93, 81.2, 0.2, 0.06, 0.2);
+  firebox({ id: 'stove', name: 'Lodge stove', pos: [-12.935, 0.45, 81.2], n: [1, 0], kind: 'stove', target: 0.8 });
 
   /* ---- a candle in every room ---- */
   const C = (id, room, pos, n, level, zone) => { B.zone = zone || 'mansion'; B.levelName = level || 'ground'; B.room = room; candle({ id, pos, n }); };
@@ -172,7 +176,7 @@ BM.buildHearths = function (B, game) {
   B.room = 'corridor';
   B.furniture('wood', -5.45, -9.5, 0, 0.5, 0.8, 0.5, 'hall stand'); candle({ id: 'candle-corridor', pos: [-5.45, 0.8, -9.5], n: [1, 0] });
   B.levelName = 'upper'; B.room = 'upper corridor';
-  B.furniture('darkWood', 2.0, -3.4, 4.2, 0.5, 0.8, 0.5, 'landing table'); candle({ id: 'candle-landing', pos: [1.9, 5.0, -3.4], n: [0, 1] });
+  B.furniture('darkWood', 5.0, -4.37, 4.2, 0.5, 0.8, 0.5, 'landing table'); candle({ id: 'candle-landing', pos: [4.9, 5.0, -4.37], n: [0, -1] });   // (against the lift shaft's north wall)
   C('candle-bedroom1', 'bedroom1', [-14.17, 4.95, 11.3], [0, -1], 'upper');           // beside the bedside lamp
   B.levelName = 'upper'; B.room = 'bedroom2';
   B.furniture('wood', 14.3, 11.3, 4.2, 0.5, 0.75, 0.5, 'bedside table'); candle({ id: 'candle-bedroom2', pos: [14.3, 4.95, 11.3], n: [0, -1] });

@@ -175,7 +175,7 @@ BM.buildIslandFolly = function (B, game) {
     B.mesh(G.post, 'iron', x1 - 0.3, top + 0.6, z0 + 0.3, 0.08, 1.2, 0.08);
     P.addWall(x1 - 0.4, x1 - 0.2, z0 + 0.2, z0 + 0.4, top, top + 1.4, { kind: 'furniture', tag: 'beacon post' });
     estate('folly', { id: 'folly-door-lamp', name: 'Folly lantern', kind: 'incandescent', style: 'lantern', pos: [cx - 0.35, 2.4, z0 - t - 0.3], nz: -1, colour: 0xffbe70, target: 0.7, range: 6 });
-    for (let k = 0; k < 3; k++) estate('folly', { id: 'folly-stair-' + k, name: 'Folly stair lamp', kind: 'incandescent', style: 'cage', pos: [x1 - 0.25, floors[k] + 2.5, z1 - 0.3], colour: 0xffc27a, target: 0.5, range: 5 });
+    for (let k = 0; k < 3; k++) estate('folly', { id: 'folly-stair-' + k, name: 'Folly stair lamp', kind: 'incandescent', style: 'cage', pos: [x1 - 0.25, floors[k] + 2.5, z1 - 0.3], ceiling: floors[k] + 2.8, colour: 0xffc27a, target: 0.5, range: 5 });
     // a lamp-post where the path arrives
     estate('folly', { id: 'folly-path-lamp', name: 'Folly path lamp', kind: 'incandescent', style: 'street', pos: [cx - 1.6, 2.6, z0 - 3.2], colour: 0xffc27a, target: 0.7, range: 8 });
     P.addWall(cx - 1.72, cx - 1.48, z0 - 3.32, z0 - 3.08, 0, 2.4, { kind: 'tree', occludes: false, tag: 'lamp post' });

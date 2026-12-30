@@ -50,7 +50,12 @@ BM.buildMansion = function (B, game) {
   game.yardDoor = B.hingedDoor({ id: 'yard-door', axis: 'x', at: -4.5, c: -12, w: 1.2, h: 2.1, hinge: 'high', swing: 1, outside: -1, style: 'glazed', mat: 'doorGreen', dur: 1.4, sound: 'creak', label: 'the back door', wallT: 0.4 });
   game.sideDoor = B.hingedDoor({ id: 'back-door', axis: 'z', at: -5, c: 18, w: 1.2, h: 2.1, hinge: 'low', swing: -1, outside: 1, mat: 'darkWood', dur: 1.4, sound: 'creak', label: 'the side door', wallT: 0.4 });
   game.frontDoors = B.hingedDoor({ id: 'front-doors', axis: 'x', at: 0, c: 12.0, w: 2.4, h: 3.1, hinge: 'both', swing: -1, mat: 'darkWood', dur: 3.2, sound: 'groan', label: 'the front doors', wallT: 0.4, maxAngle: 1.7 });
-  B.mesh(G.ring, 'brass', -0.3, 1.5, 12.26, 0.18, 0.18, 0.18); B.mesh(G.ring, 'brass', 0.3, 1.5, 12.26, 0.18, 0.18, 0.18); // the knockers
+  // the knockers: on each leaf a brass ring hung from a boss, a stud under it to strike (they are on the doors, and swing with them)
+  for (const l of game.frontDoors.leaves) {
+    const u = l.sign * 0.9, f = 0.057;
+    for (const m of [B.mesh(G.sphere, 'brass', u, 1.58, f + 0.01, 0.08, 0.08, 0.05, 0, l.pivot), B.mesh(BM.ringGeo(), 'brass', u, 1.49, f + 0.014, 0.17, 0.17, 0.17, 0, l.pivot),
+      B.mesh(G.sphere, 'brass', u, 1.405, f + 0.006, 0.04, 0.04, 0.03, 0, l.pivot)]) { m.userData.dynamic = true; m.castShadow = false; }
+  }
   // porch steps and lanterns
   B.boxE('flag', -3, 3, 0, 0.06, 12.2, 15.2);
   for (const sx of [-1, 1]) {
@@ -174,7 +179,7 @@ BM.buildMansion = function (B, game) {
     'To supplying and fitting one electric motor to the Lane gates, with closing contact let into the drive, so that the gates close of themselves upon any car or person passing in.',
     'To one control switch for the same, fitted in the cellar as instructed, on the house supply, the gates to be opened from that switch and from nowhere else. The release in the lodge to draw the bolt only.',
     'We would respectfully note that a gate which cannot be opened from the lodge is contrary to usual practice. Fitted as instructed. Paid, with thanks.',
-  ].join('\n\n'), [12, 1.12, 0.08], [0, 1], { book: true });
+  ].join('\n\n'), [12, 1.05, -0.05], [0, 1], { visual: false });   // (the great book lying open on the lectern's desk: 31-furniture)
 
   /* ---- BACK SITTING ROOM (west), with the television ---- */
   B.room = 'back sitting';
@@ -225,7 +230,21 @@ BM.buildMansion = function (B, game) {
   B.boxE('tile', -13.9, -6.1, 0, 0.02, -11.8, -4.1);
   B.furniture('wood', -10, -8.0, 0, 2.6, 0.9, 1.2, 'kitchen table');
   B.furniture('metalDark', -13.5, -9.6, 0, 0.8, 0.95, 3.4, 'range');
-  B.furniture('white', -9.7, -11.45, 0, 2.4, 0.9, 0.6, 'sink unit');   // under the window
+  B.furniture(null, -9.7, -11.45, 0, 2.4, 0.9, 0.6, 'sink unit');   // under the window
+  // (a painted cupboard, not a white block: three doors with their knobs, a dark kick space under them, and the bay under the sink
+  //  left open, the way they were: the waste and its trap, the two supplies, and the stopcock on the rising main with its red handle.
+  //  The stopcock (49zg) had been drawn inside the solid block.)
+  B.boxE('white', -10.9, -9.7, 0, 0.9, -11.75, -11.15); B.boxE('white', -9.1, -8.5, 0, 0.9, -11.75, -11.15);
+  B.boxE('white', -9.7, -9.1, 0, 0.12, -11.75, -11.15); B.boxE('white', -9.7, -9.1, 0.84, 0.9, -11.75, -11.15);
+  B.boxE('paintedWood', -9.7, -9.1, 0.12, 0.84, -11.75, -11.72);
+  for (let i = 0; i < 4; i++) { if (i === 2) continue; const dx = -10.6 + i * 0.6; B.box('white', dx, 0.5, -11.143, 0.56, 0.66, 0.014); B.box('paintedWood', dx, 0.5, -11.1345, 0.44, 0.54, 0.004); B.mesh(G.sphere, 'porcelain', dx + (i % 2 ? -0.22 : 0.22), 0.6, -11.126, 0.03); }
+  B.box('black', -10.3, 0.06, -11.148, 1.16, 0.11, 0.006); B.box('black', -8.8, 0.06, -11.148, 0.56, 0.11, 0.006);
+  B.mesh(G.post, 'metal', -9.58, 0.7, -11.45, 0.045, 0.28, 0.045);                                         // the waste, down from the sink
+  B.mesh(G.cyl, 'metal', -9.58, 0.5, -11.45, 0.1, 0.15, 0.1); B.mesh(G.cyl, 'brass', -9.58, 0.42, -11.45, 0.06, 0.02, 0.06);   // its bottle trap, the cleaning cap under it
+  { const w = B.mesh(G.post, 'metal', -9.58, 0.53, -11.6, 0.045, 0.24, 0.045); w.rotation.x = Math.PI / 2; w.updateMatrix(); }   // and away through the wall
+  B.mesh(G.post, 'brass', -9.4, 0.48, -11.69, 0.022, 0.72, 0.022);                                         // the hot supply, up the back
+  B.mesh(G.post, 'brass', -9.25, 0.48, -11.2, 0.026, 0.72, 0.026);                                         // the rising main, with the stopcock on it
+  B.box('brass', -9.25, 0.8, -11.45, 0.02, 0.02, 0.5);
   { // a deep white Belfast sink with a dark well, a wooden draining board each side, and two brass taps off the wall
     const sx = -9.7, sz = -11.45;
     B.box('porcelain', sx, 0.93, sz - 0.04, 0.8, 0.06, 0.5);
@@ -477,17 +496,15 @@ BM.buildMansion = function (B, game) {
   B.wall('z', 6, -12, 2, { mat: 'brick', y0: CY, y1: 0 }, [door(0.6, 'd-cellar-e')]);
   // wine racks, boiler, coal
   B.furniture('wood', -17.5, -5, CY, 0.6, 2.2, 6.0, 'wine rack');
-  for (let i = 0; i < 24; i++) B.mesh(G.cyl, 'fabricGreen', -17.45, CY + 0.3 + (i % 6) * 0.33, -7.4 + Math.floor(i / 6) * 1.6, 0.09, 0.3, 0.09).userData.bottle = true;
-  B.furniture('metalDark', -3.5, -0.5, CY, 1.6, 2.2, 1.6, 'boiler');
-  B.mesh(G.cyl, 'metalDark', -3.5, CY + 2.9, -0.5, 0.3, 1.4, 0.3);
-  B.fixture({ id: 'cellar-1', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -5], colour: 0xffbb70, target: 0.9, range: 7 });
-  B.fixture({ id: 'cellar-2', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [0, -0.6, -6], colour: 0xffbb70, target: 1.0, range: 8 });
-  B.fixture({ id: 'cellar-3', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -5], colour: 0xffbb70, target: 0.9, range: 7, dead: true });
-  B.fixture({ id: 'cellar-4', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -1], colour: 0xffbb70, target: 0.8, range: 7 });
-  roomSwitch('sw-cellar', 'Cellar lights', [17.75, -1.8, -9.2], [-1, 0], ['cellar-1', 'cellar-2', 'cellar-3', 'cellar-4', 'cellar-5']);
-  // a coal heap, and the gate motor's cable running up the wall from the box by the boiler
-  B.mesh(G.lowSphere, 'black', 8, CY + 0.35, -10.5, 2.6, 0.9, 2.2);
-  B.box('metalDark', 17.78, CY + 1.6, -5.5, 0.04, 3.2, 0.06);
-  B.box('metalDark', 17.78, CY + 3.15, -8.5, 0.04, 0.06, 6.0);
+  B.furniture(null, -3.5, -0.5, CY, 1.6, 2.2, 1.6, 'boiler');   // (the boiler itself, its flue and its coal: 46b-furnish)
+  B.fixture({ id: 'cellar-1', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -5], ceiling: -0.2, colour: 0xffbb70, target: 0.9, range: 7 });
+  B.fixture({ id: 'cellar-2', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [0, -0.6, -6], ceiling: -0.2, colour: 0xffbb70, target: 1.0, range: 8 });
+  B.fixture({ id: 'cellar-3', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -5], ceiling: -0.2, colour: 0xffbb70, target: 0.9, range: 7, dead: true });
+  B.fixture({ id: 'cellar-4', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -1], ceiling: -0.2, colour: 0xffbb70, target: 0.8, range: 7 });
+  roomSwitch('sw-cellar', 'Cellar lights', [-3.0, -1.8, -11.75], [0, 1],   // (at the foot of the stairs)
+    ['cellar-1', 'cellar-2', 'cellar-3', 'cellar-4', 'cellar-5']);
+  // the gate motor's cable: up the wall from the box by the boiler, and away along it under the ceiling
+  B.box('metalDark', -1.6, CY + 1.6, 1.78, 0.06, 3.2, 0.04);
+  B.box('metalDark', -3.78, CY + 2.94, 1.78, 4.3, 0.06, 0.04);
 };
 })();

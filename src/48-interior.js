@@ -48,11 +48,24 @@ T.floral = { size: 128, draw(g, s, r) { // faded blue sprigs: a girl's bedroom
   sp(g, s, r, '#b7c2c6', 0.06, 1000);
   for (let i = 0; i < 14; i++) { const x = r() * s, y = r() * s; g.fillStyle = 'rgba(80,100,150,0.7)'; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; g.beginPath(); g.ellipse(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2.6, 1.5, a, 0, 7); g.fill(); } leaf(g, x + 6, y + 5, 5, 2, 0.8, 'rgba(100,120,90,0.7)'); }
 } };
-T.lincrusta = { size: 64, draw(g, s, r) { // embossed dado, painted oxblood brown
-  sp(g, s, r, '#4a2a1c', 0.12, 500);
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; for (const [cx, cy] of [[16, 16], [48, 48], [48, 16], [16, 48]]) { g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,220,180,0.18)'; g.beginPath(); g.arc(cx - 1, cy - 1, 9, 3.4, 5.6); g.stroke(); g.strokeStyle = 'rgba(0,0,0,0.35)'; }
+T.lincrusta = { size: 128, draw(g, s, r) { // embossed dado, painted oxblood brown: a rosette in a ring, and a stud between each four (the pattern a hand's span across, as it is rolled)
+  sp(g, s, r, '#4a2a1c', 0.12, 1800);
+  const emboss = path => { g.lineWidth = 2; for (const [o, c] of [[0.9, 'rgba(0,0,0,0.36)'], [-0.9, 'rgba(255,214,170,0.2)']]) { g.strokeStyle = c; g.save(); g.translate(o, o); g.beginPath(); path(); g.stroke(); g.restore(); } };
+  for (const [cx, cy] of [[32, 32], [96, 96], [96, 32], [32, 96]]) {
+    emboss(() => g.arc(cx, cy, 23, 0, 7)); emboss(() => g.arc(cx, cy, 18, 0, 7)); emboss(() => g.arc(cx, cy, 3.5, 0, 7));
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; emboss(() => g.ellipse(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10, 5.5, 2.6, a, 0, 7)); }
+  }
+  for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2; j++) { const cx = i * 64, cy = j * 64; emboss(() => { g.moveTo(cx, cy - 6); g.lineTo(cx + 6, cy); g.lineTo(cx, cy + 6); g.lineTo(cx - 6, cy); g.closePath(); }); }
 } };
-T.anaglypta = { size: 64, draw(g, s, r) { sp(g, s, r, '#d8d0bc', 0.08, 500); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(0, i * 16 + 8); for (let x = 0; x <= s; x += 4) g.lineTo(x, i * 16 + 8 + Math.sin(x / 5 + i) * 4); g.stroke(); } } };
+T.anaglypta = { size: 64, draw(g, s, r) { // embossed paper, painted cream: a small diamond trellis with a bud in each diamond
+  sp(g, s, r, '#d8d0bc', 0.08, 500);
+  for (const [o, c] of [[0.7, 'rgba(0,0,0,0.13)'], [-0.7, 'rgba(255,255,255,0.24)']]) {
+    g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath();
+    for (let k = -4; k <= 4; k++) { g.moveTo(k * 16 + o, o); g.lineTo(k * 16 + 64 + o, 64 + o); g.moveTo(k * 16 + o, 64 + o); g.lineTo(k * 16 + 64 + o, o); }
+    g.stroke();
+    g.fillStyle = c; for (let m = 0; m < 8; m++) for (let n = 0; n < 8; n++) if ((m + n) % 2) { g.beginPath(); g.arc(m * 8 + o * 0.6, n * 8 + o * 0.6, 1.5, 0, 7); g.fill(); }
+  }
+} };
 T.frieze = { size: 128, draw(g, s, r) { sp(g, s, r, '#c8bc9c', 0.06, 600); g.fillStyle = 'rgba(120,90,50,0.5)'; for (let x = 0; x < s; x += 32) { for (let i = 0; i < 5; i++) { const a = i * Math.PI / 5 + Math.PI; leaf(g, x + 16 + Math.cos(a) * 10, 60 + Math.sin(a) * 10, 9, 3, a, 'rgba(110,80,45,0.55)'); } } g.fillRect(0, 20, s, 3); g.fillRect(0, 100, s, 3); } };
 T.whitetile = { size: 64, draw(g, s, r) { g.fillStyle = '#9a9690'; g.fillRect(0, 0, s, s); for (let y = 0; y < s; y += 32) for (let x = 0; x < s; x += 32) { g.fillStyle = `rgb(${225 + r() * 20 | 0},${222 + r() * 18 | 0},${210 + r() * 15 | 0})`; g.fillRect(x + 1, y + 1, 30, 30); } g.fillStyle = 'rgba(0,0,0,0.08)'; for (let i = 0; i < 60; i++) g.fillRect(r() * s, r() * s, 3, 1); } };
 T.minton = { size: 128, draw(g, s, r) { // encaustic geometric: buff, red, black, blue, white
@@ -74,8 +87,8 @@ T.oakpanel = { size: 128, draw(g, s, r) { sp(g, s, r, '#5a3a22', 0.1, 600); g.st
 
 Object.assign(BM.MAT_DEFS, {
   flock: [0xffffff, 'flock', 1.4, 3], damask: [0xffffff, 'damask', 1.3, 8], trellis: [0xffffff, 'trellis', 1.1, 3], daisy: [0xffffff, 'daisy', 1.3, 3],
-  willow: [0xffffff, 'willow', 1.1, 3], floral: [0xffffff, 'floral', 1.5, 3], lincrusta: [0xffffff, 'lincrusta', 0.35, 14], anaglypta: [0xffffff, 'anaglypta', 0.35, 6],
-  frieze: [0xffffff, 'frieze', 0.6, 3], whitetile: [0xffffff, 'whitetile', 0.3, 60], minton: [0xffffff, 'minton', 0.6, 20], parquet: [0xffffff, 'parquet', 0.5, 25],
+  willow: [0xffffff, 'willow', 1.1, 3], floral: [0xffffff, 'floral', 1.5, 3], lincrusta: [0xffffff, 'lincrusta', 2.2, 14], anaglypta: [0xffffff, 'anaglypta', 2.5, 6],
+  frieze: [0xffffff, 'frieze', 0.6, 3], whitetile: [0xffffff, 'whitetile', 3.3, 60], minton: [0xffffff, 'minton', 0.8, 20], parquet: [0xffffff, 'parquet', 0.5, 25],
   distemper: [0xffffff, 'distemper', 0.4, 2], oakpanel: [0xffffff, 'oakpanel', 0.7, 18, { bump: 2 }], libraryGreen: [0x5a6a4a, 'damask', 1.3, 5], galleryRed: [0x8a3a32, 'damask', 1.3, 6],
   cream: [0xd8d0bc, null, 0, 6], paintedWood: [0x8a8070, null, 0, 20],
 });
@@ -141,10 +154,21 @@ BM.buildInterior = function (B, game) {
       { axis: 'z', c: x0, a0: z0, a1: z1, inward: 1 }, { axis: 'z', c: x1, a0: z0, a1: z1, inward: -1 },
     ];
     for (const sd of sides) {
-      // where the wall's face is (the wall sits on the line, its thickness either side)
-      const probe = P.occluded(sd.axis === 'x' ? (sd.a0 + sd.a1) / 2 : sd.c + sd.inward * 0.6, f + 1.0, sd.axis === 'x' ? sd.c + sd.inward * 0.6 : (sd.a0 + sd.a1) / 2, sd.axis === 'x' ? (sd.a0 + sd.a1) / 2 : sd.c - sd.inward * 0.3, f + 1.0, sd.axis === 'x' ? sd.c - sd.inward * 0.3 : (sd.a0 + sd.a1) / 2);
-      let face = sd.c + sd.inward * 0.1;
-      if (probe && probe.x0 !== undefined) face = sd.axis === 'x' ? (sd.inward > 0 ? probe.z1 : probe.z0) : (sd.inward > 0 ? probe.x1 : probe.x0);
+      // where the wall's face is (the wall sits on the line, its thickness either side). The wall is felt for from inside the
+      // room: at the middle of its length first, and, where that finds a window or a doorway instead of wall (the windows
+      // of the outer walls are in the middle more often than not, and those walls are twice as thick), further along it
+      let face = null;
+      for (const fr of [0.5, 0.3, 0.7, 0.15, 0.85, 0.4, 0.6, 0.06, 0.94]) {
+        for (const hh of [1.0, 0.3, 3.0]) {
+          const a = sd.a0 + (sd.a1 - sd.a0) * fr, y = f + hh;
+          const probe = P.occluded(sd.axis === 'x' ? a : sd.c + sd.inward * 0.6, y, sd.axis === 'x' ? sd.c + sd.inward * 0.6 : a, sd.axis === 'x' ? a : sd.c - sd.inward * 0.3, y, sd.axis === 'x' ? sd.c - sd.inward * 0.3 : a);
+          if (!probe || probe.x0 === undefined || (probe.kind && probe.kind !== 'wall')) continue;
+          const at = sd.axis === 'x' ? (sd.inward > 0 ? probe.z1 : probe.z0) : (sd.inward > 0 ? probe.x1 : probe.x0);
+          if (Math.abs(at - sd.c) < 0.26 && (at - sd.c) * sd.inward > 0.04) { face = at; break; }      // (a wall on this line, not something standing in front of it)
+        }
+        if (face !== null) break;
+      }
+      if (face === null) face = sd.c + sd.inward * 0.1;
       const lay = (mat, rects, thick, extra) => {
         for (const r of rects) {
           if (r.u1 - r.u0 < 0.02 || r.v1 - r.v0 < 0.02) continue;
@@ -155,7 +179,7 @@ BM.buildInterior = function (B, game) {
       };
       // the holes: doorways (full height to their head) and windows (sill to head, plus the shutter boxes)
       let holes = [];
-      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + 2.42 }); }
+      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + Math.max(2.42, (d.head || 0) + 0.12) }); }
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? w.x : w.z; holes.push({ u0: u - w.w / 2 - 0.36, u1: u + w.w / 2 + 0.36, v0: w.sill - 0.1, v1: w.head + 0.06 }); }
       // the shutter boxes beside each window: painted panelled reveals where the folding shutters live
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) {

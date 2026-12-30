@@ -150,7 +150,7 @@ const PIECES = {
   },
   // a rocking horse on bow rockers: dappled body, arched neck, a red saddle
   rockinghorse(b, mat, cx, cz, y0, sx, sy, sz) {
-    const along = sx >= sz, L = Math.max(sx, sz), at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u], rot = along ? 0 : Math.PI / 2;
+    const along = sx >= sz, L = Math.max(sx, sz), at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u], rot = 0;   // (the body and the head are stretched along its length; they are not turned as well)
     for (const ev of [-1, 1]) for (let k = 0; k < 5; k++) {   // the bows: a shallow arc in five pieces
       const t = (k + 0.5) / 5 - 0.5, [x, z] = at(t * L * 0.95, ev * 0.14), y = y0 + 0.03 + Math.pow(t * 2, 2) * 0.09;
       const p = b.box('darkWood', x, y, z, along ? L * 0.95 / 5 + 0.02 : 0.04, 0.05, along ? 0.04 : L * 0.95 / 5 + 0.02); if (along) p.rotation.z = -t * 0.75; else p.rotation.x = t * 0.75; p.updateMatrix();
@@ -235,7 +235,7 @@ const PIECES = {
       b.box(mat, x, y0 + sy * 0.82, cz, 0.06, 0.32, 0.18);   // the cheek that carries the rollers
       b.box(mat, x, y0 + 0.04, cz, 0.06, 0.06, sz);           // the foot
     }
-    b.box(mat, cx, y0 + 0.2, cz, sx - 0.1, 0.04, 0.04);
+    b.box(mat, cx, y0 + 0.09, cz, sx - 0.1, 0.04, 0.04);    // the stretcher, on the feet
     b.box(mat, cx, y0 + sy - 0.03, cz, sx - 0.04, 0.05, 0.08);
     b.box('wood', cx, y0 + sy * 0.58, cz + sz * 0.15, sx - 0.12, 0.02, sz * 0.5);   // the board the washing comes out on
   },
@@ -296,6 +296,46 @@ const PIECES = {
     b.box(mat, cx, y0 + sy + 0.03, cz, sx + 0.1, 0.06, sz + 0.1);
     b.box('darkWood', cx, y0 + 0.05, cz, sx + 0.04, 0.1, sz + 0.04);
   },
+  /* A steel filing cabinet: deep drawers one over another, each with its pull and a card in a holder, a lock at the top. */
+  // a lectern: a stepped foot, a turned pillar with its collars, a sloped desk with a ledge, and a great book lying open on it
+  lectern(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], ry = Math.atan2(fx, fz), w = Math.min(sx, sz), a = 0.42;
+    b.box(mat, cx, y0 + 0.03, cz, w * 0.82, 0.06, w * 0.82); b.box(mat, cx, y0 + 0.085, cz, w * 0.6, 0.05, w * 0.6);
+    const top = y0 + sy - 0.2;                                                   // where the pillar ends, under the desk
+    b.mesh(G.post, mat, cx, (y0 + 0.11 + top) / 2, cz, 0.1, top - y0 - 0.11, 0.1);
+    for (const [y, d, h] of [[y0 + 0.14, 0.16, 0.06], [y0 + 0.11 + (top - y0 - 0.11) * 0.45, 0.14, 0.04], [top - 0.03, 0.17, 0.06]]) b.mesh(G.post, mat, cx, y, cz, d, h, d);
+    b.box(mat, cx, top + 0.04, cz, w * 0.42, 0.08, w * 0.42, ry);
+    // the desk, sloped down to the reader: (u across, v down the slope, n off its face)
+    const cy = y0 + sy - 0.1, ca = Math.cos(a), sa = Math.sin(a), c = Math.cos(ry), sn = Math.sin(ry);
+    const on = (m, u, v, n, su, st, sv, tilt) => {
+      const lz = v * ca + n * sa, ly = -v * sa + n * ca;
+      const o = b.mesh(G.box, m, cx + c * u + sn * lz, cy + ly, cz - sn * u + c * lz, su, st, sv, 0);
+      o.rotation.set(a, ry, tilt || 0, 'YXZ'); o.updateMatrix(); return o;
+    };
+    const dw = w * 1.02, dd = w * 0.86;
+    on(mat, 0, 0, 0, dw, 0.03, dd);                                              // the board
+    on(mat, 0, dd / 2 - 0.012, 0.03, dw, 0.035, 0.024);                          // the ledge the book rests against
+    // the book: its boards, the two blocks of leaves falling away from the gutter, a ribbon down the page
+    const bw = Math.min(0.5, dw - 0.06), bh = Math.min(0.34, dd - 0.08), v0 = dd / 2 - 0.03 - bh / 2;
+    on('leather', 0, v0, 0.021, bw, 0.012, bh);
+    on('paper', -bw / 4, v0, 0.042, bw / 2 - 0.012, 0.03, bh - 0.02, 0.05); on('paper', bw / 4, v0, 0.042, bw / 2 - 0.012, 0.03, bh - 0.02, -0.05);
+    on('fabricRed', 0.03, v0 + 0.02, 0.06, 0.012, 0.002, bh - 0.02);
+    for (const sgn of [-1, 1]) for (let i = 0; i < 6; i++) on('black', sgn * bw / 4, v0 - bh / 2 + 0.05 + i * (bh - 0.1) / 5, 0.0585, bw / 2 - 0.07, 0.001, 0.008, sgn * -0.05);   // lines of writing
+  },
+  filing(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, d = fx ? sx : sz;
+    const n = Math.max(2, Math.round(sy / 0.32)), dh = (sy - 0.06) / n;
+    const at = (m, u, y, out, su, sv, st) => b.box(m, cx + fx * (d / 2 + out) + (fz ? u : 0), y, cz + fz * (d / 2 + out) + (fx ? u : 0), fx ? st : su, sv, fz ? st : su);
+    for (let i = 0; i < n; i++) {
+      const y = y0 + 0.04 + dh * (i + 0.5);
+      at(mat, 0, y, 0.006, w - 0.05, dh - 0.025, 0.012);                  // the drawer's front
+      at('metal', 0, y + dh * 0.2, 0.024, w * 0.36, 0.02, 0.024);         // its pull
+      at('brass', 0, y - dh * 0.1, 0.0135, 0.1, 0.05, 0.003);             // the card holder
+      at('paper', 0, y - dh * 0.1, 0.0155, 0.084, 0.034, 0.002);          // and its card
+    }
+    at('brass', w / 2 - 0.06, y0 + sy - 0.045, 0.014, 0.02, 0.02, 0.006);   // the lock
+  },
   drawers(b, mat, cx, cz, y0, sx, sy, sz, front) {
     b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
     const fx = front[0], fz = front[1], w = fx ? sz : sx;
@@ -306,6 +346,34 @@ const PIECES = {
       for (const e of [-1, 1]) b.mesh(G.sphere, 'brass', cx + fx * (sx / 2 + 0.02) + (fz ? e * w * 0.25 : 0), y, cz + fz * (sz / 2 + 0.02) + (fx ? e * w * 0.25 : 0), 0.016);
     }
     b.box(mat, cx, y0 + sy + 0.015, cz, sx + 0.04, 0.03, sz + 0.04);
+  },
+  /* A wine rack in a cellar: a deal frame of bins on stout shelves, the bottles laid down in them on their sides, necks
+     to the front, a row nestled on a row where a bin is still full. A good many bins are empty: the cellar was drunk
+     half dry before the house was shut, and nothing has been laid down since. */
+  winerack(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1];
+    const w = fx ? sz : sx, dep = fx ? sx : sz, ry = Math.atan2(fx, fz), rnd = BM.mulberry32(Math.round(cx * 31 + cz * 17) + 5);
+    // (u along its width, v up, t from its back to its front)
+    const at = (u, t) => [cx + fz * u + fx * (t - dep / 2), cz - fx * u + fz * (t - dep / 2)];
+    const pc = (m, u0, u1, v0, v1, t0, t1) => { const [px, pz] = at((u0 + u1) / 2, (t0 + t1) / 2); return b.box(m, px, y0 + (v0 + v1) / 2, pz, fx ? t1 - t0 : u1 - u0, v1 - v0, fx ? u1 - u0 : t1 - t0); };
+    const T = 0.03, nb = Math.max(1, Math.round((w - T) / 0.5)), bw = (w - T) / nb, n = Math.max(2, Math.round((sy - 0.1) / 0.35)), sh = (sy - 0.1 - T) / n;
+    for (let i = 0; i <= nb; i++) pc(mat, -w / 2 + i * bw, -w / 2 + i * bw + T, 0, sy, 0, dep);                              // the uprights
+    for (let j = 0; j < n; j++) pc(mat, -w / 2 + T, w / 2 - T, 0.1 - T + sh * j, 0.1 + sh * j, 0.012, dep - 0.012);               // the shelves
+    pc(mat, -w / 2 - 0.02, w / 2 + 0.02, sy - T, sy, 0, dep + 0.02);                                                         // the top
+    // a claret bottle, lying along +z from its base to its lip
+    const geo = BM.statuaryGeo('bottle', () => { const g = new THREE.LatheGeometry([[0.001, 0], [0.038, 0.004], [0.038, 0.19], [0.016, 0.235], [0.015, 0.3], [0.001, 0.3]].map(p => new THREE.Vector2(p[0], p[1])), 8); g.rotateX(Math.PI / 2); return g; });
+    const R = 0.038, pitch = 0.082, per = Math.max(1, Math.floor((bw - T - 0.012) / pitch));
+    const lay = (u, v, m) => {
+      const back = rnd() < 0.12, t = dep - 0.34 + (rnd() - 0.5) * 0.03, [px, pz] = at(u, back ? t + 0.3 : t);
+      b.mesh(geo, m, px, y0 + v + R, pz, 1, 1, 1, back ? ry + Math.PI : ry).userData.noShadow = true;
+    };
+    for (let j = 0; j < n; j++) for (let i = 0; i < nb; i++) {
+      const fill = rnd(), mats = rnd() < 0.5 ? 'bottleDust' : 'darkGlass', uc = -w / 2 + T + (i + 0.5) * bw - T / 2, v = 0.1 + sh * j, from = rnd() < 0.5 ? -1 : 1;
+      if (fill < 0.42) continue;                                                              // an empty bin
+      const rows = fill < 0.62 ? [1 + Math.floor(rnd() * per)] : fill < 0.84 ? [per, Math.floor(rnd() * per)] : [per, per - 1, Math.floor(rnd() * (per - 1))];
+      rows.forEach((count, r) => { const full = r % 2 ? per - 1 : per;
+        for (let q = 0; q < Math.min(count, full); q++) lay(uc + from * ((q - (full - 1) / 2) * pitch), v + r * pitch * 0.866, rnd() < 0.25 ? (mats === 'darkGlass' ? 'bottleDust' : 'darkGlass') : mats); });
+    }
   },
   bookcase(b, mat, cx, cz, y0, sx, sy, sz, front, name) {
     const fx = front[0], fz = front[1], rack = /wine|jar/.test(name || '');
@@ -450,11 +518,13 @@ function pieceOf(name) {
   if (/narrow bed|^bed$|^bed /.test(n) || n === 'bed') return 'bed';
   if (/cot/.test(n)) return 'cot';
   if (/headboard/.test(n)) return 'panel';
-  if (/pantry shelves|linen shelves|store shelves/.test(n)) return 'shelves';
+  if (/pantry shelves|linen shelves|store shelves|jar shelves/.test(n)) return 'shelves';
   if (/whatnot/.test(n)) return 'whatnot';
+  if (/filing cabinet/.test(n)) return 'filing';
   if (/wardrobe|press|cabinet|dresser/.test(n)) return 'cupboard';
   if (/sideboard|chest of drawers|dressing table/.test(n)) return 'drawers';
-  if (/bookcase|wine rack/.test(n)) return 'bookcase';
+  if (/wine rack/.test(n)) return 'winerack';
+  if (/bookcase/.test(n)) return 'bookcase';
   if (/trunk|tea chest|hall chest/.test(n)) return 'trunk';
   if (/bath$/.test(n)) return 'bath';
   if (/basin/.test(n)) return 'basin';
@@ -462,6 +532,7 @@ function pieceOf(name) {
   if (/^range$/.test(n)) return 'range';
   if (/desk/.test(n)) return 'desk';
   if (/stand$|side table|bedside|landing table|nursery table|shelf$/.test(n)) return 'stand';
+  if (/lectern/.test(n)) return 'lectern';
   if (/table|bench|lectern/.test(n)) return 'table';
   return null;
 }
@@ -475,7 +546,7 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   const built = () => {
     // which way a case piece faces: away from the nearest wall
     let front = [0, 1];
-    if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
+    if (piece === 'cupboard' || piece === 'filing' || piece === 'drawers' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
       let best = Infinity;
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));
@@ -510,10 +581,22 @@ const DRAPE = {};
 BM.drapeGeo = function (kind) {
   if (DRAPE[kind]) return DRAPE[kind];
   const N = 72, top = [0, 0.4, 0.72, 0.92, 1.0], skirt = [[0.012, 0.9], [0.03, 0.62], [0.045, 0.3], [0.06, 0.04], [0.11, 0.012]];
-  const R = th => Math.pow(Math.pow(Math.abs(Math.cos(th)) / 0.5, 6) + Math.pow(Math.abs(Math.sin(th)) / 0.5, 6), -1 / 6);   // a box's plan, its corners rounded
+  let R = th => Math.pow(Math.pow(Math.abs(Math.cos(th)) / 0.5, 6) + Math.pow(Math.abs(Math.sin(th)) / 0.5, 6), -1 / 6);   // a box's plan, its corners rounded
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const H = kind === 'sofa' ? (u, v) => Math.max(0.5, sm(-0.14, -0.3, v), 0.74 * sm(0.3, 0.42, Math.abs(u))) + 0.012 * Math.cos(u * 9) * Math.cos(v * 7)
+    : kind === 'piano' ? (u, v) => (1 - 0.24 * sm(-0.4, -0.46, v)) * (1 - 0.012 * (1 - Math.cos(u * 6.283) * Math.cos(v * 6.283)))   // (the lid, and the step down over the keys)
     : (u, v) => 1 - 0.0175 * (1 - Math.cos(u * 6.283) * Math.cos(v * 6.283));
+  if (kind === 'piano') {
+    // a grand piano's plan: the keyboard across one end (v = -0.5), the straight spine down the bass side (u = -0.5), the
+    // bentside curving in from the treble side to a narrow tail. Where a ray from the middle leaves it, corners softened.
+    const O = [[-0.5, -0.5], [0.5, -0.5], [0.5, -0.12], [0.47, 0.02], [0.37, 0.16], [0.23, 0.28], [0.1, 0.39], [0.0, 0.46], [-0.12, 0.5], [-0.4, 0.5], [-0.5, 0.45]];
+    const ray = th => { const c = Math.cos(th), s = Math.sin(th); let best = 0.5;
+      for (let i = 0; i < O.length; i++) { const a = O[i], b = O[(i + 1) % O.length], ex = b[0] - a[0], ey = b[1] - a[1], den = c * ey - s * ex; if (Math.abs(den) < 1e-9) continue;
+        const t = (a[0] * ey - a[1] * ex) / den, q = (a[0] * s - a[1] * c) / den; if (t > 0 && q >= -1e-6 && q <= 1 + 1e-6) best = t; }
+      return best; };
+    const dth = Math.PI * 2 / N;
+    R = th => (ray(th - dth) + 2 * ray(th) + ray(th + dth)) / 4;
+  }
   const rows = top.length + skirt.length, pos = [], uv = [], idx = [];
   for (let k = 0; k < rows; k++) for (let i = 0; i <= N; i++) {
     const th = i / N * Math.PI * 2, r = R(th), ca = Math.cos(th), sa = Math.sin(th);
@@ -727,6 +810,53 @@ function painting(style, seed, aspect) {
   if (sitter) m.userData.sitter = sitter;                         // where its eyes are (49zc: they move)
   return PAINT[key] = m;
 }
+
+/* A child's drawing in wax crayon on a sheet of paper (Eleanor's): a house with the sun out, a pony, a girl, an apple tree, and the big house
+   under a black sky with one window lit. BM.crayonMat(n) is the n-th of the five. */
+const CRAYON = {};
+BM.crayonMat = function (n) {
+  n = ((n | 0) % 5 + 5) % 5;
+  if (CRAYON[n]) return CRAYON[n];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+  const g = c.getContext('2d'), r = BM.mulberry32(n * 31 + 7), W = 128, H = 96;
+  g.fillStyle = '#ece4cf'; g.fillRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // a crayon line: gone over three times, never quite in the same place
+  const line = (col, w, pts) => { g.strokeStyle = col; for (let k = 0; k < 3; k++) { g.globalAlpha = 0.55; g.lineWidth = w * (0.7 + r() * 0.5); g.beginPath(); pts.forEach((p, i) => { const x = p[0] + (r() - 0.5) * 2.2, y = p[1] + (r() - 0.5) * 2.2; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); } g.globalAlpha = 1; };
+  const scribble = (col, x0, y0, x1, y1, k) => { const pts = []; for (let i = 0; i <= k; i++) pts.push([x0 + (x1 - x0) * (i / k), i % 2 ? y0 : y1]); line(col, 3, pts); };
+  const ring = (col, cx, cy, rad) => { const pts = []; for (let i = 0; i <= 14; i++) pts.push([cx + Math.cos(i / 14 * 6.283) * rad, cy + Math.sin(i / 14 * 6.283) * rad]); line(col, 2.5, pts); };
+  scribble('#4f8a3a', 4, 84, 124, 92, 26);                                                    // the grass along the bottom
+  if (n === 0) {          // a house, smoke from its chimney, the sun
+    line('#b03a2a', 3, [[38, 82], [38, 46], [90, 46], [90, 82], [38, 82]]); line('#7a3a1c', 3, [[32, 46], [64, 22], [96, 46]]);
+    line('#3a4a8a', 2.5, [[58, 82], [58, 62], [70, 62], [70, 82]]); line('#3a4a8a', 2.5, [[44, 52], [54, 52], [54, 60], [44, 60], [44, 52]]); line('#3a4a8a', 2.5, [[74, 52], [84, 52], [84, 60], [74, 60], [74, 52]]);
+    line('#555555', 2.5, [[80, 34], [80, 22], [86, 22], [86, 38]]); line('#777777', 2, [[84, 18], [90, 12], [86, 8], [94, 4]]);
+    ring('#e0b020', 18, 16, 8); for (let i = 0; i < 8; i++) line('#e0b020', 2, [[18 + Math.cos(i * 0.785) * 11, 16 + Math.sin(i * 0.785) * 11], [18 + Math.cos(i * 0.785) * 16, 16 + Math.sin(i * 0.785) * 16]]);
+  } else if (n === 1) {   // a pony
+    line('#8a5a2a', 4, [[34, 50], [84, 48], [88, 60], [36, 62], [34, 50]]); scribble('#8a5a2a', 38, 52, 84, 60, 16);
+    for (const x of [40, 50, 74, 84]) line('#8a5a2a', 3, [[x, 62], [x + (x < 60 ? -2 : 2), 84]]);
+    line('#8a5a2a', 4, [[84, 50], [96, 30], [106, 28], [108, 38], [98, 40]]); line('#3a2a1a', 2.5, [[92, 34], [86, 44]]); line('#3a2a1a', 2.5, [[96, 28], [98, 22]]); line('#3a2a1a', 3, [[34, 52], [24, 60], [26, 72]]);
+    line('#2a2a2a', 2, [[102, 32], [103, 33]]); line('#b03a2a', 2.5, [[52, 20], [58, 14], [64, 20], [70, 14], [76, 20]]);
+  } else if (n === 2) {   // a girl in a triangle of a dress, her arms out
+    ring('#d89a7a', 64, 26, 9); line('#6a4a1a', 3, [[54, 22], [58, 14], [70, 14], [74, 22]]); line('#2a2a2a', 2, [[60, 25], [61, 26]]); line('#2a2a2a', 2, [[67, 25], [68, 26]]); line('#b03a2a', 2, [[60, 30], [64, 32], [68, 30]]);
+    line('#3a5aa8', 3, [[64, 36], [46, 70], [82, 70], [64, 36]]); scribble('#3a5aa8', 52, 62, 78, 68, 10);
+    line('#d89a7a', 2.5, [[58, 46], [40, 40]]); line('#d89a7a', 2.5, [[70, 46], [88, 40]]); line('#2a2a2a', 2.5, [[56, 70], [56, 84]]); line('#2a2a2a', 2.5, [[72, 70], [72, 84]]);
+    ring('#e0b020', 108, 14, 7);
+  } else if (n === 3) {   // a tree with apples on it, flowers under it
+    line('#6a4220', 5, [[62, 84], [62, 50]]); line('#6a4220', 5, [[66, 84], [66, 50]]); ring('#3f8a3a', 64, 34, 22); ring('#3f8a3a', 64, 34, 15); scribble('#3f8a3a', 46, 24, 82, 44, 14);
+    for (const [x, y] of [[54, 30], [70, 26], [74, 42], [58, 44], [64, 34]]) ring('#c0281c', x, y, 2.4);
+    for (const x of [22, 34, 96, 108]) { line('#4f8a3a', 2, [[x, 84], [x, 72]]); ring(x % 3 ? '#c03a8a' : '#e0b020', x, 69, 3); }
+  } else {                // the big house with its towers, under a black sky; one window lit, high up
+    line('#555555', 3, [[30, 82], [30, 44], [98, 44], [98, 82]]); line('#555555', 3, [[22, 82], [22, 26], [34, 26], [34, 44]]); line('#555555', 3, [[94, 44], [94, 26], [106, 26], [106, 82]]);
+    line('#555555', 3, [[20, 26], [28, 14], [36, 26]]); line('#555555', 3, [[92, 26], [100, 14], [108, 26]]);
+    for (const [x, y] of [[40, 52], [56, 52], [72, 52], [86, 52], [40, 66], [86, 66]]) line('#2a2a2a', 2.5, [[x, y], [x + 5, y], [x + 5, y + 6], [x, y + 6], [x, y]]);
+    line('#2a2a2a', 3, [[60, 82], [60, 66], [68, 66], [68, 82]]);
+    for (let k = 0; k < 5; k++) scribble('#1c1c22', 4 + k * 4, 2 + k * 2, 124 - k * 5, 10 + k * 2, 30);
+    line('#e0b020', 3, [[97, 30], [103, 30], [103, 37], [97, 37], [97, 30]]); scribble('#e0b020', 98, 31, 102, 36, 4);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  const m = new THREE.MeshPhongMaterial({ map: t, shininess: 4 }); m.userData.unique = true;
+  return CRAYON[n] = m;
+};
 BM.painting = painting;
 
 /* A framed picture on a wall: x,y,z its centre on the wall face, ry facing into the room. */

@@ -155,13 +155,13 @@ BM.buildChapel = function (B, game) {
     'The last entries, in a careful hand:\n\n14 March 1979. Burial: Charles Albert Blackthorn. Family present.\n2 June 1981. Burial: Edmund Blackthorn. Family present.\n9 January 1983. Burial: Margaret Blackthorn. None present.',
     'On the facing page, by itself, in pencil:',
     '"April 1975. A service for Miss Eleanor, said here without leave, because nobody else would come. I have laid her outside the railings, where they cannot pretend she was one of them, and where she can see the house. I keep the lamp by her stone, and the grass short. Forgive me, both of you. — W.G."',
-  ].join('\n\n'), [58.15, 1.1, cz - 0.95], [0, 1], { book: true });
+  ].join('\n\n'), [58.15, 1.0, cz - 0.85], [0, 1], { visual: false });   // (the register lying open on the lectern's desk: 31-furniture)
   // dust, a fallen hymn book, a cobweb in the rafters
   for (let i = 0; i < 4; i++) B.box('fabricRed', 54 + rnd() * 3.5, 0.06, iz0 + 0.4 + rnd() * 4.4, 0.16, 0.04, 0.12, rnd() * 3);
 
   /* ---- the lights: lanterns at the door, the corona over the nave, the red sanctuary lamp ---- */
   for (const s of [-1, 1]) estate({ id: 'chapel-lantern' + (s > 0 ? 'n' : 's'), name: 'Chapel door lantern', kind: 'incandescent', style: 'lantern', pos: [x0 - 0.35, 2.4, CH.doorZ + s * 1.25], nx: -1, colour: 0xffc070, target: 1.0, range: 8 });
-  const corona = estate({ id: 'chapel-corona', name: 'Chapel corona', kind: 'incandescent', style: 'chandelier', pos: [56.0, 3.2, cz], ceiling: eaves - 0.2, colour: 0xffc786, target: 1.5, range: 10 });
+  const corona = estate({ id: 'chapel-corona', name: 'Chapel corona', kind: 'incandescent', style: 'chandelier', pos: [57.0, 3.2, cz], ceiling: eaves - 0.22, colour: 0xffc786, target: 1.5, range: 10 });
   const sanctuary = estate({ id: 'chapel-sanctuary', name: 'Sanctuary lamp', kind: 'incandescent', style: 'none', pos: [59.3, 2.4, cz], colour: 0xff3020, target: 0.5, range: 4 });
   B.box('brass', 59.3, 3.3, cz, 0.012, 1.8, 0.012);
   sanctuary.bulb = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0x200404 }), 59.3, 2.4, cz, 0.12, 0.16, 0.12); sanctuary.bulb.userData.dynamic = true;

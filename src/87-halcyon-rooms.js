@@ -186,7 +186,7 @@ BM.buildHalcyonRooms = function (B, game) {
   K.table(B, -25.65, -6, F1, 1.2, 0.5, Math.PI / 2, { top: 'hOak', h: 0.75, tag: 'desk' });
   K.diningChair(B, -25.0, -6, F1, -Math.PI / 2, { wood: 'hOak', mat: 'hFabricStone' });
   B.mesh(G.cyl, 'hBrass', -25.75, F1 + 0.76, -5.6, 0.14, 0.02, 0.14); B.mesh(G.post, 'hBrass', -25.75, F1 + 0.98, -5.6, 0.015, 0.44, 0.015); B.mesh(G.sphere, 'hOpal', -25.7, F1 + 1.22, -5.6, 0.16);
-  K.books(B, -25.7, F1 + 0.775, -6.3, 3, 0.3);
+  K.books(B, -25.7, F1 + 0.748, -6.3, 3, 0.3);
   K.loungeChair(B, -11.2, -15, F1, Math.PI - 0.5, { mat: 'hBoucle', ottoman: false }); K.sideTable(B, -12.2, -15.8, F1);
   B.boxE('hOak', -8.75, -8.1, F1, C2 - 0.6, -16.4, -6);
   for (let z = -16.4; z <= -6; z += 0.6933) B.boxE('hBlackSteel', -8.752, -8.75, F1 + 0.05, C2 - 0.65, z - 0.0015, z + 0.0015);

@@ -564,6 +564,7 @@ const MAT_DEFS = {
   boards: [0x9a8c76, 'oldwood', 0.5, 4, { bump: 2 }],
   doorGreen: [0x3b5e48, 'oldwood', 0.55, 14, { bump: 1.2 }],   // a back door in dark Brunswick green, the grain showing through old paint
   darkGlass: [0x0b0d10, null, 0, 120],
+  bottleDust: [0x3d4139, null, 0, 6],   // a wine bottle under fifty years of cellar dust
   candleGlow: [0x5a3410, null, 0, 0, { emissive: 0x6a3a10 }],
   dustSheet: [0xa8a49a, 'plaster', 0.9, 2],
   drape: [0x4a1218, 'carpet', 1.6, 6],
@@ -847,7 +848,7 @@ class Builder {
         seg(s, e, head, y1);
         const d = {
           id: op.id || ('door' + this.doorways.length), x: axis === 'x' ? op.at : c, z: axis === 'x' ? c : op.at,
-          y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room,
+          y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room, head: head - y0,
         };
         this.doorways.push(d);
         // casing
@@ -875,7 +876,7 @@ class Builder {
         this.phys.addWall(gx[0], gx[1], gx[2], gx[3], sill, head, { kind: 'glass' });
       } else if (op.type === 'arch') {
         seg(s, e, y0 + (op.head || 3), y1);
-        this.doorways.push({ id: op.id || ('arch' + this.doorways.length), x: axis === 'x' ? op.at : c, z: axis === 'x' ? c : op.at, y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room });
+        this.doorways.push({ id: op.id || ('arch' + this.doorways.length), x: axis === 'x' ? op.at : c, z: axis === 'x' ? c : op.at, y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room, head: (op.head || 3) - 0.12 });
       }
       cur = e;
     }

@@ -1387,6 +1387,7 @@ const MAT_DEFS = {
   boards: [0x9a8c76, 'oldwood', 0.5, 4, { bump: 2 }],
   doorGreen: [0x3b5e48, 'oldwood', 0.55, 14, { bump: 1.2 }],   // a back door in dark Brunswick green, the grain showing through old paint
   darkGlass: [0x0b0d10, null, 0, 120],
+  bottleDust: [0x3d4139, null, 0, 6],   // a wine bottle under fifty years of cellar dust
   candleGlow: [0x5a3410, null, 0, 0, { emissive: 0x6a3a10 }],
   dustSheet: [0xa8a49a, 'plaster', 0.9, 2],
   drape: [0x4a1218, 'carpet', 1.6, 6],
@@ -1670,7 +1671,7 @@ class Builder {
         seg(s, e, head, y1);
         const d = {
           id: op.id || ('door' + this.doorways.length), x: axis === 'x' ? op.at : c, z: axis === 'x' ? c : op.at,
-          y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room,
+          y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room, head: head - y0,
         };
         this.doorways.push(d);
         // casing
@@ -1698,7 +1699,7 @@ class Builder {
         this.phys.addWall(gx[0], gx[1], gx[2], gx[3], sill, head, { kind: 'glass' });
       } else if (op.type === 'arch') {
         seg(s, e, y0 + (op.head || 3), y1);
-        this.doorways.push({ id: op.id || ('arch' + this.doorways.length), x: axis === 'x' ? op.at : c, z: axis === 'x' ? c : op.at, y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room });
+        this.doorways.push({ id: op.id || ('arch' + this.doorways.length), x: axis === 'x' ? op.at : c, z: axis === 'x' ? c : op.at, y: y0, axis, width: op.w, thick: t, zone: this.zone, room: this.room, head: (op.head || 3) - 0.12 });
       }
       cur = e;
     }
@@ -2204,7 +2205,7 @@ const PIECES = {
   },
   // a rocking horse on bow rockers: dappled body, arched neck, a red saddle
   rockinghorse(b, mat, cx, cz, y0, sx, sy, sz) {
-    const along = sx >= sz, L = Math.max(sx, sz), at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u], rot = along ? 0 : Math.PI / 2;
+    const along = sx >= sz, L = Math.max(sx, sz), at = (u, v) => along ? [cx + u, cz + v] : [cx + v, cz + u], rot = 0;   // (the body and the head are stretched along its length; they are not turned as well)
     for (const ev of [-1, 1]) for (let k = 0; k < 5; k++) {   // the bows: a shallow arc in five pieces
       const t = (k + 0.5) / 5 - 0.5, [x, z] = at(t * L * 0.95, ev * 0.14), y = y0 + 0.03 + Math.pow(t * 2, 2) * 0.09;
       const p = b.box('darkWood', x, y, z, along ? L * 0.95 / 5 + 0.02 : 0.04, 0.05, along ? 0.04 : L * 0.95 / 5 + 0.02); if (along) p.rotation.z = -t * 0.75; else p.rotation.x = t * 0.75; p.updateMatrix();
@@ -2289,7 +2290,7 @@ const PIECES = {
       b.box(mat, x, y0 + sy * 0.82, cz, 0.06, 0.32, 0.18);   // the cheek that carries the rollers
       b.box(mat, x, y0 + 0.04, cz, 0.06, 0.06, sz);           // the foot
     }
-    b.box(mat, cx, y0 + 0.2, cz, sx - 0.1, 0.04, 0.04);
+    b.box(mat, cx, y0 + 0.09, cz, sx - 0.1, 0.04, 0.04);    // the stretcher, on the feet
     b.box(mat, cx, y0 + sy - 0.03, cz, sx - 0.04, 0.05, 0.08);
     b.box('wood', cx, y0 + sy * 0.58, cz + sz * 0.15, sx - 0.12, 0.02, sz * 0.5);   // the board the washing comes out on
   },
@@ -2350,6 +2351,46 @@ const PIECES = {
     b.box(mat, cx, y0 + sy + 0.03, cz, sx + 0.1, 0.06, sz + 0.1);
     b.box('darkWood', cx, y0 + 0.05, cz, sx + 0.04, 0.1, sz + 0.04);
   },
+  /* A steel filing cabinet: deep drawers one over another, each with its pull and a card in a holder, a lock at the top. */
+  // a lectern: a stepped foot, a turned pillar with its collars, a sloped desk with a ledge, and a great book lying open on it
+  lectern(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], ry = Math.atan2(fx, fz), w = Math.min(sx, sz), a = 0.42;
+    b.box(mat, cx, y0 + 0.03, cz, w * 0.82, 0.06, w * 0.82); b.box(mat, cx, y0 + 0.085, cz, w * 0.6, 0.05, w * 0.6);
+    const top = y0 + sy - 0.2;                                                   // where the pillar ends, under the desk
+    b.mesh(G.post, mat, cx, (y0 + 0.11 + top) / 2, cz, 0.1, top - y0 - 0.11, 0.1);
+    for (const [y, d, h] of [[y0 + 0.14, 0.16, 0.06], [y0 + 0.11 + (top - y0 - 0.11) * 0.45, 0.14, 0.04], [top - 0.03, 0.17, 0.06]]) b.mesh(G.post, mat, cx, y, cz, d, h, d);
+    b.box(mat, cx, top + 0.04, cz, w * 0.42, 0.08, w * 0.42, ry);
+    // the desk, sloped down to the reader: (u across, v down the slope, n off its face)
+    const cy = y0 + sy - 0.1, ca = Math.cos(a), sa = Math.sin(a), c = Math.cos(ry), sn = Math.sin(ry);
+    const on = (m, u, v, n, su, st, sv, tilt) => {
+      const lz = v * ca + n * sa, ly = -v * sa + n * ca;
+      const o = b.mesh(G.box, m, cx + c * u + sn * lz, cy + ly, cz - sn * u + c * lz, su, st, sv, 0);
+      o.rotation.set(a, ry, tilt || 0, 'YXZ'); o.updateMatrix(); return o;
+    };
+    const dw = w * 1.02, dd = w * 0.86;
+    on(mat, 0, 0, 0, dw, 0.03, dd);                                              // the board
+    on(mat, 0, dd / 2 - 0.012, 0.03, dw, 0.035, 0.024);                          // the ledge the book rests against
+    // the book: its boards, the two blocks of leaves falling away from the gutter, a ribbon down the page
+    const bw = Math.min(0.5, dw - 0.06), bh = Math.min(0.34, dd - 0.08), v0 = dd / 2 - 0.03 - bh / 2;
+    on('leather', 0, v0, 0.021, bw, 0.012, bh);
+    on('paper', -bw / 4, v0, 0.042, bw / 2 - 0.012, 0.03, bh - 0.02, 0.05); on('paper', bw / 4, v0, 0.042, bw / 2 - 0.012, 0.03, bh - 0.02, -0.05);
+    on('fabricRed', 0.03, v0 + 0.02, 0.06, 0.012, 0.002, bh - 0.02);
+    for (const sgn of [-1, 1]) for (let i = 0; i < 6; i++) on('black', sgn * bw / 4, v0 - bh / 2 + 0.05 + i * (bh - 0.1) / 5, 0.0585, bw / 2 - 0.07, 0.001, 0.008, sgn * -0.05);   // lines of writing
+  },
+  filing(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, d = fx ? sx : sz;
+    const n = Math.max(2, Math.round(sy / 0.32)), dh = (sy - 0.06) / n;
+    const at = (m, u, y, out, su, sv, st) => b.box(m, cx + fx * (d / 2 + out) + (fz ? u : 0), y, cz + fz * (d / 2 + out) + (fx ? u : 0), fx ? st : su, sv, fz ? st : su);
+    for (let i = 0; i < n; i++) {
+      const y = y0 + 0.04 + dh * (i + 0.5);
+      at(mat, 0, y, 0.006, w - 0.05, dh - 0.025, 0.012);                  // the drawer's front
+      at('metal', 0, y + dh * 0.2, 0.024, w * 0.36, 0.02, 0.024);         // its pull
+      at('brass', 0, y - dh * 0.1, 0.0135, 0.1, 0.05, 0.003);             // the card holder
+      at('paper', 0, y - dh * 0.1, 0.0155, 0.084, 0.034, 0.002);          // and its card
+    }
+    at('brass', w / 2 - 0.06, y0 + sy - 0.045, 0.014, 0.02, 0.02, 0.006);   // the lock
+  },
   drawers(b, mat, cx, cz, y0, sx, sy, sz, front) {
     b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
     const fx = front[0], fz = front[1], w = fx ? sz : sx;
@@ -2360,6 +2401,34 @@ const PIECES = {
       for (const e of [-1, 1]) b.mesh(G.sphere, 'brass', cx + fx * (sx / 2 + 0.02) + (fz ? e * w * 0.25 : 0), y, cz + fz * (sz / 2 + 0.02) + (fx ? e * w * 0.25 : 0), 0.016);
     }
     b.box(mat, cx, y0 + sy + 0.015, cz, sx + 0.04, 0.03, sz + 0.04);
+  },
+  /* A wine rack in a cellar: a deal frame of bins on stout shelves, the bottles laid down in them on their sides, necks
+     to the front, a row nestled on a row where a bin is still full. A good many bins are empty: the cellar was drunk
+     half dry before the house was shut, and nothing has been laid down since. */
+  winerack(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1];
+    const w = fx ? sz : sx, dep = fx ? sx : sz, ry = Math.atan2(fx, fz), rnd = BM.mulberry32(Math.round(cx * 31 + cz * 17) + 5);
+    // (u along its width, v up, t from its back to its front)
+    const at = (u, t) => [cx + fz * u + fx * (t - dep / 2), cz - fx * u + fz * (t - dep / 2)];
+    const pc = (m, u0, u1, v0, v1, t0, t1) => { const [px, pz] = at((u0 + u1) / 2, (t0 + t1) / 2); return b.box(m, px, y0 + (v0 + v1) / 2, pz, fx ? t1 - t0 : u1 - u0, v1 - v0, fx ? u1 - u0 : t1 - t0); };
+    const T = 0.03, nb = Math.max(1, Math.round((w - T) / 0.5)), bw = (w - T) / nb, n = Math.max(2, Math.round((sy - 0.1) / 0.35)), sh = (sy - 0.1 - T) / n;
+    for (let i = 0; i <= nb; i++) pc(mat, -w / 2 + i * bw, -w / 2 + i * bw + T, 0, sy, 0, dep);                              // the uprights
+    for (let j = 0; j < n; j++) pc(mat, -w / 2 + T, w / 2 - T, 0.1 - T + sh * j, 0.1 + sh * j, 0.012, dep - 0.012);               // the shelves
+    pc(mat, -w / 2 - 0.02, w / 2 + 0.02, sy - T, sy, 0, dep + 0.02);                                                         // the top
+    // a claret bottle, lying along +z from its base to its lip
+    const geo = BM.statuaryGeo('bottle', () => { const g = new THREE.LatheGeometry([[0.001, 0], [0.038, 0.004], [0.038, 0.19], [0.016, 0.235], [0.015, 0.3], [0.001, 0.3]].map(p => new THREE.Vector2(p[0], p[1])), 8); g.rotateX(Math.PI / 2); return g; });
+    const R = 0.038, pitch = 0.082, per = Math.max(1, Math.floor((bw - T - 0.012) / pitch));
+    const lay = (u, v, m) => {
+      const back = rnd() < 0.12, t = dep - 0.34 + (rnd() - 0.5) * 0.03, [px, pz] = at(u, back ? t + 0.3 : t);
+      b.mesh(geo, m, px, y0 + v + R, pz, 1, 1, 1, back ? ry + Math.PI : ry).userData.noShadow = true;
+    };
+    for (let j = 0; j < n; j++) for (let i = 0; i < nb; i++) {
+      const fill = rnd(), mats = rnd() < 0.5 ? 'bottleDust' : 'darkGlass', uc = -w / 2 + T + (i + 0.5) * bw - T / 2, v = 0.1 + sh * j, from = rnd() < 0.5 ? -1 : 1;
+      if (fill < 0.42) continue;                                                              // an empty bin
+      const rows = fill < 0.62 ? [1 + Math.floor(rnd() * per)] : fill < 0.84 ? [per, Math.floor(rnd() * per)] : [per, per - 1, Math.floor(rnd() * (per - 1))];
+      rows.forEach((count, r) => { const full = r % 2 ? per - 1 : per;
+        for (let q = 0; q < Math.min(count, full); q++) lay(uc + from * ((q - (full - 1) / 2) * pitch), v + r * pitch * 0.866, rnd() < 0.25 ? (mats === 'darkGlass' ? 'bottleDust' : 'darkGlass') : mats); });
+    }
   },
   bookcase(b, mat, cx, cz, y0, sx, sy, sz, front, name) {
     const fx = front[0], fz = front[1], rack = /wine|jar/.test(name || '');
@@ -2504,11 +2573,13 @@ function pieceOf(name) {
   if (/narrow bed|^bed$|^bed /.test(n) || n === 'bed') return 'bed';
   if (/cot/.test(n)) return 'cot';
   if (/headboard/.test(n)) return 'panel';
-  if (/pantry shelves|linen shelves|store shelves/.test(n)) return 'shelves';
+  if (/pantry shelves|linen shelves|store shelves|jar shelves/.test(n)) return 'shelves';
   if (/whatnot/.test(n)) return 'whatnot';
+  if (/filing cabinet/.test(n)) return 'filing';
   if (/wardrobe|press|cabinet|dresser/.test(n)) return 'cupboard';
   if (/sideboard|chest of drawers|dressing table/.test(n)) return 'drawers';
-  if (/bookcase|wine rack/.test(n)) return 'bookcase';
+  if (/wine rack/.test(n)) return 'winerack';
+  if (/bookcase/.test(n)) return 'bookcase';
   if (/trunk|tea chest|hall chest/.test(n)) return 'trunk';
   if (/bath$/.test(n)) return 'bath';
   if (/basin/.test(n)) return 'basin';
@@ -2516,6 +2587,7 @@ function pieceOf(name) {
   if (/^range$/.test(n)) return 'range';
   if (/desk/.test(n)) return 'desk';
   if (/stand$|side table|bedside|landing table|nursery table|shelf$/.test(n)) return 'stand';
+  if (/lectern/.test(n)) return 'lectern';
   if (/table|bench|lectern/.test(n)) return 'table';
   return null;
 }
@@ -2529,7 +2601,7 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   const built = () => {
     // which way a case piece faces: away from the nearest wall
     let front = [0, 1];
-    if (piece === 'cupboard' || piece === 'drawers' || piece === 'bookcase' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
+    if (piece === 'cupboard' || piece === 'filing' || piece === 'drawers' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
       let best = Infinity;
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));
@@ -2564,10 +2636,22 @@ const DRAPE = {};
 BM.drapeGeo = function (kind) {
   if (DRAPE[kind]) return DRAPE[kind];
   const N = 72, top = [0, 0.4, 0.72, 0.92, 1.0], skirt = [[0.012, 0.9], [0.03, 0.62], [0.045, 0.3], [0.06, 0.04], [0.11, 0.012]];
-  const R = th => Math.pow(Math.pow(Math.abs(Math.cos(th)) / 0.5, 6) + Math.pow(Math.abs(Math.sin(th)) / 0.5, 6), -1 / 6);   // a box's plan, its corners rounded
+  let R = th => Math.pow(Math.pow(Math.abs(Math.cos(th)) / 0.5, 6) + Math.pow(Math.abs(Math.sin(th)) / 0.5, 6), -1 / 6);   // a box's plan, its corners rounded
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const H = kind === 'sofa' ? (u, v) => Math.max(0.5, sm(-0.14, -0.3, v), 0.74 * sm(0.3, 0.42, Math.abs(u))) + 0.012 * Math.cos(u * 9) * Math.cos(v * 7)
+    : kind === 'piano' ? (u, v) => (1 - 0.24 * sm(-0.4, -0.46, v)) * (1 - 0.012 * (1 - Math.cos(u * 6.283) * Math.cos(v * 6.283)))   // (the lid, and the step down over the keys)
     : (u, v) => 1 - 0.0175 * (1 - Math.cos(u * 6.283) * Math.cos(v * 6.283));
+  if (kind === 'piano') {
+    // a grand piano's plan: the keyboard across one end (v = -0.5), the straight spine down the bass side (u = -0.5), the
+    // bentside curving in from the treble side to a narrow tail. Where a ray from the middle leaves it, corners softened.
+    const O = [[-0.5, -0.5], [0.5, -0.5], [0.5, -0.12], [0.47, 0.02], [0.37, 0.16], [0.23, 0.28], [0.1, 0.39], [0.0, 0.46], [-0.12, 0.5], [-0.4, 0.5], [-0.5, 0.45]];
+    const ray = th => { const c = Math.cos(th), s = Math.sin(th); let best = 0.5;
+      for (let i = 0; i < O.length; i++) { const a = O[i], b = O[(i + 1) % O.length], ex = b[0] - a[0], ey = b[1] - a[1], den = c * ey - s * ex; if (Math.abs(den) < 1e-9) continue;
+        const t = (a[0] * ey - a[1] * ex) / den, q = (a[0] * s - a[1] * c) / den; if (t > 0 && q >= -1e-6 && q <= 1 + 1e-6) best = t; }
+      return best; };
+    const dth = Math.PI * 2 / N;
+    R = th => (ray(th - dth) + 2 * ray(th) + ray(th + dth)) / 4;
+  }
   const rows = top.length + skirt.length, pos = [], uv = [], idx = [];
   for (let k = 0; k < rows; k++) for (let i = 0; i <= N; i++) {
     const th = i / N * Math.PI * 2, r = R(th), ca = Math.cos(th), sa = Math.sin(th);
@@ -2781,6 +2865,53 @@ function painting(style, seed, aspect) {
   if (sitter) m.userData.sitter = sitter;                         // where its eyes are (49zc: they move)
   return PAINT[key] = m;
 }
+
+/* A child's drawing in wax crayon on a sheet of paper (Eleanor's): a house with the sun out, a pony, a girl, an apple tree, and the big house
+   under a black sky with one window lit. BM.crayonMat(n) is the n-th of the five. */
+const CRAYON = {};
+BM.crayonMat = function (n) {
+  n = ((n | 0) % 5 + 5) % 5;
+  if (CRAYON[n]) return CRAYON[n];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+  const g = c.getContext('2d'), r = BM.mulberry32(n * 31 + 7), W = 128, H = 96;
+  g.fillStyle = '#ece4cf'; g.fillRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // a crayon line: gone over three times, never quite in the same place
+  const line = (col, w, pts) => { g.strokeStyle = col; for (let k = 0; k < 3; k++) { g.globalAlpha = 0.55; g.lineWidth = w * (0.7 + r() * 0.5); g.beginPath(); pts.forEach((p, i) => { const x = p[0] + (r() - 0.5) * 2.2, y = p[1] + (r() - 0.5) * 2.2; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); } g.globalAlpha = 1; };
+  const scribble = (col, x0, y0, x1, y1, k) => { const pts = []; for (let i = 0; i <= k; i++) pts.push([x0 + (x1 - x0) * (i / k), i % 2 ? y0 : y1]); line(col, 3, pts); };
+  const ring = (col, cx, cy, rad) => { const pts = []; for (let i = 0; i <= 14; i++) pts.push([cx + Math.cos(i / 14 * 6.283) * rad, cy + Math.sin(i / 14 * 6.283) * rad]); line(col, 2.5, pts); };
+  scribble('#4f8a3a', 4, 84, 124, 92, 26);                                                    // the grass along the bottom
+  if (n === 0) {          // a house, smoke from its chimney, the sun
+    line('#b03a2a', 3, [[38, 82], [38, 46], [90, 46], [90, 82], [38, 82]]); line('#7a3a1c', 3, [[32, 46], [64, 22], [96, 46]]);
+    line('#3a4a8a', 2.5, [[58, 82], [58, 62], [70, 62], [70, 82]]); line('#3a4a8a', 2.5, [[44, 52], [54, 52], [54, 60], [44, 60], [44, 52]]); line('#3a4a8a', 2.5, [[74, 52], [84, 52], [84, 60], [74, 60], [74, 52]]);
+    line('#555555', 2.5, [[80, 34], [80, 22], [86, 22], [86, 38]]); line('#777777', 2, [[84, 18], [90, 12], [86, 8], [94, 4]]);
+    ring('#e0b020', 18, 16, 8); for (let i = 0; i < 8; i++) line('#e0b020', 2, [[18 + Math.cos(i * 0.785) * 11, 16 + Math.sin(i * 0.785) * 11], [18 + Math.cos(i * 0.785) * 16, 16 + Math.sin(i * 0.785) * 16]]);
+  } else if (n === 1) {   // a pony
+    line('#8a5a2a', 4, [[34, 50], [84, 48], [88, 60], [36, 62], [34, 50]]); scribble('#8a5a2a', 38, 52, 84, 60, 16);
+    for (const x of [40, 50, 74, 84]) line('#8a5a2a', 3, [[x, 62], [x + (x < 60 ? -2 : 2), 84]]);
+    line('#8a5a2a', 4, [[84, 50], [96, 30], [106, 28], [108, 38], [98, 40]]); line('#3a2a1a', 2.5, [[92, 34], [86, 44]]); line('#3a2a1a', 2.5, [[96, 28], [98, 22]]); line('#3a2a1a', 3, [[34, 52], [24, 60], [26, 72]]);
+    line('#2a2a2a', 2, [[102, 32], [103, 33]]); line('#b03a2a', 2.5, [[52, 20], [58, 14], [64, 20], [70, 14], [76, 20]]);
+  } else if (n === 2) {   // a girl in a triangle of a dress, her arms out
+    ring('#d89a7a', 64, 26, 9); line('#6a4a1a', 3, [[54, 22], [58, 14], [70, 14], [74, 22]]); line('#2a2a2a', 2, [[60, 25], [61, 26]]); line('#2a2a2a', 2, [[67, 25], [68, 26]]); line('#b03a2a', 2, [[60, 30], [64, 32], [68, 30]]);
+    line('#3a5aa8', 3, [[64, 36], [46, 70], [82, 70], [64, 36]]); scribble('#3a5aa8', 52, 62, 78, 68, 10);
+    line('#d89a7a', 2.5, [[58, 46], [40, 40]]); line('#d89a7a', 2.5, [[70, 46], [88, 40]]); line('#2a2a2a', 2.5, [[56, 70], [56, 84]]); line('#2a2a2a', 2.5, [[72, 70], [72, 84]]);
+    ring('#e0b020', 108, 14, 7);
+  } else if (n === 3) {   // a tree with apples on it, flowers under it
+    line('#6a4220', 5, [[62, 84], [62, 50]]); line('#6a4220', 5, [[66, 84], [66, 50]]); ring('#3f8a3a', 64, 34, 22); ring('#3f8a3a', 64, 34, 15); scribble('#3f8a3a', 46, 24, 82, 44, 14);
+    for (const [x, y] of [[54, 30], [70, 26], [74, 42], [58, 44], [64, 34]]) ring('#c0281c', x, y, 2.4);
+    for (const x of [22, 34, 96, 108]) { line('#4f8a3a', 2, [[x, 84], [x, 72]]); ring(x % 3 ? '#c03a8a' : '#e0b020', x, 69, 3); }
+  } else {                // the big house with its towers, under a black sky; one window lit, high up
+    line('#555555', 3, [[30, 82], [30, 44], [98, 44], [98, 82]]); line('#555555', 3, [[22, 82], [22, 26], [34, 26], [34, 44]]); line('#555555', 3, [[94, 44], [94, 26], [106, 26], [106, 82]]);
+    line('#555555', 3, [[20, 26], [28, 14], [36, 26]]); line('#555555', 3, [[92, 26], [100, 14], [108, 26]]);
+    for (const [x, y] of [[40, 52], [56, 52], [72, 52], [86, 52], [40, 66], [86, 66]]) line('#2a2a2a', 2.5, [[x, y], [x + 5, y], [x + 5, y + 6], [x, y + 6], [x, y]]);
+    line('#2a2a2a', 3, [[60, 82], [60, 66], [68, 66], [68, 82]]);
+    for (let k = 0; k < 5; k++) scribble('#1c1c22', 4 + k * 4, 2 + k * 2, 124 - k * 5, 10 + k * 2, 30);
+    line('#e0b020', 3, [[97, 30], [103, 30], [103, 37], [97, 37], [97, 30]]); scribble('#e0b020', 98, 31, 102, 36, 4);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  const m = new THREE.MeshPhongMaterial({ map: t, shininess: 4 }); m.userData.unique = true;
+  return CRAYON[n] = m;
+};
 BM.painting = painting;
 
 /* A framed picture on a wall: x,y,z its centre on the wall face, ry facing into the room. */
@@ -3055,7 +3186,7 @@ BM.updateFountain = function (game, dt, t) {
   return true;
 };
 BM.statuaryGeo = once;
-BM.robeGeo = robe;                // (the same folds hang from a hook in the spa)
+BM.ringGeo = () => once('ring', () => new THREE.TorusGeometry(0.5, 0.045, 6, 20));   // a round iron or brass ring, one unit across, lying in the xy plane
 BM.waterMaterial = waterMaterial; // running water, for the pool garden // for one-off turned shapes elsewhere in the grounds
 })();
 </script>
@@ -3276,7 +3407,11 @@ BM.drawFitting = function (B, style, o, rec) {
       }
       // falls through: a caged bulb where the model is not on board
     case 'cage': {
-      // a bare bulb in a wire cage under a cast cap: cellars and outbuildings
+      // a bare bulb in a wire cage under a cast cap: cellars and outbuildings. Where it is told how high the ceiling is, it hangs
+      // from it: on a length of conduit from a box on the ceiling, or, for a long drop, on its flex
+      if (o.ceiling && o.ceiling - (y + 0.17) > 0.02) { const len = o.ceiling - (y + 0.17), flex = len > 0.7;
+        B.mesh(G.post, flex ? 'black' : 'metalDark', x, y + 0.17 + len / 2, z, flex ? 0.012 : 0.026, len, flex ? 0.012 : 0.026).userData.noShadow = true;
+        B.mesh(G.cyl, 'metalDark', x, o.ceiling - 0.012, z, 0.09, 0.024, 0.09); }
       B.mesh(lathe('cageCap', [[0.001, 0.06], [0.05, 0.06], [0.1, 0.02], [0.11, 0.0], [0.001, 0.0]], 14), 'metalDark', x, y + 0.12, z, 1, 1, 1);
       const glass = glowing(rec, 0xd8dcd0, 90);
       B.mesh(lathe('cageGlass', [[0.08, 0.12], [0.09, 0.05], [0.08, -0.04], [0.04, -0.09], [0.001, -0.1]], 14), glass, x, y, z, 1, 1, 1);
@@ -3586,6 +3721,10 @@ BM.updateFans = function (game, dt) {
    long behind (0.8 of the front unless given); r is how far its middle
    stands off the rail's (the rail's half thickness and a little); ry turns
    its front to face the room (0: towards +z).
+
+   A coat or a robe on a hook hangs from its collar: the shoulders slump, the
+   body falls in a few long folds, and the sleeves hang empty at its sides.
+   BM.coat(B, mat, x, y, z, ry, { len }) hangs one from a hook at x, y, z.
    ========================================================================== */
 (function () {
 'use strict';
@@ -3635,6 +3774,50 @@ function towelGeo(w, front, back, r) {
     return g;
   });
 }
+
+const coatGeo = () => BM.statuaryGeo('coat', () => {
+  const P = [[0.001, 0], [0.19, 0], [0.2, 0.02], [0.2, 0.3], [0.205, 0.55], [0.21, 0.7], [0.19, 0.78], [0.12, 0.83], [0.07, 0.86], [0.06, 0.9], [0.001, 0.9]];
+  const g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(p[0], p[1])), 24), pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i), r = Math.hypot(px, pz); if (r < 0.01) continue;
+    const a = Math.atan2(pz, px), k = 1 + ((0.012 + 0.03 * (1 - py / 0.9)) * Math.sin(a * 5 + py * 2.2) - 0.02 * (1 - py / 0.9)) / r; pos.setXYZ(i, px * k, py, pz * k); }
+  g.computeVertexNormals(); return g; });
+BM.coat = function (B, mat, x, y, z, ry, o) {
+  const len = (o && o.len) || 0.9, k = len / 0.9, c = Math.cos(ry || 0), sn = Math.sin(ry || 0);
+  const body = B.mesh(coatGeo(), mat, x, y - len, z, 1, k, 0.32, ry || 0);
+  for (const e of [-1, 1]) B.mesh(BM.G.cyl, mat, x + c * e * 0.2 + sn * 0.012, y - 0.47 * k, z - sn * e * 0.2 + c * 0.012, 0.085, 0.58 * k, 0.07, ry || 0);
+  return body;
+};
+
+/* Wicker: willow rods woven over upright stakes, each rod over one stake and under the next, the rows stepped. */
+BM.TEX_EXTRA = BM.TEX_EXTRA || {};
+BM.TEX_EXTRA.wicker = { size: 128, draw(g, s, r) {
+  g.fillStyle = '#2e1f10'; g.fillRect(0, 0, s, s);
+  const rows = 16, cols = 8, rh = s / rows, cw = s / cols;
+  for (let j = 0; j < rows; j++) for (let i = (j % 2); i < cols + 2; i += 2) {
+    const v = 150 + Math.round(r() * 45), y = j * rh, x = (i - 1) * cw + cw * 0.5 - cw * 0.92;
+    const gr = g.createLinearGradient(0, y, 0, y + rh);
+    gr.addColorStop(0, 'rgb(' + Math.round(v * 0.5) + ',' + Math.round(v * 0.37) + ',' + Math.round(v * 0.2) + ')');
+    gr.addColorStop(0.42, 'rgb(' + v + ',' + Math.round(v * 0.77) + ',' + Math.round(v * 0.46) + ')');
+    gr.addColorStop(1, 'rgb(' + Math.round(v * 0.45) + ',' + Math.round(v * 0.33) + ',' + Math.round(v * 0.18) + ')');
+    g.fillStyle = gr; g.fillRect(x, y + 0.5, cw * 1.84, rh - 1);
+    for (const e of [x, x + cw * 1.84 - 2]) { g.fillStyle = 'rgba(20,12,4,0.45)'; g.fillRect(e, y + 0.5, 2, rh - 1); }   // (where it dips under the next stake)
+  }
+} };
+BM.MAT_EXTRA = BM.MAT_EXTRA || {};
+BM.MAT_EXTRA.wicker = [0xffffff, 'wicker', 5, 10, { bump: 2 }];
+
+/* A packing crate: boarded sides, battens down its corners and round its top and bottom, two across the lid.
+   x, z its middle, y0 what it stands on. */
+BM.crate = function (B, x, y0, z, sx, sy, sz, mat) {
+  const b = 0.05, p = 0.012;
+  B.box(mat || 'boards', x, y0 + sy / 2, z, sx - 2 * p, sy - 0.006, sz - 2 * p);
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) B.box('wood', x + ex * (sx - b) / 2, y0 + sy / 2, z + ez * (sz - b) / 2, b, sy, b);
+  for (const y of [y0 + b / 2, y0 + sy - b / 2]) {
+    for (const ez of [-1, 1]) B.box('wood', x, y, z + ez * (sz - p) / 2, sx - 2 * b, b, p);
+    for (const ex of [-1, 1]) B.box('wood', x + ex * (sx - p) / 2, y, z, p, b, sz - 2 * b);
+  }
+  for (const e of [-1, 1]) B.box('wood', x + e * sx * 0.25, y0 + sy + 0.006, z, b * 1.4, 0.012, sz);
+};
 
 BM.towel = function (B, mat, x, y, z, w, front, o) {
   o = o || {};
@@ -3846,7 +4029,7 @@ const REAL = [
   [/^washstand$/, 'painted_wooden_cabinet', CASE],
   [/^bed$/, q => Math.min(q.sx, q.sz) >= 1.5 ? 'GothicBed_01' : null, { fit: 'true', face: 'bed', max: 1.08, stretch: 1.22 }],
   [/^servant bed$/, 'iron_bedstead', { fit: 'true', face: 'bed', max: 1.0, stretch: 1.15 }],
-  [/^trunk$|^toy chest$|^linen chest$/, 'treasure_chest', CASE],
+  [/^trunk$|^toy chest$|^linen chest$|^tack chest$/, 'treasure_chest', CASE],
   [/^(garden |yard )?bench$/, 'WoodenTable_01', LONG],
   [/^(hall )?settle$/, 'painted_wooden_bench', { fit: 'true', face: 'case', max: 1.15, stretch: 1.4 }],
 ];
@@ -5380,7 +5563,12 @@ BM.buildMansion = function (B, game) {
   game.yardDoor = B.hingedDoor({ id: 'yard-door', axis: 'x', at: -4.5, c: -12, w: 1.2, h: 2.1, hinge: 'high', swing: 1, outside: -1, style: 'glazed', mat: 'doorGreen', dur: 1.4, sound: 'creak', label: 'the back door', wallT: 0.4 });
   game.sideDoor = B.hingedDoor({ id: 'back-door', axis: 'z', at: -5, c: 18, w: 1.2, h: 2.1, hinge: 'low', swing: -1, outside: 1, mat: 'darkWood', dur: 1.4, sound: 'creak', label: 'the side door', wallT: 0.4 });
   game.frontDoors = B.hingedDoor({ id: 'front-doors', axis: 'x', at: 0, c: 12.0, w: 2.4, h: 3.1, hinge: 'both', swing: -1, mat: 'darkWood', dur: 3.2, sound: 'groan', label: 'the front doors', wallT: 0.4, maxAngle: 1.7 });
-  B.mesh(G.ring, 'brass', -0.3, 1.5, 12.26, 0.18, 0.18, 0.18); B.mesh(G.ring, 'brass', 0.3, 1.5, 12.26, 0.18, 0.18, 0.18); // the knockers
+  // the knockers: on each leaf a brass ring hung from a boss, a stud under it to strike (they are on the doors, and swing with them)
+  for (const l of game.frontDoors.leaves) {
+    const u = l.sign * 0.9, f = 0.057;
+    for (const m of [B.mesh(G.sphere, 'brass', u, 1.58, f + 0.01, 0.08, 0.08, 0.05, 0, l.pivot), B.mesh(BM.ringGeo(), 'brass', u, 1.49, f + 0.014, 0.17, 0.17, 0.17, 0, l.pivot),
+      B.mesh(G.sphere, 'brass', u, 1.405, f + 0.006, 0.04, 0.04, 0.03, 0, l.pivot)]) { m.userData.dynamic = true; m.castShadow = false; }
+  }
   // porch steps and lanterns
   B.boxE('flag', -3, 3, 0, 0.06, 12.2, 15.2);
   for (const sx of [-1, 1]) {
@@ -5504,7 +5692,7 @@ BM.buildMansion = function (B, game) {
     'To supplying and fitting one electric motor to the Lane gates, with closing contact let into the drive, so that the gates close of themselves upon any car or person passing in.',
     'To one control switch for the same, fitted in the cellar as instructed, on the house supply, the gates to be opened from that switch and from nowhere else. The release in the lodge to draw the bolt only.',
     'We would respectfully note that a gate which cannot be opened from the lodge is contrary to usual practice. Fitted as instructed. Paid, with thanks.',
-  ].join('\n\n'), [12, 1.12, 0.08], [0, 1], { book: true });
+  ].join('\n\n'), [12, 1.05, -0.05], [0, 1], { visual: false });   // (the great book lying open on the lectern's desk: 31-furniture)
 
   /* ---- BACK SITTING ROOM (west), with the television ---- */
   B.room = 'back sitting';
@@ -5555,7 +5743,21 @@ BM.buildMansion = function (B, game) {
   B.boxE('tile', -13.9, -6.1, 0, 0.02, -11.8, -4.1);
   B.furniture('wood', -10, -8.0, 0, 2.6, 0.9, 1.2, 'kitchen table');
   B.furniture('metalDark', -13.5, -9.6, 0, 0.8, 0.95, 3.4, 'range');
-  B.furniture('white', -9.7, -11.45, 0, 2.4, 0.9, 0.6, 'sink unit');   // under the window
+  B.furniture(null, -9.7, -11.45, 0, 2.4, 0.9, 0.6, 'sink unit');   // under the window
+  // (a painted cupboard, not a white block: three doors with their knobs, a dark kick space under them, and the bay under the sink
+  //  left open, the way they were: the waste and its trap, the two supplies, and the stopcock on the rising main with its red handle.
+  //  The stopcock (49zg) had been drawn inside the solid block.)
+  B.boxE('white', -10.9, -9.7, 0, 0.9, -11.75, -11.15); B.boxE('white', -9.1, -8.5, 0, 0.9, -11.75, -11.15);
+  B.boxE('white', -9.7, -9.1, 0, 0.12, -11.75, -11.15); B.boxE('white', -9.7, -9.1, 0.84, 0.9, -11.75, -11.15);
+  B.boxE('paintedWood', -9.7, -9.1, 0.12, 0.84, -11.75, -11.72);
+  for (let i = 0; i < 4; i++) { if (i === 2) continue; const dx = -10.6 + i * 0.6; B.box('white', dx, 0.5, -11.143, 0.56, 0.66, 0.014); B.box('paintedWood', dx, 0.5, -11.1345, 0.44, 0.54, 0.004); B.mesh(G.sphere, 'porcelain', dx + (i % 2 ? -0.22 : 0.22), 0.6, -11.126, 0.03); }
+  B.box('black', -10.3, 0.06, -11.148, 1.16, 0.11, 0.006); B.box('black', -8.8, 0.06, -11.148, 0.56, 0.11, 0.006);
+  B.mesh(G.post, 'metal', -9.58, 0.7, -11.45, 0.045, 0.28, 0.045);                                         // the waste, down from the sink
+  B.mesh(G.cyl, 'metal', -9.58, 0.5, -11.45, 0.1, 0.15, 0.1); B.mesh(G.cyl, 'brass', -9.58, 0.42, -11.45, 0.06, 0.02, 0.06);   // its bottle trap, the cleaning cap under it
+  { const w = B.mesh(G.post, 'metal', -9.58, 0.53, -11.6, 0.045, 0.24, 0.045); w.rotation.x = Math.PI / 2; w.updateMatrix(); }   // and away through the wall
+  B.mesh(G.post, 'brass', -9.4, 0.48, -11.69, 0.022, 0.72, 0.022);                                         // the hot supply, up the back
+  B.mesh(G.post, 'brass', -9.25, 0.48, -11.2, 0.026, 0.72, 0.026);                                         // the rising main, with the stopcock on it
+  B.box('brass', -9.25, 0.8, -11.45, 0.02, 0.02, 0.5);
   { // a deep white Belfast sink with a dark well, a wooden draining board each side, and two brass taps off the wall
     const sx = -9.7, sz = -11.45;
     B.box('porcelain', sx, 0.93, sz - 0.04, 0.8, 0.06, 0.5);
@@ -5807,18 +6009,16 @@ BM.buildMansion = function (B, game) {
   B.wall('z', 6, -12, 2, { mat: 'brick', y0: CY, y1: 0 }, [door(0.6, 'd-cellar-e')]);
   // wine racks, boiler, coal
   B.furniture('wood', -17.5, -5, CY, 0.6, 2.2, 6.0, 'wine rack');
-  for (let i = 0; i < 24; i++) B.mesh(G.cyl, 'fabricGreen', -17.45, CY + 0.3 + (i % 6) * 0.33, -7.4 + Math.floor(i / 6) * 1.6, 0.09, 0.3, 0.09).userData.bottle = true;
-  B.furniture('metalDark', -3.5, -0.5, CY, 1.6, 2.2, 1.6, 'boiler');
-  B.mesh(G.cyl, 'metalDark', -3.5, CY + 2.9, -0.5, 0.3, 1.4, 0.3);
-  B.fixture({ id: 'cellar-1', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -5], colour: 0xffbb70, target: 0.9, range: 7 });
-  B.fixture({ id: 'cellar-2', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [0, -0.6, -6], colour: 0xffbb70, target: 1.0, range: 8 });
-  B.fixture({ id: 'cellar-3', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -5], colour: 0xffbb70, target: 0.9, range: 7, dead: true });
-  B.fixture({ id: 'cellar-4', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -1], colour: 0xffbb70, target: 0.8, range: 7 });
-  roomSwitch('sw-cellar', 'Cellar lights', [17.75, -1.8, -9.2], [-1, 0], ['cellar-1', 'cellar-2', 'cellar-3', 'cellar-4', 'cellar-5']);
-  // a coal heap, and the gate motor's cable running up the wall from the box by the boiler
-  B.mesh(G.lowSphere, 'black', 8, CY + 0.35, -10.5, 2.6, 0.9, 2.2);
-  B.box('metalDark', 17.78, CY + 1.6, -5.5, 0.04, 3.2, 0.06);
-  B.box('metalDark', 17.78, CY + 3.15, -8.5, 0.04, 0.06, 6.0);
+  B.furniture(null, -3.5, -0.5, CY, 1.6, 2.2, 1.6, 'boiler');   // (the boiler itself, its flue and its coal: 46b-furnish)
+  B.fixture({ id: 'cellar-1', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -5], ceiling: -0.2, colour: 0xffbb70, target: 0.9, range: 7 });
+  B.fixture({ id: 'cellar-2', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [0, -0.6, -6], ceiling: -0.2, colour: 0xffbb70, target: 1.0, range: 8 });
+  B.fixture({ id: 'cellar-3', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -5], ceiling: -0.2, colour: 0xffbb70, target: 0.9, range: 7, dead: true });
+  B.fixture({ id: 'cellar-4', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [12, -0.6, -1], ceiling: -0.2, colour: 0xffbb70, target: 0.8, range: 7 });
+  roomSwitch('sw-cellar', 'Cellar lights', [-3.0, -1.8, -11.75], [0, 1],   // (at the foot of the stairs)
+    ['cellar-1', 'cellar-2', 'cellar-3', 'cellar-4', 'cellar-5']);
+  // the gate motor's cable: up the wall from the box by the boiler, and away along it under the ceiling
+  B.box('metalDark', -1.6, CY + 1.6, 1.78, 0.06, 3.2, 0.04);
+  B.box('metalDark', -3.78, CY + 2.94, 1.78, 4.3, 0.06, 0.04);
 };
 })();
 </script>
@@ -5905,10 +6105,18 @@ BM.buildAppliances = function (B, game) {
     a.light = B.fixture({ id: id + '-glow', name: name + ' glow', circuit, kind: 'emergency', style: 'none', pos: [x + nx * 0.5, y + 0.35, z + nz * 0.5], colour: 0xff6a20, target: 0.6, range: 4.5, on: false, noFail: true, corona: 0 });
     return a;
   };
-  const fridge = (id, name, circuit, x, y, z, nx, nz) => {
-    const along = nx !== 0;
-    B.box('white', x + nx * 0.02, y + 1.12, z + nz * 0.02, along ? 0.02 : 0.08, 0.3, along ? 0.08 : 0.02);
-    const tell = B.box(BM.Own(0x101010), x + nx * 0.37, y + 1.45, z + nz * 0.37 + (along ? 0.2 : 0), 0.04, 0.04, 0.04);
+  /* A refrigerator of the sixties, drawn on the box that B.furniture has stood there (x, z its middle; w across its front, d deep, h high; it
+     faces nx, nz): the door a finger proud of the cabinet, a long chrome pull on two stand-offs, the maker's name on a strip, two hinges, a dark
+     kick strip, and the pilot lamp that glows while it runs. */
+  const fridge = (id, name, circuit, x, y, z, nx, nz, w, d, h) => {
+    const g = group(x + nx * d / 2, y, z + nz * d / 2, Math.atan2(nx, nz));                 // (local +z is out of the front)
+    B.box('white', 0, 0.14 + (h - 0.18) / 2, 0.013, w - 0.03, h - 0.18, 0.026, 0, g);
+    B.box('metalDark', 0, 0.065, 0.004, w - 0.04, 0.09, 0.008, 0, g);
+    B.box('chrome', w / 2 - 0.09, h * 0.62, 0.062, 0.026, 0.34, 0.022, 0, g);
+    for (const e of [-1, 1]) B.box('chrome', w / 2 - 0.09, h * 0.62 + e * 0.14, 0.04, 0.022, 0.03, 0.03, 0, g);
+    for (const yy of [0.3, h - 0.2]) B.box('chrome', -w / 2 + 0.012, yy, 0.02, 0.02, 0.07, 0.03, 0, g);
+    B.mesh(G.plane, BM.labelMat('COLDHARBOUR', { w: 256, h: 40, size: 26, bg: '#b9bec4', fg: '#2a2e34' }), -0.05, h - 0.13, 0.0275, 0.2, 0.032, 1, 0, g);
+    const tell = B.box(BM.Own(0x101010), w / 2 - 0.09, h - 0.13, 0.03, 0.022, 0.022, 0.012, 0, g);
     tell.userData.dynamic = true;
     const a = grid.addAppliance({ id, name, kind: 'fridge', circuit, room: B.room, pos: [x, y + 0.8, z] });
     a.object = tell;
@@ -5933,15 +6141,35 @@ BM.buildAppliances = function (B, game) {
     a.object = hands;
     return a;
   };
+  /* A radiogram of the fifties: a long low walnut cabinet on four turned legs; the speaker behind cloth and gilt bars along most of its front, the
+     wireless's dial, its knobs and its push keys at one end; and that end's lid stood open on its stay over the record deck in its well.
+     (x, z its middle; it faces nx, nz.) */
   const radiogram = (id, name, circuit, x, y, z, nx, nz) => {
-    const along = nx !== 0;
-    B.box('darkWood', x, y + 0.82, z, along ? 0.5 : 1.0, 0.04, along ? 1.0 : 0.5);
-    const g = group(x + (along ? 0 : -0.15), y + 0.86, z + (along ? -0.15 : 0));
+    const c = group(x, y, z, Math.atan2(nx, nz)), W = 1.2, D = 0.5, box = (m, X, Y, Z, sx, sy, sz) => B.box(m, X, Y, Z, sx, sy, sz, 0, c);
+    box('darkWood', 0, 0.48, 0, W, 0.64, D);
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) { B.mesh(G.post, 'darkWood', ex * (W / 2 - 0.08), 0.085, ez * (D / 2 - 0.07), 0.05, 0.15, 0.05, 0, c); B.mesh(G.post, 'brass', ex * (W / 2 - 0.08), 0.012, ez * (D / 2 - 0.07), 0.042, 0.024, 0.042, 0, c); }
+    box('darkWood', -0.27, 0.83, 0, 0.66, 0.06, D);                                              // the fixed top, over the speaker
+    for (const ez of [-1, 1]) box('darkWood', 0.33, 0.83, ez * (D / 2 - 0.012), 0.54, 0.06, 0.024);  // the well's rim
+    box('darkWood', 0.588, 0.83, 0, 0.024, 0.06, D - 0.048);
+    box('cream', 0.318, 0.804, 0, 0.516, 0.008, D - 0.048);                                      // the deck plate in the bottom of it
+    { const lid = box('darkWood', 0.33, 1.106, -0.207, 0.54, 0.02, D); lid.rotation.x = -1.396; lid.updateMatrix(); }
+    { const stay = box('brass', 0.57, 0.975, -0.09, 0.006, 0.318, 0.006); stay.rotation.x = -0.763; stay.updateMatrix(); }
+    // the front: the cloth and its bars; the dial, three knobs and the wave-change keys
+    box('fabricCream', -0.26, 0.48, D / 2 + 0.003, 0.62, 0.5, 0.006);
+    for (const bx of [-0.47, -0.33, -0.19, -0.05]) box('gilt', bx, 0.48, D / 2 + 0.008, 0.008, 0.5, 0.004);
+    B.mesh(G.plane, BM.labelMat('LONG    MEDIUM    SHORT    VHF', { w: 256, h: 64, size: 17, bg: '#e8dcae', fg: '#3a2a18' }), 0.34, 0.66, D / 2 + 0.004, 0.36, 0.09, 1, 0, c);
+    box('gilt', 0.34, 0.607, D / 2 + 0.004, 0.38, 0.008, 0.006);
+    for (const kx of [0.2, 0.34, 0.48]) { const k = B.mesh(G.cyl, 'cream', kx, 0.52, D / 2 + 0.018, 0.045, 0.036, 0.045, 0, c); k.rotation.x = Math.PI / 2; k.updateMatrix(); }
+    for (let i = 0; i < 5; i++) box('cream', 0.22 + i * 0.06, 0.4, D / 2 + 0.01, 0.045, 0.022, 0.02);
+    // the record on its platter (it turns), the spindle, and the pick-up arm on its pivot
+    const g = new THREE.Group(); g.position.set(0.25, 0.808, 0.01); c.add(g);
     B.mesh(G.cyl, 'black', 0, 0.01, 0, 0.3, 0.02, 0.3, 0, g);
     B.mesh(G.cyl, 'fabricRed', 0, 0.022, 0, 0.1, 0.005, 0.1, 0, g);
-    B.box('chrome', 0.1, 0.03, 0.04, 0.12, 0.01, 0.02, 0, g);
+    B.box('cream', 0.028, 0.0252, 0, 0.026, 0.001, 0.008, 0, g);
+    B.mesh(G.post, 'chrome', 0, 0.03, 0, 0.008, 0.03, 0.008, 0, g);
     dyn(g);
-    B.box('chrome', x + (along ? -0.15 : 0.22), y + 0.9, z + (along ? 0.22 : -0.15), 0.02, 0.06, 0.25);
+    B.mesh(G.cyl, 'chrome', 0.5, 0.833, -0.15, 0.034, 0.05, 0.034, 0, c);
+    { const arm = box('chrome', 0.43, 0.856, -0.075, 0.012, 0.008, 0.205); arm.rotation.y = -0.751; arm.updateMatrix(); const head = box('black', 0.36, 0.849, 0, 0.022, 0.014, 0.036); head.rotation.y = -0.751; head.updateMatrix(); }
     const a = grid.addAppliance({ id, name, kind: 'record', circuit, room: B.room, pos: [x, y + 0.9, z] });
     a.object = g;
     return a;
@@ -5977,16 +6205,18 @@ BM.buildAppliances = function (B, game) {
   /* ======================= THE HOUSE ======================= */
   B.zone = 'mansion'; B.levelName = 'ground';
   B.room = 'kitchen';
+  B.room = 'pantry';   // (the refrigerator stands in the pantry; its handle and its lamp used to hang in the air in the kitchen, where it once stood)
   B.furniture('white', -17.4, -6.55, 0, 0.7, 1.6, 0.68, 'fridge');
-  const kFridge = fridge('kitchen-fridge', 'Fridge', 'ground', -12.6, 0, -4.55, 0, -1);
-  control(kFridge, [-17.03, 1.0, -6.55], [1, 0]);
+  const kFridge = fridge('kitchen-fridge', 'Fridge', 'ground', -17.4, 0, -6.55, 1, 0, 0.68, 0.7, 1.6);
+  control(kFridge, [-17.0, 1.0, -6.55], [1, 0]);
+  B.room = 'kitchen';
   const kKettle = kettle('kitchen-kettle', 'Kettle', 'ground', -8.9, 0.9, -11.4, 0);
   control(kKettle, [-9.3, 1.0, -11.3], [0, 1]);
-  clock('kitchen-clock', 'Kitchen clock', 'ground', -11, 2.7, -4.13, 0, -1);
+  clock('kitchen-clock', 'Kitchen clock', 'ground', -11, 3.3, -4.13, 0, -1);   // (on the wall above the cupboards: it had been behind them)
   B.room = 'drawing';
-  B.furniture('darkWood', 6.5, 5.0, 0, 0.8, 0.82, 1.2, 'radiogram');
-  const record = radiogram('drawing-radiogram', 'Radiogram', 'east', 6.5, 0, 5.0, 1, 0);
-  control(record, [6.95, 0.85, 5.0], [1, 0]);
+  B.furniture(null, 6.36, 5.0, 0, 0.52, 0.86, 1.2, 'radiogram');
+  const record = radiogram('drawing-radiogram', 'Radiogram', 'east', 6.36, 0, 5.0, 1, 0);
+  control(record, [6.66, 0.85, 5.0], [1, 0]);
   // the back sitting room television throws its light too
   const oldTv = grid.appliances.find(a => a.id === 'tv');
   if (oldTv) { B.room = 'back sitting'; oldTv.light = B.fixture({ id: 'tv-glow', name: 'Television screen', circuit: oldTv.circuit, kind: 'emergency', style: 'none', pos: [-15.7, 1.05, 2.7], colour: 0x9fb8ff, target: 0.55, range: 5, lightType: 'flicker', on: false, noFail: true, corona: 0 }); }
@@ -6528,8 +6758,7 @@ BM.buildGothic = function (B, game) {
   for (const x of [T.x0, T.x1]) for (const z of [T.z0, T.z1]) { B.box('gothicStone', x, T.top + 1, z, 0.7, 2, 0.7); B.mesh(G.pyramid, 'slate', x, T.top + 3.3, z, 0.8, 2.6, 0.8); }
   B.mesh(G.pyramid, 'slate', 0, T.top + 0.35 + 5.6, (T.z0 + T.z1) / 2, 7.2, 11.2, 5.4);
   B.mesh(G.post, 'iron', 0, T.top + 12.4, (T.z0 + T.z1) / 2, 0.06, 1.8, 0.06);
-  B.box('iron', 0, T.top + 12.9, (T.z0 + T.z1) / 2, 0.9, 0.05, 0.05);
-  B.box('iron', 0.2, T.top + 13.2, (T.z0 + T.z1) / 2, 0.5, 0.3, 0.02); // the weathervane's pennant
+  // (the weathervane that turns on this rod, and the compass arms under it: 49zf-sky)
 
   /* ---- inside the tower ---- */
   // the base room over the roof, reached by a ladder from the attic through a hatch
@@ -6596,8 +6825,8 @@ BM.buildGothic = function (B, game) {
   B.fixture({ id: 'clock-dial-2', name: 'Dial lamp', circuit: 'attic', kind: 'incandescent', style: 'bulkhead', pos: [1.3, 18.2, IZ1 - 0.06], nz: -1, colour: 0xffd8a0, target: 1.0, range: 7, on: false });
   B.fixture({ id: 'clock-face', name: 'Clock face', circuit: 'attic', kind: 'incandescent', style: 'none', pos: [0, 18.6, T.z1 + 0.2], colour: 0xffe2b0, target: 1.6, range: 18, spot: true, dir: [0, -0.35, 1], on: false, noFail: true, corona: 0.8 });
   B.lightSwitch('sw-clock-dial', 'Clock dial lights', [-1.6, T.clock + 1.4, IZ0 + 1.55], [0, 1], ['clock-dial-1', 'clock-dial-2', 'clock-face']);
-  B.fixture({ id: 'clock-room-bulb', name: 'Clock room bulb', circuit: 'attic', style: 'cage', pos: [0, T.clock + 2.6, 9.0], colour: 0xffc070, target: 0.9, range: 7 });
-  B.fixture({ id: 'tower-base-bulb', name: 'Tower stair bulb', circuit: 'attic', style: 'cage', pos: [0, T.base + 2.4, 9.5], colour: 0xffc070, target: 0.9, range: 8, flicker: 0.15 });
+  B.fixture({ id: 'clock-room-bulb', name: 'Clock room bulb', circuit: 'attic', style: 'cage', pos: [0, T.clock + 2.6, 9.0], ceiling: 20.8, colour: 0xffc070, target: 0.9, range: 7 });
+  B.fixture({ id: 'tower-base-bulb', name: 'Tower stair bulb', circuit: 'attic', style: 'cage', pos: [0, T.base + 2.4, 9.5], ceiling: 14.95, colour: 0xffc070, target: 0.9, range: 8, flicker: 0.15 });
   B.lightSwitch('sw-clock-room', 'Tower lights', [-2.2, T.clock + 1.4, IZ0 + 1.55], [0, 1], ['clock-room-bulb', 'tower-base-bulb', 'belfry-bulb']);
   // a ladder on up to the belfry
   for (let i = 0; i < 12; i++) B.box('wood', 2.9, T.clock + 0.4 + i * 0.4, 9.1, 0.6, 0.05, 0.08);
@@ -6628,7 +6857,7 @@ BM.buildGothic = function (B, game) {
     hammer.traverse(o => { o.userData.dynamic = true; });
     game.towerClock.hammer = hammer; game.towerClock.bellPos = { x: 0, y: T.belfry + 2.4, z: 10.3 }; game.towerClock.mechPos = { x: 0, y: T.clock + 1.2, z: 10.25 };
   }
-  B.fixture({ id: 'belfry-bulb', name: 'Belfry bulb', circuit: 'attic', style: 'cage', pos: [-1.5, T.belfry + 2.2, 9.6], colour: 0xffc070, target: 0.8, range: 7, flicker: 0.25 });
+  B.fixture({ id: 'belfry-bulb', name: 'Belfry bulb', circuit: 'attic', style: 'cage', pos: [-1.5, T.belfry + 2.2, 9.6], ceiling: 24.75, colour: 0xffc070, target: 0.8, range: 7, flicker: 0.25 });
   B.levelName = 'ground'; B.room = 'exterior';
 
   /* ---- four octagonal corner towers with slate spires ---- */
@@ -6639,8 +6868,8 @@ BM.buildGothic = function (B, game) {
     const crown = B.mesh(G.post, 'gothicTrim', cx, H + 0.4, cz, R * 2 + 0.8, 0.8, R * 2 + 0.8); crown.rotation.y = Math.PI / 8; crown.updateMatrix();
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; B.box('gothicStone', cx + Math.sin(a) * (R + 0.3), H + 1.1, cz + Math.cos(a) * (R + 0.3), 0.55, 0.7, 0.35, a); }
     B.mesh(G.spire, 'slate', cx, H + 0.8 + 6.5, cz, R * 2 + 0.4, 13, R * 2 + 0.4);
-    B.mesh(G.sphere, 'iron', cx, H + 14.1, cz, 0.3);
-    B.mesh(G.post, 'iron', cx, H + 14.9, cz, 0.05, 1.6, 0.05);
+    B.mesh(G.sphere, 'iron', cx, H + 13.88, cz, 0.3);                 // (the finial: a ball on the spire's point, a rod standing out of it)
+    B.mesh(G.post, 'iron', cx, H + 14.7, cz, 0.05, 1.6, 0.05);
     // lancets on the faces turned away from the house
     const out = Math.atan2(cx, cz);
     [[-0.5, 2.0, {}], [0.5, 9.4, { boarded: true }], [0, 17.2, { lit: cz > 0 && cx < 0 }], [1.3, 9.4, {}], [-1.3, 17.2, {}]].forEach(([da, y, o]) => {
@@ -6781,15 +7010,16 @@ BM.buildDressing = function (B, game) {
     ['library', 'ground', 6.1, 17.8, -3.9, 3.9, 0, 4.0], ['back sitting', 'ground', -17.8, -6.1, -3.9, 3.9, 0, 4.0],
     ['kitchen', 'ground', -13.9, -6.1, -11.8, -4.1, 0, 4.0], ['pantry', 'ground', -17.8, -14.1, -11.8, -4.1, 0, 4.0],
     ['bathroom', 'ground', 6.1, 9.9, -11.8, -4.1, 0, 4.0], ['service', 'ground', 10.1, 17.8, -11.8, -4.1, 0, 4.0],
-    ['corridor', 'ground', -5.9, 3.8, -9.8, -0.1, 0, 4.0], ['hall', 'ground', -5.9, 5.9, 0.1, 11.8, 0, 8.0],
+    ['corridor', 'ground', -5.9, 5.9, -11.8, -0.1, 0, 4.0], ['hall', 'ground', -5.9, 5.9, 0.1, 11.8, 0, 8.0],
     ['bedroom1', 'upper', -17.8, -6.1, 4.1, 11.8, 4.2, 8.0], ['bedroom2', 'upper', 6.1, 17.8, 4.1, 11.8, 4.2, 8.0],
     ["eleanor's sitting room", 'upper', -17.8, -6.1, -3.9, 3.9, 4.2, 8.0], ['gallery', 'upper', 6.1, 17.8, -3.9, 3.9, 4.2, 8.0],
     ["eleanor's bedroom", 'upper', -17.8, -6.1, -11.8, -4.1, 4.2, 8.0],
-    ['nursery', 'upper', 6.1, 17.8, -11.8, -4.1, 4.2, 8.0], ['upper corridor', 'upper', -5.9, 3.8, -11.8, -0.1, 4.2, 8.0],
+    ['nursery', 'upper', 6.1, 17.8, -11.8, -4.1, 4.2, 8.0], ['upper corridor', 'upper', -5.9, 5.9, -11.8, -0.1, 4.2, 8.0],
     ['cellar w', 'cellar', -17.8, -6.1, -11.8, 1.8, -3.2, -0.2], ['cellar', 'cellar', -5.9, 5.9, -11.8, 1.8, -3.2, -0.2],
     ['cellar e', 'cellar', 6.1, 17.8, -11.8, 1.8, -3.2, -0.2],
   ];
   BM.MANOR_ROOMS = R;
+  const LIFT_SHAFT = { x0: 3.9, z0: -4.1 };   // the lift shaft, in the south-east corner of the stair hall on both floors (41-mansion)
 
   /* ---- cobwebs in the ceiling corners of every room ---- */
   const web = (x, y, z, tx, ty, tz, s) => {
@@ -6802,8 +7032,10 @@ BM.buildDressing = function (B, game) {
     return m;
   };
   let webs = 0;
-  for (const [, , x0, x1, z0, z1, , c] of R) {
-    for (const [cx, cz, sx, sz] of [[x0, z0, 1, 1], [x1, z0, -1, 1], [x0, z1, 1, -1], [x1, z1, -1, -1]]) {
+  for (const [name, , x0, x1, z0, z1, , c] of R) {
+    // (the stair hall on both floors: the lift shaft stands in its south-east corner, so that web hangs where the shaft meets the east wall)
+    const se = /corridor/.test(name) ? LIFT_SHAFT.z0 : z1;
+    for (const [cx, cz, sx, sz] of [[x0, z0, 1, 1], [x1, z0, -1, 1], [x0, z1, 1, -1], [x1, se, -1, -1]]) {
       if (rnd() < 0.15) continue;
       const s = 0.8 + rnd() * 0.7;
       web(cx + sx * s * 0.32, c - s * 0.32, cz + sz * s * 0.32, cx + sx * 3, c - 3, cz + sz * 3, s);
@@ -6828,6 +7060,11 @@ BM.buildDressing = function (B, game) {
       else if (side === 1) { x = x0 + (x1 - x0) * t; z = z1 - 0.012; ry = Math.PI; }
       else if (side === 2) { x = x0 + 0.012; z = z0 + (z1 - z0) * t; ry = Math.PI / 2; }
       else { x = x1 - 0.012; z = z0 + (z1 - z0) * t; ry = -Math.PI / 2; }
+      if (/corridor/.test(name)) {
+        // the stair hall: the lift shaft fills its south-east corner, so the east wall is the shaft's south of it, and the south wall the shaft's east of it
+        if (side === 3 && z + w / 2 > LIFT_SHAFT.z0 - 0.15) z = LIFT_SHAFT.z0 - 0.15 - w / 2;
+        if (side === 1 && x + w / 2 > LIFT_SHAFT.x0 - 0.1) x = LIFT_SHAFT.x0 - 0.1 - w / 2;
+      }
       const st = B.mesh(G.plane, 'damp', x, y, z, w, h, 1, ry); st.userData.instanceOK = true;
       // the stain on the ceiling above it
       B.mesh(G.ground, 'damp', x + Math.sin(ry) * 0.5, c - 0.012, z + Math.cos(ry) * 0.5, w * 1.2, 1, 1.1, ry).userData.instanceOK = true;
@@ -6837,7 +7074,16 @@ BM.buildDressing = function (B, game) {
         peel.rotation.set(0.05 + rnd() * 0.06, ry, (rnd() - 0.5) * 0.12, 'YXZ'); peel.updateMatrix(); // curling just off the wall
       }
       // plaster fallen on the floor beneath
-      for (let k = 0; k < 4; k++) B.box('plaster', x + Math.sin(ry) * (0.3 + rnd() * 0.5) + (rnd() - 0.5) * 0.6, f + 0.03, z + Math.cos(ry) * (0.3 + rnd() * 0.5) + (rnd() - 0.5) * 0.6, 0.1 + rnd() * 0.15, 0.05, 0.08 + rnd() * 0.12, rnd() * 3);
+      for (let k = 0; k < 4; k++) {
+        let px = x + Math.sin(ry) * (0.3 + rnd() * 0.5) + (rnd() - 0.5) * 0.6, pz = z + Math.cos(ry) * (0.3 + rnd() * 0.5) + (rnd() - 0.5) * 0.6, py = f;
+        if (/corridor/.test(name)) {
+          if (px > LIFT_SHAFT.x0 - 0.2 && pz > LIFT_SHAFT.z0 - 0.2) { if (side === 1) px = LIFT_SHAFT.x0 - 0.2; else pz = LIFT_SHAFT.z0 - 0.2; }   // (not inside the lift shaft)
+          // over the cellar stairs it has fallen onto the treads (41-mansion: sixteen of them, going down to the west)
+          if (name === 'corridor' && px > -2.38 && px < 3.58 && pz < -10.05) py = -3.2 * (Math.min(15, Math.floor((3.6 - px) / 0.375)) + 1) / 16 + 0.025;
+          else if (name === 'corridor' && px > -2.6 && px < 3.7 && pz < -9.8) pz = -9.75;                                   // (nor balanced on the balustrade)
+        }
+        B.box('plaster', px, py + 0.03, pz, 0.1 + rnd() * 0.15, 0.05, 0.08 + rnd() * 0.12, rnd() * 3);
+      }
     }
   }
 
@@ -6845,14 +7091,21 @@ BM.buildDressing = function (B, game) {
   const sheet = new Set(['piano', 'tea chest', 'hall chest']);
   const sheetOver = (f) => {
     const w = f.x1 - f.x0, d = f.z1 - f.z0, h = f.y1 - f.y0;
-    B.dustSheet((f.x0 + f.x1) / 2, f.y0, (f.z0 + f.z1) / 2, w + 0.1, h + 0.03, d + 0.1);     // (it lies on the top and hangs to the floor in folds)
+    if (f.tag === 'piano') B.dustSheet((f.x0 + f.x1) / 2, f.y0, (f.z0 + f.z1) / 2, w + 0.1, h + 0.03, d + 0.1, 'piano', Math.PI);   // (over a grand piano's own shape, its keyboard to the room)
+    else B.dustSheet((f.x0 + f.x1) / 2, f.y0, (f.z0 + f.z1) / 2, w + 0.1, h + 0.03, d + 0.1);     // (it lies on the top and hangs to the floor in folds)
   };
 
   /* ---- the grand piano in the drawing room, under its sheet ---- */
   B.room = 'drawing'; B.levelName = 'ground';
+  // (its keyboard is to the room and its tail to the wall, the bentside on the player's right hand; and its stool is left out)
   B.furniture(null, 10.2, 5.4, 0, 1.5, 1.0, 1.8, 'piano');
-  for (const [dx, dz] of [[-0.6, -0.75], [0.6, -0.75], [0, 0.75]]) B.mesh(G.post, 'piano', 10.2 + dx, 0.3, 5.4 + dz, 0.08, 0.6, 0.08);
-  B.mesh(G.post, 'piano', 10.2, 0.25, 5.0, 0.04, 0.5, 0.04);
+  for (const [dx, dz] of [[-0.6, 0.72], [0.6, 0.72], [0.3, -0.72]]) B.mesh(G.post, 'piano', 10.2 + dx, 0.3, 5.4 + dz, 0.08, 0.6, 0.08);
+  B.mesh(G.post, 'piano', 10.2, 0.25, 5.95, 0.04, 0.5, 0.04);
+  { const sx = 10.2, sz = 6.78;                                                        // the stool: turned legs, a rail, a buttoned seat
+    for (const dx of [-0.24, 0.24]) for (const dz of [-0.14, 0.14]) { B.mesh(G.post, 'darkWood', sx + dx, 0.21, sz + dz, 0.045, 0.42, 0.045); B.mesh(G.sphere, 'darkWood', sx + dx, 0.3, sz + dz, 0.07, 0.05, 0.07); }
+    B.box('darkWood', sx, 0.4, sz, 0.56, 0.07, 0.36); B.box('fabricRed', sx, 0.455, sz, 0.52, 0.05, 0.32);
+    for (const dx of [-0.14, 0, 0.14]) B.mesh(G.sphere, 'brass', sx + dx, 0.482, sz, 0.018, 0.008, 0.018);
+    P.addWall(sx - 0.28, sx + 0.28, sz - 0.18, sz + 0.18, 0, 0.48, { kind: 'furniture', tag: 'piano stool' }); }
   for (const f of P.furniture) if (sheet.has(f.tag)) sheetOver(f);
 
   /* ---- the stag's head over the drawing room fire ---- */
@@ -6958,29 +7211,61 @@ BM.buildDressing = function (B, game) {
     B.box('gilt', x + inX * 0.1, 5.2, z + inZ * 0.05, 0.05, 0.04, 0.24);                                // the tasselled tie-back
   }
 
+  /* A doll, sitting (x, z where it sits, y what it sits on; ry the way it faces): a china head with painted eyes under a cap of
+     hair, a frock, its arms down into its lap, two stockinged legs straight out in front, black shoes. */
+  const doll = (x, y, z, ry, parent, k) => {
+    k = k || 1; ry = ry || 0;
+    const c = Math.cos(ry), sn = Math.sin(ry);
+    const put = (geo, mat, u, v, w, sx, sy, sz, rx) => {
+      const m = B.mesh(geo, mat, x + (c * u + sn * w) * k, y + v * k, z + (-sn * u + c * w) * k, sx * k, sy * k, sz * k, ry, parent);
+      if (rx) { m.rotation.set(rx, ry, 0, 'YXZ'); m.updateMatrix(); }
+      return m;
+    };
+    put(G.cone, 'dollDress', 0, 0.12, 0, 0.24, 0.24, 0.2);                     // the skirt of the frock
+    put(G.cyl, 'dollDress', 0, 0.2, 0, 0.1, 0.12, 0.08);                       // its bodice
+    put(G.sphere, 'doll', 0, 0.33, 0, 0.15, 0.16, 0.15);                       // the head
+    put(G.sphere, 'darkWood', 0, 0.35, -0.018, 0.165, 0.15, 0.15);             // its hair
+    for (const e of [-1, 1]) {
+      put(G.sphere, 'black', e * 0.035, 0.34, 0.068, 0.022, 0.022, 0.022);     // eyes
+      put(G.post, 'doll', e * 0.075, 0.17, 0.04, 0.03, 0.14, 0.03, 0.5);       // arms
+      put(G.post, 'porcelain', e * 0.045, 0.025, 0.15, 0.035, 0.16, 0.035, Math.PI / 2);   // legs
+      put(G.sphere, 'black', e * 0.045, 0.035, 0.235, 0.04, 0.06, 0.05);       // shoes
+    }
+  };
+
   /* ---- the nursery: a rocking chair that rocks, and dolls ---- */
   B.room = 'nursery';
   const rock = new THREE.Group(); rock.position.set(10.0, 4.2, -8.5); rock.rotation.y = 0.6; B.root.add(rock);
-  for (const h of [-0.28, 0.28]) { B.box('darkWood', h, 0.05, 0, 0.05, 0.08, 1.0, 0, rock); }
-  B.box('darkWood', 0, 0.45, 0, 0.6, 0.06, 0.55, 0, rock);
-  B.box('darkWood', 0, 0.95, 0.27, 0.6, 1.0, 0.05, 0, rock);
-  for (const h of [-0.28, 0.28]) { B.mesh(G.post, 'darkWood', h, 0.65, -0.22, 0.04, 0.4, 0.04, 0, rock); }
-  // a doll sits in it
-  B.mesh(G.cone, 'dollDress', 0, 0.62, -0.02, 0.32, 0.36, 0.28, 0, rock);
-  B.mesh(G.sphere, 'doll', 0, 0.9, -0.02, 0.2, 0.22, 0.2, 0, rock);
-  for (const e of [-1, 1]) B.mesh(G.sphere, 'black', e * 0.045, 0.93, -0.11, 0.03, 0.03, 0.02, 0, rock);
+  {
+    // a nursing chair on bow rockers: turned legs and stretchers, a spindle back under a crest rail, two arms
+    const W = 'darkWood', R = 1.4, yr = z => R - Math.sqrt(R * R - z * z);       // the bow of the rockers
+    const tilt = (m, a) => { m.rotation.x = a; m.updateMatrix(); return m; };
+    const lean = 0.14, zb = y => 0.2 + (y - 0.46) * Math.tan(lean);              // the back leans; everything in it lies on this line
+    for (const h of [-0.22, 0.22]) {
+      for (let i = 0; i < 5; i++) {                                              // each rocker in five short lengths round the bow
+        const z0 = -0.52 + i * 0.208, z1 = z0 + 0.208, dy = yr(z1) - yr(z0);
+        tilt(B.mesh(G.box, W, h, (yr(z0) + yr(z1)) / 2 + 0.02, (z0 + z1) / 2, 0.035, 0.04, Math.hypot(0.208, dy) + 0.004, 0, rock), -Math.atan2(dy, 0.208));
+      }
+      for (const z of [-0.2, 0.2]) { const y0 = yr(z) + 0.036; B.mesh(G.post, W, h, (y0 + 0.445) / 2, z, 0.04, 0.445 - y0, 0.04, 0, rock); }   // legs
+      B.box(W, h, 0.22, 0, 0.02, 0.02, 0.4, 0, rock);                             // side stretcher
+      tilt(B.mesh(G.post, W, h * 1.09, 0.79, zb(0.79), 0.04, 0.68, 0.04, 0, rock), lean);                    // back post
+      B.box(W, h * 1.14, 0.68, 0.015, 0.045, 0.028, 0.46, 0, rock);               // arm
+      B.mesh(G.post, W, h * 1.14, 0.573, -0.19, 0.03, 0.186, 0.03, 0, rock);      // and the post under its front end
+    }
+    for (const z of [-0.2, 0.2]) B.box(W, 0, 0.27, z, 0.44, 0.02, 0.02, 0, rock);
+    B.box(W, 0, 0.4625, 0, 0.52, 0.035, 0.46, 0, rock);                           // the seat
+    tilt(B.box(W, 0, 1.1, zb(1.1), 0.56, 0.1, 0.03, 0, rock), lean);              // crest rail
+    tilt(B.box(W, 0, 0.6, zb(0.6), 0.46, 0.04, 0.025, 0, rock), lean);            // lower rail
+    for (let i = 0; i < 5; i++) tilt(B.mesh(G.post, W, -0.16 + i * 0.08, 0.835, zb(0.835), 0.018, 0.44, 0.018, 0, rock), lean);   // spindles
+  }
+  doll(0, 0.48, 0.03, Math.PI, rock, 1.3);   // a doll sits in it
   rock.traverse(o => { o.userData.dynamic = true; });
   B.furniture(null, 10.0, -8.5, 4.2, 0.8, 1.2, 0.8, 'rocking chair');
   game.rockers = [{ obj: rock }];
-  const doll = (x, y, z, ry) => {
-    B.mesh(G.cone, 'dollDress', x, y + 0.13, z, 0.26, 0.26, 0.22, ry);
-    B.mesh(G.sphere, 'doll', x, y + 0.33, z, 0.17, 0.18, 0.17, ry);
-    for (const e of [-1, 1]) B.mesh(G.sphere, 'black', x + Math.cos(ry) * e * 0.04 + Math.sin(ry) * 0.075, y + 0.35, z - Math.sin(ry) * e * 0.04 + Math.cos(ry) * 0.075, 0.025);
-  };
-  doll(15.3, 5.1, -10.5, -0.4);    // in the cot
+  doll(15.86, 4.72, -10.5, -0.4);  // in the cot, sat up at its end
   doll(13.0, 4.2, -6.9, Math.PI);  // on the floor, facing the door
   B.room = "eleanor's bedroom";
-  doll(-15.6, 4.8, -9.3, 0.4);
+  doll(-15.6, 4.7, -9.85, 0.4);    // on the lid of her toy chest
   B.room = 'attic'; B.levelName = 'attic';
   doll(-5.6, 8.2, 3.6, -0.6);
 
@@ -7065,7 +7350,7 @@ BM.buildFurnishings = function (B, game) {
   };
   const plate = (x, y, z, ry, r) => { const d = B.mesh(G.disc, 'porcelain', x, y, z, r || 0.24); d.rotation.set(0, ry, 0); d.updateMatrix(); B.mesh(G.ring, 'flowersPurple', x, y, z, (r || 0.24) * 0.8, (r || 0.24) * 0.8, 0.02, ry); };
   const label = (text, x, y, z, ry, w, h, o) => B.mesh(G.plane, BM.labelMat(text, Object.assign({ w: 256, h: 128, size: 22 }, o || {})), x, y, z, w, h, 1, ry);
-  const coat = (x, y, z, ry, mat) => { const c = B.box(mat || 'darkWood', x, y - 0.45, z, 0.42, 0.85, 0.12, ry); c.rotation.set(0.05, ry, 0, 'YXZ'); c.updateMatrix(); B.mesh(G.sphere, mat || 'darkWood', x, y - 0.05, z, 0.22, 0.12, 0.14, ry); };
+  const coat = (x, y, z, ry, mat) => BM.coat(B, mat === 'darkWood' || !mat ? 'leather' : mat, x, y, z, ry);   // (hanging from its collar: 31f-linen)
   const doll = (x, y, z, ry, dress) => { B.box(dress || 'dollDress', x, y + 0.08, z, 0.1, 0.16, 0.07, ry); B.mesh(G.sphere, 'doll', x, y + 0.2, z, 0.08); B.mesh(G.sphere, 'darkWood', x, y + 0.23, z - 0.01, 0.085, 0.06, 0.08); };
   const birdcage = (x, y, z) => { B.mesh(G.disc, 'brass', x, y, z, 0.32); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; B.mesh(G.post, 'brass', x + Math.cos(a) * 0.15, y + 0.22, z + Math.sin(a) * 0.15, 0.008, 0.44, 0.008); } B.mesh(G.sphere, 'brass', x, y + 0.46, z, 0.32, 0.12, 0.32); B.mesh(G.ring, 'brass', x, y + 0.56, z, 0.06, 0.06, 0.06); };
   const jars = (x0, x1, y, z) => { for (let x = x0; x < x1; x += 0.16 + rnd() * 0.06) { const h = 0.14 + rnd() * 0.12; B.mesh(G.cyl, rnd() < 0.5 ? 'glass' : 'porcelain', x, y + h / 2, z, 0.11, h, 0.11); if (rnd() < 0.6) B.mesh(G.cyl, rnd() < 0.5 ? 'flowersRed' : 'leafLitter2', x, y + h * 0.35, z, 0.09, h * 0.65, 0.09); } };
@@ -7203,13 +7488,15 @@ BM.buildFurnishings = function (B, game) {
     B.boxE('linen', x - 0.36, x + 0.36, 2.02, 2.7, -4.47, -4.46); B.box('chrome', x + 0.3, 2.12, -4.48, 0.02, 0.08, 0.015); }
   B.boxE('white', -12.32, -8.88, 2.72, 2.76, -4.48, -4.1);
   B.mesh(G.cyl, 'garageGreen', -12.0, 1.06, -4.4, 0.36, 0.28, 0.3); B.box('garageGreen', -12.0, 1.21, -4.4, 0.36, 0.04, 0.3);        // the bread bin
-  B.box('chrome', -11.3, 0.96, -4.38, 0.3, 0.08, 0.2); B.mesh(G.cyl, 'chrome', -11.3, 1.06, -4.38, 0.24, 0.04, 0.24);              // the scales
+  B.box('chrome', -11.3, 0.96, -4.38, 0.3, 0.08, 0.2); B.mesh(G.cyl, 'chrome', -11.3, 1.06, -4.38, 0.24, 0.04, 0.24); B.mesh(G.cyl, 'chrome', -11.3, 1.02, -4.38, 0.045, 0.05, 0.045);              // the scales
   if (!B.prop('copper_basin', -10.5, 0.92, -4.42, 0.9, 0.2)) B.mesh(G.sphere, 'porcelain', -10.5, 0.98, -4.42, 0.32, 0.16, 0.32);   // a mixing bowl
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, ['fabricRed', 'porcelain', 'garageGreen', 'brass'][i], -9.95 + i * 0.2, 1.02, -4.33, 0.12, 0.2 - i * 0.02, 0.12);   // the canisters
   if (!B.prop('cutting_board', -9.06, 0.92, -4.42, 1.0, 1.57)) B.box('wood', -9.2, 0.94, -4.42, 0.5, 0.03, 0.34);                    // a bread board
   label('OCTOBER\n1974\n\n  1  2  3  4  5\n 6  7  8  9 10 11 12\n13 14 15 16 17 18 19\n20 21 ×× ×× ×× ×× ××', -7.4, 1.75, -4.12, Math.PI, 0.36, 0.48, { w: 192, h: 256, size: 15, bg: '#ece4cc' });
   wallClock(-13.88, 2.55, -6.4, Math.PI / 2, 0.15);
-  B.box('wood', -13.0, 1.7, -11.85, 1.1, 0.6, 0.12); for (let i = 0; i < 7; i++) { const p = B.mesh(G.disc, 'porcelain', -13.45 + i * 0.15, 1.72, -11.85, 0.2); p.rotation.x = 0; p.updateMatrix(); } // the plate rack
+  // the plate rack on the wall: a back board, a ledge with a lip along its front, seven plates stood along it, leaning back
+  B.box('wood', -13.0, 1.7, -11.785, 1.1, 0.6, 0.03); B.box('wood', -13.0, 1.6, -11.72, 1.1, 0.025, 0.11); B.box('wood', -13.0, 1.625, -11.67, 1.1, 0.03, 0.012);
+  for (let i = 0; i < 7; i++) { const p = B.mesh(G.disc, 'porcelain', -13.45 + i * 0.15, 1.715, -11.725 + i * 0.002, 0.2); p.rotation.x = -0.22; p.updateMatrix(); }
   label('EGGS\nFLOUR\nCANDLES\nMATCHES', -13.3, 1.5, -4.12, Math.PI, 0.32, 0.4, { w: 160, h: 200, size: 20, bg: '#2a2a2a', fg: '#ddd' }); // the cook's slate
   B.box('black', -10.6, 0.9, -11.45, 0.4, 0.04, 0.3); B.mesh(G.cyl, 'brass', -10.7, 0.98, -11.45, 0.12, 0.14, 0.12); // the scales
 
@@ -7225,8 +7512,8 @@ BM.buildFurnishings = function (B, game) {
   for (let i = 0; i < 4; i++) { if (i % 2 && B.prop('milk_churn', -17.5 + i * 0.42, 0, -5.05, 1.6, i * 1.3)) continue; B.mesh(G.cyl, 'porcelain', -17.5 + i * 0.42, 0.2, -5.05, 0.3, 0.4, 0.3); B.mesh(G.cyl, 'leather', -17.5 + i * 0.42, 0.42, -5.05, 0.31, 0.04, 0.31); }
   B.boxE('stone', -17.8, -17.0, 1.1, 1.15, -11.6, -9.8);
   for (let i = 0; i < 6; i++) B.mesh(G.sphere, 'leafLitter', -17.72, 1.45 - i * 0.09, -7.6 + (i % 2) * 0.05, 0.09, 0.08, 0.09);
-  B.box('iron', -17.75, 1.52, -7.6, 0.02, 0.02, 0.1);
-  B.box('wood', -17.85, 1.5, -6.2, 0.12, 0.3, 0.6); label('MATCHES', -17.78, 1.5, -6.2, Math.PI / 2, 0.18, 0.05, { w: 128, h: 36, size: 20 });
+  B.box('iron', -17.765, 1.52, -7.6, 0.07, 0.02, 0.02);   // (the hook they hang from, in the wall)
+  B.box('wood', -17.739, 1.5, -5.55, 0.098, 0.3, 0.6); label('MATCHES', -17.686, 1.5, -5.55, Math.PI / 2, 0.18, 0.05, { w: 128, h: 36, size: 20 });   // (on the wall, clear of the refrigerator)
 
   /* ================= THE BATHROOM ================= */
   at('bathroom');
@@ -7243,7 +7530,9 @@ BM.buildFurnishings = function (B, game) {
   /* ================= THE BOOT ROOM ================= */
   at('service');
   B.furniture('wood', 11.6, -4.45, 0, 1.4, 0.45, 0.4, 'bench');
-  for (const x of [11.1, 11.6, 12.1]) B.box('black', x, 0.1, -4.9, 0.12, 0.22, 0.3); // boots under it
+  // boots kicked off in front of it: real ones where there are any (32-models)
+  if (B.prop && BM.hasModel && BM.hasModel('rubber_boots')) { B.prop('rubber_boots', 11.15, 0, -4.9, 0.92, Math.PI + 0.22, { shadow: true }); B.prop('rubber_boots', 12.0, 0, -4.93, 1, Math.PI - 0.15, { shadow: true }); }
+  else for (const x of [11.1, 11.6, 12.1]) B.box('black', x, 0.1, -4.9, 0.12, 0.22, 0.3);
   for (const x of [10.9, 11.4, 12.0, 12.5]) { B.box('brass', x, 1.75, -4.13, 0.02, 0.02, 0.06); }
   coat(10.9, 1.72, -4.2, Math.PI, 'fabricGreen'); coat(12.0, 1.7, -4.2, Math.PI, 'leather');
   shelf(17.78 - 0.15, 1.3, -11.0, 0.3, 0.9); for (let i = 0; i < 3; i++) oilLamp(17.65, 1.31, -11.3 + i * 0.3);
@@ -7264,7 +7553,7 @@ BM.buildFurnishings = function (B, game) {
   at('bedroom2', 'upper');
   B.furniture('darkWood', 6.6, 6.6, 4.2, 0.5, 0.85, 1.0, 'washstand');
   B.box('marble', 6.6, 5.06, 6.6, 0.52, 0.03, 1.02); B.mesh(G.sphere, 'porcelain', 6.6, 5.12, 6.6, 0.42, 0.1, 0.42); B.prop('china_jug', 6.6, 5.075, 6.26, 0.95, 2.0);
-  B.furniture('wood', 10.6, 6.4, 4.2, 0.5, 0.95, 0.5, 'chair');
+  B.furniture('wood', 10.3, 4.6, 4.2, 0.5, 0.95, 0.5, 'chair');                 // (beside the chest of drawers, its back to the wall)
   B.furniture('darkWood', 17.3, 11.0, 4.2, 0.45, 0.45, 0.6, 'luggage stand');
   if (!B.prop('suitcase', 17.3, 4.65, 11.0, 0.82, Math.PI / 2, { lay: true })) { B.box('leather', 17.3, 4.82, 11.0, 0.42, 0.24, 0.62); B.box('brass', 17.08, 4.86, 11.0, 0.02, 0.04, 0.12); }   // a suitcase, still packed
   B.picture(12.0, 6.2, 11.78, Math.PI, 0.6, 0.45, 'landscape', 61);
@@ -7277,14 +7566,18 @@ BM.buildFurnishings = function (B, game) {
   B.mesh(G.post, 'brass', -17.3, 4.9, 1.9, 0.04, 1.4, 0.04); B.mesh(G.cyl, 'brass', -17.3, 4.22, 1.9, 0.36, 0.04, 0.36); birdcage(-17.3, 5.6, 1.9);
   P.addWall(-17.5, -17.1, 1.7, 2.1, 4.2, 6.2, { kind: 'furniture', tag: 'birdcage stand' });
   books(-9.15, 4.96, 0.72, 3, 0.4); B.box('paper', -9.3, 4.97, 0.3, 0.3, 0.004, 0.22, -0.2); B.mesh(G.cyl, 'black', -8.9, 5.0, 0.75, 0.05, 0.07, 0.05);
-  for (let i = 0; i < 5; i++) B.box('paper', -12.6 + i * 0.36, 5.7 + (i % 2) * 0.18, -3.88, 0.26, 0.2, 0.004, (rnd() - 0.5) * 0.15); // her drawings
+  for (let i = 0; i < 5; i++) { const d = B.mesh(G.plane, BM.crayonMat(i), -16.5 + i * 0.36, 5.78 + (i % 2) * 0.18, -3.887, 0.28, 0.21, 1, 0); d.rotation.z = (rnd() - 0.5) * 0.15; d.updateMatrix(); }   // her drawings, in crayon, pinned to the wall over the day bed (31-furniture)
   rug(-12.5, 4.2, 0.6, 3.2, 2.2, 0, 'carpet');
 
   /* ================= THE GALLERY ================= */
   at('gallery', 'upper');
-  B.furniture('fabricRed', 11.5, 1.6, 4.2, 1.6, 0.42, 0.5, 'ottoman');
+  // a pair of leather ottomans to sit on before the pictures (scanned: an upholstered bench where the model is not packed)
+  if (B.prop && BM.hasModel && BM.hasModel('ottoman')) { B.furniture(null, 11.5, 1.6, 4.2, 1.5, 0.5, 0.52, 'ottoman'); for (const s of [-1, 1]) B.prop('ottoman', 11.5 + s * 0.38, 4.2, 1.6, 0.8, s * 0.04, { shadow: true }); }
+  else { B.furniture(null, 11.5, 1.6, 4.2, 1.6, 0.42, 0.5, 'ottoman'); B.box('fabricRed', 11.5, 4.51, 1.6, 1.6, 0.22, 0.5); B.box('darkWood', 11.5, 4.36, 1.6, 1.54, 0.08, 0.44); for (const ex of [-1, 1]) for (const ez of [-1, 1]) B.mesh(G.post, 'darkWood', 11.5 + ex * 0.72, 4.26, 1.6 + ez * 0.19, 0.06, 0.12, 0.06); }
   for (const x of [7.0, 16.8]) {
-    B.furniture('marble', x, -3.35, 4.2, 0.45, 1.1, 0.45, 'pedestal');
+    B.furniture(null, x, -3.35, 4.2, 0.45, 1.1, 0.45, 'pedestal');             // a marble pedestal: a stepped foot, a square shaft, a moulded cap
+    B.box('marble', x, 4.25, -3.35, 0.56, 0.1, 0.56); B.box('marble', x, 4.325, -3.35, 0.5, 0.05, 0.5); B.box('marble', x, 4.785, -3.35, 0.4, 0.87, 0.4);
+    B.box('marble', x, 5.235, -3.35, 0.46, 0.03, 0.46); B.box('marble', x, 5.275, -3.35, 0.54, 0.05, 0.54);
     if (B.prop(x < 10 ? 'marble_bust' : 'lion_head', x, 5.3, -3.35, x < 10 ? 0.95 : 0.9, 0, { reach: 24 })) continue;      // a marble head, and a lion's in bronze
     B.mesh(G.sphere, 'statue', x, 5.55, -3.35, 0.26, 0.32, 0.24); B.mesh(G.cyl, 'statue', x, 5.38, -3.35, 0.36, 0.14, 0.24);
   }
@@ -7297,7 +7590,7 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('darkWood', -3.6, -0.4, 4.2, 1.1, 0.55, 0.5, 'linen chest');
   // a second longcase clock against the corridor wall, long stopped (the one that still goes is in the hall): a real one (32-models)
   if (B.prop && B.prop('grandfather_clock', -5.67, 4.2, -4.75, 1, Math.PI / 2, { shadow: true, reach: 0 })) P.addWall(-5.9, -5.45, -5.07, -4.43, 4.2, 6.39, { kind: 'furniture', tag: 'stopped clock' }).prop = true;
-  vase(2.13, 5.0, -3.42, true);
+  vase(5.13, 5.0, -4.39, true);
   for (const x of [-3.5, 3.5]) B.picture(x, 6.0, -0.12, Math.PI, 0.55, 0.7, 'portrait', 70 + x);
   runner(-0.45, 0.45, -10.4, -0.6, 4.2);
   for (const z of [-6.2, -10.0]) B.picture(-5.88, 6.0, z, Math.PI / 2, 0.5, 0.4, 'landscape', 80 + z);
@@ -7317,13 +7610,13 @@ BM.buildFurnishings = function (B, game) {
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = -10.5 + Math.cos(a) * 0.42, z = -8.0 + Math.sin(a) * 0.42; B.box('wood', x, 4.4, z, 0.2, 0.04, 0.2); for (const [lx, lz] of [[-0.08, -0.08], [0.08, -0.08], [-0.08, 0.08], [0.08, 0.08]]) B.box('wood', x + lx, 4.29, z + lz, 0.025, 0.18, 0.025); { const bx = x + Math.cos(a) * 0.09, bz = z + Math.sin(a) * 0.09; B.box('wood', bx, 4.56, bz, Math.abs(Math.sin(a)) * 0.17 + 0.02, 0.28, Math.abs(Math.cos(a)) * 0.17 + 0.02); } if (i < 3) doll(x, 4.42, z, -a + Math.PI / 2, ['dollDress', 'fabricRed', 'flowersWhite'][i]); }
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'porcelain', -10.5 + Math.cos(i * 1.57) * 0.18, 4.68, -8.0 + Math.sin(i * 1.57) * 0.18, 0.06, 0.04, 0.06);
   // her drawings pinned at child height along the wall, the dates rising to 1974
-  for (let i = 0; i < 9; i++) B.box('paper', -6.12, 5.0 + (i % 2) * 0.32, -11.4 + i * 0.32, 0.004, 0.26, 0.28, 0);
-  for (let i = 0; i < 9; i++) B.box(['flowersRed', 'fabricGreen', 'flowersPurple'][i % 3], -6.115, 5.0 + (i % 2) * 0.32 + 0.03, -11.4 + i * 0.32 - 0.04, 0.003, 0.08, 0.1);
+  for (let i = 0; i < 9; i++) { const d = B.mesh(G.plane, BM.crayonMat(i < 5 ? i + 1 : 4), -6.113, 5.0 + (i % 2) * 0.32, -11.4 + i * 0.32, 0.28, 0.21, 1, -Math.PI / 2); d.rotation.set(0, -Math.PI / 2, ((i * 7) % 5 - 2) * 0.03, 'YXZ'); d.updateMatrix(); }   // (the last of them all the same: the house, the black sky, the one window)
   // bars on the window, added later; the bolt on the outside of her door
-  for (let i = 0; i < 5; i++) B.mesh(G.post, 'iron', -12.6 + i * 0.3, 5.75, -11.74, 0.03, 1.6, 0.03);
+  for (let i = 0; i < 5; i++) B.mesh(G.post, 'iron', -12.6 + i * 0.3, 6.0, -11.85, 0.03, 1.8, 0.03);   // (let into the stone of the reveal, sill to head, clear of the sash)
+  for (const y of [5.55, 6.45]) B.box('iron', -12.0, y, -11.85, 1.4, 0.045, 0.012);
   B.box('iron', -5.86, 5.5, -7.25, 0.05, 0.05, 0.3); B.box('iron', -5.84, 5.5, -7.35, 0.08, 0.12, 0.04);
   label('Thou God\nseest me\nE.B. aged 9', -17.79, 5.8, -8.0, Math.PI / 2, 0.32, 0.28, { w: 192, h: 160, size: 22, bg: '#e2d6b4', fg: '#2a3a6a' });
-  for (let i = 0; i < 6; i++) B.box('black', -6.1 + 0.002, 4.5 + i * 0.18, -8.75, 0.002, 0.004, 0.12); // a height chart on the frame
+  for (let i = 0; i < 6; i++) B.box('black', -6.111, 4.5 + i * 0.18, -7.24 + (i % 2) * 0.01, 0.004, 0.004, 0.11 - (i % 3) * 0.015); // a height chart: pencil marks on the wall by the door
   rug(-13.0, 4.2, -9.0, 1.4, 1.0, 0, 'carpet');
 
   /* ================= THE LINEN ROOM ================= */
@@ -7331,7 +7624,8 @@ BM.buildFurnishings = function (B, game) {
   for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { const h = 0.12 + rnd() * 0.12;      // folded sheets, a pile to each place on each shelf
     if (r === 1 && i === 4) continue;                                                              // (a place left for the candle)
     B.box(i % 3 ? 'linen' : 'dustSheet', -1.6 + i * 0.62, 4.2 + BM.shelfLevels(2.2)[r] + h / 2, -11.45, 0.5, h, 0.45); }
-  B.mesh(G.cyl, 'leafLitter2', 3.8, 4.45, -7.2, 0.6, 0.5, 0.45); B.box('linen', 3.8, 4.72, -7.2, 0.5, 0.08, 0.35);
+  B.mesh(G.cyl, 'wicker', 5.56, 4.44, -6.3, 0.58, 0.48, 0.43); B.mesh(G.cyl, 'wicker', 5.56, 4.69, -6.3, 0.62, 0.036, 0.47); B.mesh(G.cyl, 'wicker', 5.56, 4.216, -6.3, 0.6, 0.032, 0.45);   // a wicker linen basket: its foot, its rolled rim
+  B.box('linen', 5.56, 4.728, -6.3, 0.46, 0.06, 0.32, 0.15);   // (against the landing's east wall)
   { const ib = B.box('wood', -3.6, 4.95, -7.0, 1.3, 0.04, 0.35, 0.0); ib.rotation.z = 0.0; ib.updateMatrix(); }
   for (const dx of [-0.4, 0.4]) { const l = B.mesh(G.post, 'wood', -3.6 + dx, 4.58, -7.0, 0.03, 0.75, 0.03); l.rotation.z = dx > 0 ? 0.25 : -0.25; l.updateMatrix(); }
 
@@ -7339,7 +7633,7 @@ BM.buildFurnishings = function (B, game) {
   at('nursery', 'upper');
   B.furniture('wood', 16.8, -7.0, 4.2, 0.9, 0.55, 0.5, 'toy chest');
   B.furniture('wood', 6.3, -9.5, 4.2, 0.35, 0.9, 1.2, 'bookcase');
-  for (let i = 0; i < 3; i++) doll(15.0 + i * 0.3, 4.62, -10.5, 0, ['dollDress', 'fabricCream', 'flowersPurple'][i]);
+  for (let i = 0; i < 3; i++) doll(15.0 + i * 0.3, 4.72, -10.5, 0, ['dollDress', 'fabricCream', 'flowersPurple'][i]);   // (lying on the cot's mattress)
   B.box('wood', 16.8, 4.81, -7.0, 0.34, 0.12, 0.16); B.mesh(G.wedge, 'darkWood', 16.8, 4.87, -7.0, 0.36, 0.14, 0.17); // Noah's ark on the toy chest
   label('A was an Apple\nB was a Bear', 15.4, 5.7, -11.79, 0, 0.6, 0.4, { w: 256, h: 160, size: 22, bg: '#e8e0c8' });
   rug(12.0, 4.2, -9.4, 2.2, 1.6, 0, 'carpet');
@@ -7348,8 +7642,9 @@ BM.buildFurnishings = function (B, game) {
   at('attic', 'attic');
   pram(-8.0, 8.2, 5.2, 0.4); pram(8.5, 8.2, -4.0, -2.2);
   P.addWall(-8.4, -7.6, 4.6, 5.8, 8.2, 9.3, { kind: 'furniture', tag: 'pram' }); P.addWall(8.0, 9.0, -4.6, -3.4, 8.2, 9.3, { kind: 'furniture', tag: 'pram' });
-  B.furniture('wood', -12.0, -4.6, 8.2, 0.6, 0.9, 0.6, 'hat boxes');
-  for (let i = 0; i < 3; i++) B.mesh(G.cyl, ['fabricCream', 'fabricRed', 'leather'][i], -12.0, 8.32 + i * 0.3, -4.6, 0.55 - i * 0.08, 0.26, 0.55 - i * 0.08);
+  B.furniture(null, -12.0, -4.6, 8.2, 0.6, 0.9, 0.6, 'hat boxes');           // three round hat boxes, their lids on, one on another
+  for (let i = 0; i < 3; i++) { const d = 0.55 - i * 0.08, y = 8.2 + i * 0.3, m = ['fabricCream', 'fabricRed', 'leather'][i], hx = -12.0 + [0, 0.03, -0.02][i], hz = -4.6 + [0, -0.02, 0.03][i];
+    B.mesh(G.cyl, m, hx, y + 0.115, hz, d, 0.23, d); B.mesh(G.cyl, m, hx, y + 0.265, hz, d + 0.025, 0.07, d + 0.025); }
   for (let i = 0; i < 3; i++) { const c = B.mesh(G.cyl, 'carpet', -15.5, 8.33 + (i === 2 ? 0.26 : 0), -5.25 + i * 0.32 - (i === 2 ? 0.16 : 0), 0.3, 2.4, 0.3); c.rotation.z = Math.PI / 2; c.updateMatrix(); }
   P.addWall(-16.7, -14.3, -5.45, -4.45, 8.2, 8.8, { kind: 'furniture', tag: 'rolled carpets' });
   B.furniture('metalDark', 5.0, -5.4, 8.2, 1.4, 0.45, 0.7, 'tin bath');
@@ -7365,14 +7660,70 @@ BM.buildFurnishings = function (B, game) {
   /* ================= THE CELLAR ================= */
   at('cellar', 'cellar');
   B.furniture('darkWood', -14.0, 1.55, -3.2, 4.0, 1.9, 0.4, 'jar shelves');
-  for (let r = 0; r < 3; r++) { B.box('darkWood', -14.0, -3.2 + 0.5 + r * 0.55, 1.55, 4.0, 0.03, 0.4); jars(-15.9, -12.1, -3.2 + 0.52 + r * 0.55, 1.55); }
+  for (const v of BM.shelfLevels(1.9)) jars(-15.85, -12.15, -3.2 + v, 1.53);   // (open shelves: the preserves stand on their boards)
+  /* the boiler: a cast-iron sectional boiler of about 1910 on a brick plinth, six sections drawn together by tie rods, its firing
+     and ashpit doors to the east; the flue off the back of its top, up and across into the chimney in the south wall; the flow
+     and the return in lagged pipe; and its coal in the corner beside it, a shovel stood in the heap */
+  { const C = -3.2, bx0 = -4.2, bx1 = -2.86, bz0 = -1.2, bz1 = 0.2, top = C + 1.82, fx = bx1 + 0.04;
+    const along = (m, axis) => { m.rotation[axis] = Math.PI / 2; m.updateMatrix(); return m; };
+    B.boxE('brick', -4.3, -2.7, C, C + 0.12, -1.3, 0.3);
+    B.boxE('castIron', bx0, bx1, C + 0.12, top, bz0, bz1);
+    for (let i = 0; i <= 6; i++) { const x = bx0 + 0.02 + i * (bx1 - bx0 - 0.04) / 6; B.boxE('castIron', x - 0.02, x + 0.02, C + 0.12, top + 0.025, bz0 - 0.025, bz1 + 0.025); }
+    for (const z of [bz0 - 0.04, bz1 + 0.04]) for (const y of [C + 0.5, C + 1.45]) { along(B.mesh(G.post, 'iron', (bx0 + bx1) / 2, y, z, 0.026, bx1 - bx0 + 0.1, 0.026), 'z'); for (const x of [bx0 - 0.05, bx1 + 0.05]) B.box('iron', x, y, z, 0.03, 0.05, 0.05); }
+    B.boxE('castIron', bx1, fx, C + 0.12, top, bz0 + 0.05, bz1 - 0.05);                                   // the front casting
+    for (const [y0, y1, z0, z1] of [[C + 1.0, C + 1.42, -0.82, -0.18], [C + 0.3, C + 0.62, -0.82, -0.18], [C + 1.56, C + 1.72, -0.72, -0.28]]) {   // the firing door, the ashpit door, the cleaning door
+      B.boxE('metalDark', fx, fx + 0.03, y0, y1, z0, z1);
+      for (const y of [y0 + 0.06, y1 - 0.06]) B.boxE('iron', fx, fx + 0.045, y - 0.025, y + 0.025, z0 - 0.05, z0 + 0.03);
+      B.boxE('iron', fx + 0.03, fx + 0.06, (y0 + y1) / 2 - 0.015, (y0 + y1) / 2 + 0.015, z1 - 0.16, z1 + 0.04);
+    }
+    B.boxE('iron', fx + 0.03, fx + 0.04, C + 0.36, C + 0.44, -0.66, -0.34); B.boxE('brass', fx + 0.04, fx + 0.07, C + 0.385, C + 0.415, -0.52, -0.48);   // the air slide in the ashpit door, and its knob
+    along(B.mesh(G.cyl, 'iron', fx + 0.04, C + 1.21, -0.5, 0.13, 0.02, 0.13), 'z');                       // the spy hole in the firing door
+    label('HARGREAVE & SONS  LEEDS  No. 6', fx + 0.003, C + 0.81, -0.5, Math.PI / 2, 0.5, 0.09, { w: 448, h: 80, size: 24, bg: '#4a3a16', fg: '#e0c070', border: '#7a6020' });
+    along(B.mesh(G.cyl, 'brass', fx + 0.03, C + 1.62, 0.0, 0.17, 0.06, 0.17), 'z');                       // the altitude gauge
+    B.mesh(G.disc, 'porcelain', fx + 0.062, C + 1.62, 0.0, 0.14, 0.14, 1, Math.PI / 2);
+    { const n = B.box('black', fx + 0.064, C + 1.632, 0.0, 0.003, 0.06, 0.008); n.rotation.x = 0.7; n.updateMatrix(); }
+    // the flue
+    const ux = -3.85, uz = -0.5, uy = -0.62;
+    B.mesh(G.cyl, 'castIron', ux, top + 0.06, uz, 0.4, 0.12, 0.4);
+    B.mesh(G.cyl, 'rust', ux, (top + uy) / 2, uz, 0.3, uy - top, 0.3);
+    B.mesh(G.lowSphere, 'rust', ux, uy, uz, 0.31, 0.31, 0.31);
+    along(B.mesh(G.cyl, 'rust', ux, uy, (uz + 1.8) / 2, 0.3, 1.8 - uz, 0.3), 'x');
+    along(B.mesh(G.cyl, 'castIron', ux, uy, 1.785, 0.44, 0.03, 0.44), 'x');
+    B.boxE('iron', ux - 0.012, ux + 0.012, top + 0.45, top + 0.475, uz - 0.27, uz + 0.17); B.boxE('iron', ux - 0.012, ux + 0.012, top + 0.4, top + 0.53, uz - 0.31, uz - 0.27);   // the damper, and its handle
+    // the flow, off the top and up through the floor, with its stop valve; the return, down the back and in at the bottom
+    B.mesh(G.cyl, 'iron', -3.2, top + 0.05, -0.9, 0.12, 0.1, 0.12);
+    B.mesh(G.cyl, 'brass', -3.2, top + 0.2, -0.9, 0.15, 0.2, 0.15);
+    along(B.mesh(G.post, 'brass', -3.07, top + 0.2, -0.9, 0.03, 0.26, 0.03), 'z');
+    B.mesh(BM.ringGeo(), 'flowersRed', -2.94, top + 0.2, -0.9, 0.2, 0.2, 0.2, Math.PI / 2);
+    for (const a of [0, Math.PI / 2]) { const sp = B.box('flowersRed', -2.94, top + 0.2, -0.9, 0.012, 0.19, 0.016); sp.rotation.x = a + 0.3; sp.updateMatrix(); }
+    B.mesh(G.cyl, 'linen', -3.2, (top + 0.3 - 0.2) / 2, -0.9, 0.16, -0.2 - (top + 0.3), 0.16);
+    B.mesh(G.cyl, 'linen', -4.33, (C + 0.45 - 0.2) / 2, -0.9, 0.14, -0.2 - (C + 0.45), 0.14);
+    B.mesh(G.lowSphere, 'iron', -4.33, C + 0.45, -0.9, 0.16, 0.16, 0.16); along(B.mesh(G.cyl, 'iron', -4.26, C + 0.45, -0.9, 0.1, 0.14, 0.1), 'z');
+    for (const [px, y] of [[-3.2, -0.5], [-3.2, -0.85], [-4.33, -0.6], [-4.33, -1.4], [-4.33, -2.2]]) B.mesh(G.cyl, 'metalDark', px, y, -0.9, px > -4 ? 0.175 : 0.155, 0.025, px > -4 ? 0.175 : 0.155);   // the bands on the lagging
+    // the coal
+    // (a heap, not a ball: a low spread of it banked up into the corner, and loose lumps all over it and round its foot)
+    { const hA = (x, z) => 0.55 * Math.sqrt(Math.max(0, 1 - Math.pow((x + 5.15) / 0.75, 2) - Math.pow((z - 1.05) / 0.75, 2)));
+      const hB = (x, z) => { const q = 1 - Math.pow((x + 5.5) / 0.42, 2) - Math.pow((z - 1.4) / 0.42, 2); return q > 0 ? 0.1 + 0.62 * Math.sqrt(q) : 0; };
+      B.mesh(G.lowSphere, 'coal', -5.15, C, 1.05, 1.5, 1.1, 1.5); B.mesh(G.lowSphere, 'coal', -5.5, C + 0.1, 1.4, 0.84, 1.24, 0.84);
+      const cr = BM.mulberry32(9127);
+      for (let i = 0; i < 64; i++) { const x = -5.85 + cr() * 1.6, z = 0.25 + cr() * 1.5, h = Math.max(hA(x, z), hB(x, z)), k = 0.09 + cr() * 0.11, ry = cr() * 3;
+        if (h < 0.03 && i % 3) continue;
+        B.mesh(G.lowSphere, 'coal', x, C + Math.max(h, 0.02) + k * 0.2, z, k * 1.3, k * 0.8, k, ry); } }
+    P.addWall(-5.9, -4.6, 0.55, 1.8, C, C + 0.6, { kind: 'furniture', tag: 'coal' });
+    if (BM.hasModel && BM.hasModel('old_spade')) { const m = B.mesh(BM.modelGeo('old_spade'), BM.modelMat('old_spade'), -4.75, C + 0.26, 1.0, 1, 1, 1, 0); m.userData.model = 'old_spade'; m.rotation.set(-0.2, 2.2, 0.12, 'YXZ'); m.updateMatrix(); }
+    if (B.prop) B.prop('wooden_bucket', -2.45, C, 0.75, 0.9, 1.3);                                        // the scuttle
+  }
   B.furniture('iron', 2.4, -0.2, -3.2, 0.8, 1.3, 0.5, 'mangle');
   for (const y of [-2.2, -2.05]) { const r = B.mesh(G.cyl, 'wood', 2.4, y, -0.2, 0.14, 0.72, 0.14); r.rotation.z = Math.PI / 2; r.updateMatrix(); }
-  { const w = B.mesh(G.ring, 'iron', 2.85, -2.1, -0.2, 0.5, 0.5, 0.5); w.rotation.y = Math.PI / 2; w.updateMatrix(); }
+  { const wx = 2.845, wy = -2.125, wz = -0.2;   // its hand wheel, on the axle: a rim, four spokes, a wooden grip
+    B.mesh(BM.ringGeo(), 'iron', wx, wy, wz, 0.5, 0.5, 0.5, Math.PI / 2);
+    const ax = B.mesh(G.cyl, 'iron', 2.82, wy, wz, 0.035, 0.12, 0.035); ax.rotation.z = Math.PI / 2; ax.updateMatrix();
+    for (let k = 0; k < 2; k++) { const sp = B.box('iron', wx, wy, wz, 0.012, 0.48, 0.022); sp.rotation.x = k * Math.PI / 2 + 0.4; sp.updateMatrix(); }
+    const gr = B.mesh(G.cyl, 'wood', wx + 0.06, wy + Math.cos(0.4) * 0.22, wz + Math.sin(0.4) * 0.22, 0.03, 0.11, 0.03); gr.rotation.z = Math.PI / 2; gr.updateMatrix(); }
   B.furniture('brick', 4.4, -9.4, -3.2, 0.9, 0.95, 0.9, 'copper');
   B.mesh(G.cyl, 'brass', 4.4, -2.2, -9.4, 0.7, 0.06, 0.7);
   B.furniture('darkWood', 4.95, -11.55, -3.2, 1.6, 1.8, 0.4, 'jar shelves');
-  for (let r = 0; r < 3; r++) { B.box('darkWood', 4.95, -3.2 + 0.45 + r * 0.5, -11.55, 1.6, 0.03, 0.4); jars(4.3, 5.6, -3.2 + 0.47 + r * 0.5, -11.55); }
+  for (const v of BM.shelfLevels(1.8)) jars(4.3, 5.6, -3.2 + v, -11.53);
   for (const x of [-1.6, -1.2]) { if (B.prop('jerrycan', x, -3.2, -0.9, 1.0, x * 3)) continue; B.mesh(G.cyl, 'flowersRed', x, -2.98, -0.9, 0.3, 0.44, 0.22); B.mesh(G.cyl, 'black', x, -2.72, -0.9, 0.06, 0.08, 0.06); } // paraffin cans by the boiler
   for (let i = 0; i < 6; i++) B.mesh(G.cyl, 'wax', -10.3 + i * 0.07, -2.38, -11.6, 0.03, 0.03 + rnd() * 0.06, 0.03); // candle stubs on the ledge
   B.box('leather', -10.0, -2.38, -11.35, 0.22, 0.04, 0.3); // the wine ledger
@@ -7517,23 +7868,29 @@ BM.buildLongcase = function (B, game) {
   box(wood, 0, 0.06, 0, 0.6, 0.12, 0.4); box(wood, 0, 0.36, 0, 0.56, 0.5, 0.36); box('gilt', 0, 0.62, 0.0, 0.58, 0.03, 0.38);
   box(wood, 0, 0.4, 0.185, 0.4, 0.34, 0.01);                                             // a raised panel
   // the trunk, narrower, with a long door: glass in a moulded frame
-  box(wood, 0, 1.15, -0.02, 0.44, 1.0, 0.3);
+  // (a case, not a block: a back, two sides and a front let round the door, so that the weights and the pendulum hang in the dark of it)
+  box(wood, 0, 1.15, -0.16, 0.44, 1.0, 0.02);
+  for (const sx of [-1, 1]) { box(wood, sx * 0.21, 1.15, -0.02, 0.02, 1.0, 0.3); box(wood, sx * 0.2, 1.15, 0.12, 0.04, 1.0, 0.02); }
+  box(wood, 0, 0.7, 0.12, 0.36, 0.1, 0.02); box(wood, 0, 1.61, 0.12, 0.36, 0.08, 0.02);
   box(wood, 0, 0.66, 0, 0.5, 0.06, 0.34); box(wood, 0, 1.66, 0, 0.5, 0.06, 0.34);
   for (const sx of [-1, 1]) box(wood, sx * 0.17, 1.15, 0.135, 0.06, 0.94, 0.02);
   box(wood, 0, 0.72, 0.135, 0.34, 0.06, 0.02); box(wood, 0, 1.6, 0.135, 0.34, 0.06, 0.02);
-  box('darkGlass', 0, 1.16, 0.12, 0.28, 0.82, 0.01).material = new THREE.MeshPhongMaterial({ color: 0x0a0806, transparent: true, opacity: 0.35, shininess: 120, specular: 0x666666 });
+  { const pane = box('darkGlass', 0, 1.16, 0.133, 0.28, 0.82, 0.006); pane.material = new THREE.MeshPhongMaterial({ color: 0x0a0806, transparent: true, opacity: 0.22, shininess: 120, specular: 0x666666, depthWrite: false }); pane.userData.glass = true; pane.castShadow = false; }
   box('brass', 0.15, 1.17, 0.14, 0.02, 0.05, 0.02);                                       // the key escutcheon
   // inside: two brass weights on their chains, and the pendulum
-  for (const sx of [-0.07, 0.07]) { B.mesh(G.cyl, 'brass', sx, 1.22, 0.02, 0.07, 0.3, 0.07, 0, g); B.mesh(G.post, 'black', sx, 1.52, 0.02, 0.006, 0.3, 0.006, 0, g); }
-  const pend = new THREE.Group(); pend.position.set(0, 1.62, 0.05); g.add(pend);
+  // (the weights hang in front, one lower than the other as the going and the strike run down; the pendulum swings behind them)
+  for (const [sx, wy] of [[-0.075, 1.24], [0.075, 1.12]]) { B.mesh(G.cyl, 'brass', sx, wy, 0.04, 0.058, 0.24, 0.058, 0, g); B.mesh(G.cyl, 'brass', sx, wy + 0.13, 0.04, 0.03, 0.02, 0.03, 0, g); B.mesh(G.post, 'black', sx, (wy + 0.14 + 1.63) / 2, 0.04, 0.006, 1.63 - wy - 0.14, 0.006, 0, g); }
+  const pend = new THREE.Group(); pend.position.set(0, 1.62, -0.07); g.add(pend);
   B.box('brass', 0, -0.4, 0, 0.012, 0.8, 0.006, 0, pend);
   B.mesh(G.cyl, 'brass', 0, -0.8, 0, 0.16, 0.012, 0.16, 0, pend).rotation.x = Math.PI / 2; pend.children[pend.children.length - 1].updateMatrix();
   pend.userData.dynamic = true; pend.traverse(o => { o.userData.dynamic = true; });
   // the hood: a box with a glazed door over the dial, columns, a swan-neck pediment and finials
   box(wood, 0, 2.0, 0, 0.56, 0.62, 0.38);
-  for (const sx of [-1, 1]) { B.mesh(G.cyl, 'darkWood', sx * 0.25, 1.98, 0.17, 0.04, 0.54, 0.04, 0, g); B.mesh(G.cyl, 'brass', sx * 0.25, 2.27, 0.17, 0.05, 0.03, 0.05, 0, g); B.mesh(G.cyl, 'brass', sx * 0.25, 1.7, 0.17, 0.05, 0.03, 0.05, 0, g); }
+  // (its columns stand free at the front corners, on a moulding of their own, under a frieze)
+  box(wood, 0, 1.7, 0.01, 0.6, 0.03, 0.46); box(wood, 0, 2.3025, 0.01, 0.6, 0.035, 0.46);
+  for (const sx of [-1, 1]) { B.mesh(G.cyl, 'darkWood', sx * 0.255, 2.0, 0.213, 0.04, 0.51, 0.04, 0, g); B.mesh(G.cyl, 'brass', sx * 0.255, 2.27, 0.213, 0.05, 0.03, 0.05, 0, g); B.mesh(G.cyl, 'brass', sx * 0.255, 1.73, 0.213, 0.05, 0.03, 0.05, 0, g); }
   const dial = B.mesh(G.plane, dialMat(), 0, 2.02, 0.193, 0.4, 0.5, 1, 0, g);
-  box(wood, 0, 2.36, 0, 0.62, 0.08, 0.42);
+  box(wood, 0, 2.36, 0.01, 0.64, 0.08, 0.5);
   for (const sx of [-1, 1]) { const sw = B.box(wood, sx * 0.13, 2.47, 0.04, 0.26, 0.06, 0.34, 0, g); sw.rotation.set(0, 0, -sx * 0.45); sw.updateMatrix(); B.mesh(G.sphere, 'brass', sx * 0.27, 2.47, 0.04, 0.07, 0.07, 0.07, 0, g); }
   B.mesh(G.cone, 'brass', 0, 2.56, 0.04, 0.06, 0.16, 0.06, 0, g);
   // the hands, over the chapter ring (centre at 2/3 down the dial)
@@ -7735,10 +8092,14 @@ BM.buildHearths = function (B, game) {
 
   /* ---- the lodge's stove ---- */
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'lodge';
-  B.furniture('metalDark', -13.3, 81.2, 0, 0.7, 0.9, 0.6, 'stove');
-  B.mesh(G.cyl, 'metalDark', -13.3, 2.0, 81.2, 0.14, 2.2, 0.14);
-  B.box('brass', -12.93, 0.55, 81.2, 0.02, 0.06, 0.06);
-  firebox({ id: 'stove', name: 'Lodge stove', pos: [-12.95, 0.45, 81.2], n: [1, 0], kind: 'stove', target: 0.8 });
+  // a cast-iron stove on four short legs: a plate over it for the kettle, the fire door in its east face, an ash drawer under that
+  B.furniture(null, -13.3, 81.2, 0, 0.7, 0.9, 0.6, 'stove');
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) B.mesh(G.post, 'iron', -13.3 + ex * 0.27, 0.06, 81.2 + ez * 0.22, 0.06, 0.12, 0.06);
+  B.boxE('castIron', -13.62, -12.98, 0.12, 0.84, 80.93, 81.47); B.boxE('castIron', -13.66, -12.94, 0.84, 0.9, 80.89, 81.51);
+  for (const [x, z] of [[-13.14, 81.36], [-13.46, 81.06]]) B.mesh(G.cyl, 'iron', x, 0.902, z, 0.22, 0.006, 0.22);
+  B.boxE('castIron', -12.98, -12.965, 0.24, 0.68, 80.93, 81.47); B.boxE('metalDark', -12.98, -12.955, 0.13, 0.22, 80.98, 81.42); B.box('brass', -12.945, 0.175, 81.2, 0.02, 0.03, 0.08);
+  B.mesh(G.cyl, 'metalDark', -13.3, 2.0, 81.2, 0.14, 2.2, 0.14); B.mesh(G.cyl, 'castIron', -13.3, 0.93, 81.2, 0.2, 0.06, 0.2);
+  firebox({ id: 'stove', name: 'Lodge stove', pos: [-12.935, 0.45, 81.2], n: [1, 0], kind: 'stove', target: 0.8 });
 
   /* ---- a candle in every room ---- */
   const C = (id, room, pos, n, level, zone) => { B.zone = zone || 'mansion'; B.levelName = level || 'ground'; B.room = room; candle({ id, pos, n }); };
@@ -7759,7 +8120,7 @@ BM.buildHearths = function (B, game) {
   B.room = 'corridor';
   B.furniture('wood', -5.45, -9.5, 0, 0.5, 0.8, 0.5, 'hall stand'); candle({ id: 'candle-corridor', pos: [-5.45, 0.8, -9.5], n: [1, 0] });
   B.levelName = 'upper'; B.room = 'upper corridor';
-  B.furniture('darkWood', 2.0, -3.4, 4.2, 0.5, 0.8, 0.5, 'landing table'); candle({ id: 'candle-landing', pos: [1.9, 5.0, -3.4], n: [0, 1] });
+  B.furniture('darkWood', 5.0, -4.37, 4.2, 0.5, 0.8, 0.5, 'landing table'); candle({ id: 'candle-landing', pos: [4.9, 5.0, -4.37], n: [0, -1] });   // (against the lift shaft's north wall)
   C('candle-bedroom1', 'bedroom1', [-14.17, 4.95, 11.3], [0, -1], 'upper');           // beside the bedside lamp
   B.levelName = 'upper'; B.room = 'bedroom2';
   B.furniture('wood', 14.3, 11.3, 4.2, 0.5, 0.75, 0.5, 'bedside table'); candle({ id: 'candle-bedroom2', pos: [14.3, 4.95, 11.3], n: [0, -1] });
@@ -7919,7 +8280,7 @@ BM.buildSwitchboards = function (B, game) {
   /* ---- the gate motor, in the cellar by the boiler: one big switch on the house supply ---- */
   B.zone = 'mansion'; B.levelName = 'cellar'; B.room = 'cellar';
   board({
-    n: [-1, 0], px: 17.8, pz: -5.5, y: -1.6, w: 0.7, h: 0.8, ceiling: 0, title: 'GATE MOTOR', danger: [-0.1, -1.95],
+    n: [0, -1], px: -1.6, pz: 1.8, y: -1.6, w: 0.7, h: 0.8, ceiling: 0, title: 'GATE MOTOR', danger: [-0.1, -1.95],   // (on the south wall, beside the boiler)
     build: ({ lever, lamp, label, meter }) => {
       lever(-0.1, -1.55, () => game.gates.escaping, true);
       label(-0.1, -1.33, 'OPEN', 0.18, 0.05);
@@ -7929,7 +8290,7 @@ BM.buildSwitchboards = function (B, game) {
     },
   });
   B.interactable({
-    id: 'gate-motor', label: () => game.gates.escaping ? 'Gate motor: running' : 'Gate motor switch', pos: [17.75, -1.6, -5.5], n: [-1, 0], kind: 'control', approachDist: 0.95,
+    id: 'gate-motor', label: () => game.gates.escaping ? 'Gate motor: running' : 'Gate motor switch', pos: [-1.6, -1.6, 1.75], n: [0, -1], kind: 'control', approachDist: 0.95,
     act: g => g.throwGateMotor(),
   });
 };
@@ -8484,11 +8845,24 @@ T.floral = { size: 128, draw(g, s, r) { // faded blue sprigs: a girl's bedroom
   sp(g, s, r, '#b7c2c6', 0.06, 1000);
   for (let i = 0; i < 14; i++) { const x = r() * s, y = r() * s; g.fillStyle = 'rgba(80,100,150,0.7)'; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; g.beginPath(); g.ellipse(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2.6, 1.5, a, 0, 7); g.fill(); } leaf(g, x + 6, y + 5, 5, 2, 0.8, 'rgba(100,120,90,0.7)'); }
 } };
-T.lincrusta = { size: 64, draw(g, s, r) { // embossed dado, painted oxblood brown
-  sp(g, s, r, '#4a2a1c', 0.12, 500);
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; for (const [cx, cy] of [[16, 16], [48, 48], [48, 16], [16, 48]]) { g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,220,180,0.18)'; g.beginPath(); g.arc(cx - 1, cy - 1, 9, 3.4, 5.6); g.stroke(); g.strokeStyle = 'rgba(0,0,0,0.35)'; }
+T.lincrusta = { size: 128, draw(g, s, r) { // embossed dado, painted oxblood brown: a rosette in a ring, and a stud between each four (the pattern a hand's span across, as it is rolled)
+  sp(g, s, r, '#4a2a1c', 0.12, 1800);
+  const emboss = path => { g.lineWidth = 2; for (const [o, c] of [[0.9, 'rgba(0,0,0,0.36)'], [-0.9, 'rgba(255,214,170,0.2)']]) { g.strokeStyle = c; g.save(); g.translate(o, o); g.beginPath(); path(); g.stroke(); g.restore(); } };
+  for (const [cx, cy] of [[32, 32], [96, 96], [96, 32], [32, 96]]) {
+    emboss(() => g.arc(cx, cy, 23, 0, 7)); emboss(() => g.arc(cx, cy, 18, 0, 7)); emboss(() => g.arc(cx, cy, 3.5, 0, 7));
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; emboss(() => g.ellipse(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10, 5.5, 2.6, a, 0, 7)); }
+  }
+  for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2; j++) { const cx = i * 64, cy = j * 64; emboss(() => { g.moveTo(cx, cy - 6); g.lineTo(cx + 6, cy); g.lineTo(cx, cy + 6); g.lineTo(cx - 6, cy); g.closePath(); }); }
 } };
-T.anaglypta = { size: 64, draw(g, s, r) { sp(g, s, r, '#d8d0bc', 0.08, 500); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(0, i * 16 + 8); for (let x = 0; x <= s; x += 4) g.lineTo(x, i * 16 + 8 + Math.sin(x / 5 + i) * 4); g.stroke(); } } };
+T.anaglypta = { size: 64, draw(g, s, r) { // embossed paper, painted cream: a small diamond trellis with a bud in each diamond
+  sp(g, s, r, '#d8d0bc', 0.08, 500);
+  for (const [o, c] of [[0.7, 'rgba(0,0,0,0.13)'], [-0.7, 'rgba(255,255,255,0.24)']]) {
+    g.strokeStyle = c; g.lineWidth = 1.4; g.beginPath();
+    for (let k = -4; k <= 4; k++) { g.moveTo(k * 16 + o, o); g.lineTo(k * 16 + 64 + o, 64 + o); g.moveTo(k * 16 + o, 64 + o); g.lineTo(k * 16 + 64 + o, o); }
+    g.stroke();
+    g.fillStyle = c; for (let m = 0; m < 8; m++) for (let n = 0; n < 8; n++) if ((m + n) % 2) { g.beginPath(); g.arc(m * 8 + o * 0.6, n * 8 + o * 0.6, 1.5, 0, 7); g.fill(); }
+  }
+} };
 T.frieze = { size: 128, draw(g, s, r) { sp(g, s, r, '#c8bc9c', 0.06, 600); g.fillStyle = 'rgba(120,90,50,0.5)'; for (let x = 0; x < s; x += 32) { for (let i = 0; i < 5; i++) { const a = i * Math.PI / 5 + Math.PI; leaf(g, x + 16 + Math.cos(a) * 10, 60 + Math.sin(a) * 10, 9, 3, a, 'rgba(110,80,45,0.55)'); } } g.fillRect(0, 20, s, 3); g.fillRect(0, 100, s, 3); } };
 T.whitetile = { size: 64, draw(g, s, r) { g.fillStyle = '#9a9690'; g.fillRect(0, 0, s, s); for (let y = 0; y < s; y += 32) for (let x = 0; x < s; x += 32) { g.fillStyle = `rgb(${225 + r() * 20 | 0},${222 + r() * 18 | 0},${210 + r() * 15 | 0})`; g.fillRect(x + 1, y + 1, 30, 30); } g.fillStyle = 'rgba(0,0,0,0.08)'; for (let i = 0; i < 60; i++) g.fillRect(r() * s, r() * s, 3, 1); } };
 T.minton = { size: 128, draw(g, s, r) { // encaustic geometric: buff, red, black, blue, white
@@ -8510,8 +8884,8 @@ T.oakpanel = { size: 128, draw(g, s, r) { sp(g, s, r, '#5a3a22', 0.1, 600); g.st
 
 Object.assign(BM.MAT_DEFS, {
   flock: [0xffffff, 'flock', 1.4, 3], damask: [0xffffff, 'damask', 1.3, 8], trellis: [0xffffff, 'trellis', 1.1, 3], daisy: [0xffffff, 'daisy', 1.3, 3],
-  willow: [0xffffff, 'willow', 1.1, 3], floral: [0xffffff, 'floral', 1.5, 3], lincrusta: [0xffffff, 'lincrusta', 0.35, 14], anaglypta: [0xffffff, 'anaglypta', 0.35, 6],
-  frieze: [0xffffff, 'frieze', 0.6, 3], whitetile: [0xffffff, 'whitetile', 0.3, 60], minton: [0xffffff, 'minton', 0.6, 20], parquet: [0xffffff, 'parquet', 0.5, 25],
+  willow: [0xffffff, 'willow', 1.1, 3], floral: [0xffffff, 'floral', 1.5, 3], lincrusta: [0xffffff, 'lincrusta', 2.2, 14], anaglypta: [0xffffff, 'anaglypta', 2.5, 6],
+  frieze: [0xffffff, 'frieze', 0.6, 3], whitetile: [0xffffff, 'whitetile', 3.3, 60], minton: [0xffffff, 'minton', 0.8, 20], parquet: [0xffffff, 'parquet', 0.5, 25],
   distemper: [0xffffff, 'distemper', 0.4, 2], oakpanel: [0xffffff, 'oakpanel', 0.7, 18, { bump: 2 }], libraryGreen: [0x5a6a4a, 'damask', 1.3, 5], galleryRed: [0x8a3a32, 'damask', 1.3, 6],
   cream: [0xd8d0bc, null, 0, 6], paintedWood: [0x8a8070, null, 0, 20],
 });
@@ -8577,10 +8951,21 @@ BM.buildInterior = function (B, game) {
       { axis: 'z', c: x0, a0: z0, a1: z1, inward: 1 }, { axis: 'z', c: x1, a0: z0, a1: z1, inward: -1 },
     ];
     for (const sd of sides) {
-      // where the wall's face is (the wall sits on the line, its thickness either side)
-      const probe = P.occluded(sd.axis === 'x' ? (sd.a0 + sd.a1) / 2 : sd.c + sd.inward * 0.6, f + 1.0, sd.axis === 'x' ? sd.c + sd.inward * 0.6 : (sd.a0 + sd.a1) / 2, sd.axis === 'x' ? (sd.a0 + sd.a1) / 2 : sd.c - sd.inward * 0.3, f + 1.0, sd.axis === 'x' ? sd.c - sd.inward * 0.3 : (sd.a0 + sd.a1) / 2);
-      let face = sd.c + sd.inward * 0.1;
-      if (probe && probe.x0 !== undefined) face = sd.axis === 'x' ? (sd.inward > 0 ? probe.z1 : probe.z0) : (sd.inward > 0 ? probe.x1 : probe.x0);
+      // where the wall's face is (the wall sits on the line, its thickness either side). The wall is felt for from inside the
+      // room: at the middle of its length first, and, where that finds a window or a doorway instead of wall (the windows
+      // of the outer walls are in the middle more often than not, and those walls are twice as thick), further along it
+      let face = null;
+      for (const fr of [0.5, 0.3, 0.7, 0.15, 0.85, 0.4, 0.6, 0.06, 0.94]) {
+        for (const hh of [1.0, 0.3, 3.0]) {
+          const a = sd.a0 + (sd.a1 - sd.a0) * fr, y = f + hh;
+          const probe = P.occluded(sd.axis === 'x' ? a : sd.c + sd.inward * 0.6, y, sd.axis === 'x' ? sd.c + sd.inward * 0.6 : a, sd.axis === 'x' ? a : sd.c - sd.inward * 0.3, y, sd.axis === 'x' ? sd.c - sd.inward * 0.3 : a);
+          if (!probe || probe.x0 === undefined || (probe.kind && probe.kind !== 'wall')) continue;
+          const at = sd.axis === 'x' ? (sd.inward > 0 ? probe.z1 : probe.z0) : (sd.inward > 0 ? probe.x1 : probe.x0);
+          if (Math.abs(at - sd.c) < 0.26 && (at - sd.c) * sd.inward > 0.04) { face = at; break; }      // (a wall on this line, not something standing in front of it)
+        }
+        if (face !== null) break;
+      }
+      if (face === null) face = sd.c + sd.inward * 0.1;
       const lay = (mat, rects, thick, extra) => {
         for (const r of rects) {
           if (r.u1 - r.u0 < 0.02 || r.v1 - r.v0 < 0.02) continue;
@@ -8591,7 +8976,7 @@ BM.buildInterior = function (B, game) {
       };
       // the holes: doorways (full height to their head) and windows (sill to head, plus the shutter boxes)
       let holes = [];
-      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + 2.42 }); }
+      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + Math.max(2.42, (d.head || 0) + 0.12) }); }
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? w.x : w.z; holes.push({ u0: u - w.w / 2 - 0.36, u1: u + w.w / 2 + 0.36, v0: w.sill - 0.1, v1: w.head + 0.06 }); }
       // the shutter boxes beside each window: painted panelled reveals where the folding shutters live
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) {
@@ -8728,18 +9113,25 @@ BM.buildCourtyard = function (B, game) {
   { const h = B.box('iron', -9.5, 1.35, -20.75, 0.04, 0.9, 0.04); h.rotation.x = 0.7; h.updateMatrix(); }
   B.box('stone', -9.5, 0.08, -21.0, 1.0, 0.16, 1.0); B.mesh(G.cyl, 'stone', -9.5, 0.3, -21.6, 0.5, 0.3, 0.5);
   P.addWall(-9.8, -9.2, -21.3, -20.7, 0, 1.4, { kind: 'furniture', tag: 'pump' });
-  B.solid('brick', YD.x0 + 0.2, YD.x0 + 2.6, 0, 1.6, -23.5, -21.0, { kind: 'furniture', tag: 'coal store' });
-  B.boxE('boards', YD.x0 + 0.1, YD.x0 + 2.7, 1.6, 1.75, -23.6, -20.9);
-  B.boxE('black', YD.x0 + 2.6, YD.x0 + 2.62, 0.1, 1.2, -23.2, -21.3);
-  B.mesh(G.lowSphere, 'coal', YD.x0 + 2.0, 0.2, -22.2, 2.2, 0.5, 1.6);
-  for (let i = 0; i < 16; i++) B.mesh(G.lowSphere, 'coal', YD.x0 + 2.8 + rnd() * 1.2, 0.05, -23.3 + rnd() * 2.2, 0.12, 0.08, 0.1);
+  // the coal store: a brick bunker against the yard wall under a boarded lid, open to the yard above two coal boards, and
+  // what is left of the last load heaped inside it (a bunker, not a block with a black panel painted on it)
+  { const x0 = YD.x0 + 0.2, x1 = YD.x0 + 2.6, z0 = -23.5, z1 = -21.0, cr = BM.mulberry32(4117);
+    B.solid(null, x0, x1, 0, 1.6, z0, z1, { kind: 'furniture', tag: 'coal store' });
+    B.boxE('brick', x0, x0 + 0.22, 0, 1.6, z0, z1); B.boxE('brick', x0 + 0.22, x1, 0, 1.6, z0, z0 + 0.22); B.boxE('brick', x0 + 0.22, x1, 0, 1.6, z1 - 0.22, z1);
+    B.boxE('boards', x0 - 0.1, x1 + 0.1, 1.6, 1.68, z0 - 0.1, z1 + 0.1);
+    for (const y of [0.02, 0.28]) B.boxE('boards', x1 - 0.06, x1 - 0.02, y, y + 0.24, z0 + 0.22, z1 - 0.22);
+    const cx = (x0 + 0.22 + x1) / 2 - 0.05, cz = (z0 + z1) / 2, hx = (x1 - x0 - 0.5) / 2, hz = (z1 - z0 - 0.6) / 2;
+    B.mesh(G.lowSphere, 'coal', cx, 0.1, cz, hx * 2, 1.5, hz * 2);
+    for (let i = 0; i < 22; i++) { const a = cr() * 6.283, q = Math.sqrt(cr()) * 0.85;
+      B.mesh(G.lowSphere, 'coal', cx + Math.cos(a) * q * hx, 0.12 + 0.75 * Math.sqrt(1 - q * q), cz + Math.sin(a) * q * hz, 0.13 + cr() * 0.1, 0.09 + cr() * 0.06, 0.12 + cr() * 0.08, cr() * 3); }
+    for (let i = 0; i < 16; i++) B.mesh(G.lowSphere, 'coal', YD.x0 + 2.8 + rnd() * 1.2, 0.05, -23.3 + rnd() * 2.2, 0.12, 0.08, 0.1, cr() * 3); }
   B.mesh(G.cyl, 'boards', -17.3, 0.55, -13.0, 0.9, 1.1, 0.9); B.mesh(G.cyl, 'water', -17.3, 1.08, -13.0, 0.82, 0.04, 0.82);
   P.addWall(-17.75, -16.85, -13.45, -12.55, 0, 1.1, { kind: 'furniture', tag: 'water butt' });
   B.box('iron', -17.6, 2.2, -12.3, 0.1, 4.4, 0.1); B.box('iron', -17.45, 1.3, -12.6, 0.08, 0.08, 0.5);
   for (const x of [-6.9, -7.6]) { if (!(B.prop && B.prop('dustbin', x + (x > -7 ? 0.08 : -0.08), 0, -23.3, 0.92, x > -7 ? 0.3 : Math.PI + 0.2, { shadow: true }))) { B.mesh(G.cyl, 'metalDark', x, 0.45, -23.3, 0.55, 0.9, 0.55); B.mesh(G.cyl, 'metalDark', x, 0.93, -23.3, 0.6, 0.06, 0.6); } P.addWall(x - 0.3, x + 0.3, -23.6, -23.0, 0, 1, { kind: 'furniture', tag: 'dustbin' }); }
   B.box('iron', -7.2, 0.02, -22.4, 0.6, 0.04, 0.3, 0.4); // a lid blown off
   B.furniture('iron', -8.6, -23.4, 0, 0.8, 1.2, 0.5, 'mangle'); B.mesh(G.cyl, 'iron', -8.6, 1.1, -23.4, 0.14, 0.7, 0.14).rotation.z = Math.PI / 2;
-  for (const [x, z] of [[-13.6, -23.2], [-14.3, -23.5]]) B.furniture('boards', x, z, 0, 0.6, 0.4, 0.5, 'crate');
+  for (const [x, z] of [[-13.6, -23.2], [-14.3, -23.5]]) { B.furniture(null, x, z, 0, 0.6, 0.4, 0.5, 'crate'); BM.crate(B, x, 0, z, 0.6, 0.4, 0.5); }
   for (const x of [-16, -9.8]) B.mesh(G.post, 'boards', x, 1.1, -18.6, 0.08, 2.2, 0.08);
   B.box('wire', -12.9, 2.05, -18.6, 6.2, 0.012, 0.012);
   for (const [x, w] of [[-15.0, 1.1], [-12.6, 1.4], [-10.8, 0.9]]) { const sh = B.box('dustSheet', x, 1.45, -18.6, w, 1.2, 0.03); sh.rotation.y = 0.08; sh.updateMatrix(); }
@@ -8781,7 +9173,13 @@ BM.buildCourtyard = function (B, game) {
   for (let i = 0; i < 6; i++) { const z = GH.z0 + 0.6 + i * 1.0; const r = B.box('paintedWood', (GH.x0 + GH.x1) / 2, 2.9, z, GH.x1 - GH.x0, 0.05, 0.06); r.rotation.z = 0.15; r.updateMatrix(); if (rnd() < 0.55) { const g = B.box('glass', (GH.x0 + GH.x1) / 2 - 0.4, 2.85, z + 0.5, GH.x1 - GH.x0 - 1.0, 0.01, 0.9); g.rotation.z = 0.15; g.updateMatrix(); } }
   for (let i = 0; i < 4; i++) if (rnd() < 0.7) B.box('glass', GH.x0, 1.3, GH.z0 + 0.8 + i * 1.4, 0.01, 2.0, 1.2);
   for (const [x0, x1, z0, z1] of [[GH.x0 - 0.05, GH.x0 + 0.05, GH.z0, -26.0], [GH.x0 - 0.05, GH.x0 + 0.05, -24.8, GH.z1], [GH.x0, GH.x1, GH.z1 - 0.05, GH.z1 + 0.05]]) P.addWall(x0, x1, z0, z1, 0, 2.4, { kind: 'glass' });
-  B.furniture('wood', 16.6, -27.0, 0, 0.9, 0.9, 5.0, 'potting staging');
+  // the staging down the east side: a slatted bench on legs, a shelf of slats under it
+  B.furniture(null, 16.6, -27.0, 0, 0.9, 0.9, 5.0, 'potting staging');
+  for (let i = 0; i < 7; i++) B.box('wood', 16.2 + i * 0.1333, 0.889, -27.0, 0.105, 0.022, 5.0);
+  for (const x of [16.2, 17.0]) { B.box('wood', x, 0.83, -27.0, 0.045, 0.095, 4.96); for (let k = 0; k < 5; k++) B.box('wood', x, 0.39, -29.4 + k * 1.2, 0.07, 0.78, 0.07); }
+  for (let k = 0; k < 5; k++) { B.box('wood', 16.6, 0.83, -29.4 + k * 1.2, 0.8, 0.07, 0.045); B.box('wood', 16.6, 0.265, -29.4 + k * 1.2, 0.8, 0.05, 0.045); }
+  for (let i = 0; i < 4; i++) B.box('wood', 16.3 + i * 0.2, 0.3, -27.0, 0.13, 0.02, 4.9);
+  if (B.prop) { B.prop('watering_can', 16.5, 0.31, -25.3, 1.0, 0.9); for (const [z, k] of [[-27.6, 0.9], [-27.95, 0.8], [-28.6, 1.0]]) B.prop('planter_pot_clay', 16.7, 0.31, z, k, z * 3); }   // what is kept under it
   for (let i = 0; i < 9; i++) { const z = -29.2 + i * 0.6; B.plant('pot_plant_2', 16.6, z, 0.42 + (i % 3) * 0.04, i * 2.1, { soft: true, y: 0.9 }); }
   B.plant('pachira', 14.2, -26.6, 1.25, 0.7, { soft: true }); B.plant('calathea', 13.4, -28.2, 1.3, 1.9, { soft: true }); B.plant('anthurium', 14.6, -24.9, 1.1, 0.4, { soft: true }); B.plant('fern_clump', 13.2, -25.4, 0.8, 2.6, { soft: true });   // what is grown under glass
   for (let i = 0; i < 18; i++) B.box('glass', GH.x0 + 0.5 + rnd() * 4.8, 0.035, GH.z0 + 0.4 + rnd() * 5.4, 0.2 + rnd() * 0.3, 0.004, 0.15 + rnd() * 0.25, rnd() * 3); // broken panes on the floor
@@ -9476,6 +9874,7 @@ BM.buildLift = function (B, game) {
     // (under the attic roof there is no room over the gate: there it goes on the wall beside it)
     const low = f.level === 'attic', dk = low ? 0.8 : 1, dY = low ? y0 + 2.0 : y0 + GATE_H + 0.42, dZ = low ? -3.07 : (LIFT.gate0 + LIFT.gate1) / 2;
     B.mesh(G.plane, dial, LIFT.wall - 0.03, dY, dZ, 0.5 * dk, 0.25 * dk, 1, -Math.PI / 2);
+    B.box('darkWood', LIFT.wall - 0.01, dY, dZ, 0.02, 0.25 * dk + 0.04, 0.5 * dk + 0.04);                         // (the board it is painted on, screwed to the wall)
     const pivot = new THREE.Group(); pivot.position.set(LIFT.wall - 0.04, dY - 0.11 * dk, dZ); pivot.scale.setScalar(dk); B.root.add(pivot);
     const needle = B.box('black', 0, 0.09, 0, 0.01, 0.18, 0.012, 0, pivot); needle.userData.dynamic = true;
     pivot.userData.dynamic = true; pivot.matrixAutoUpdate = true;
@@ -9726,13 +10125,13 @@ BM.buildChapel = function (B, game) {
     'The last entries, in a careful hand:\n\n14 March 1979. Burial: Charles Albert Blackthorn. Family present.\n2 June 1981. Burial: Edmund Blackthorn. Family present.\n9 January 1983. Burial: Margaret Blackthorn. None present.',
     'On the facing page, by itself, in pencil:',
     '"April 1975. A service for Miss Eleanor, said here without leave, because nobody else would come. I have laid her outside the railings, where they cannot pretend she was one of them, and where she can see the house. I keep the lamp by her stone, and the grass short. Forgive me, both of you. — W.G."',
-  ].join('\n\n'), [58.15, 1.1, cz - 0.95], [0, 1], { book: true });
+  ].join('\n\n'), [58.15, 1.0, cz - 0.85], [0, 1], { visual: false });   // (the register lying open on the lectern's desk: 31-furniture)
   // dust, a fallen hymn book, a cobweb in the rafters
   for (let i = 0; i < 4; i++) B.box('fabricRed', 54 + rnd() * 3.5, 0.06, iz0 + 0.4 + rnd() * 4.4, 0.16, 0.04, 0.12, rnd() * 3);
 
   /* ---- the lights: lanterns at the door, the corona over the nave, the red sanctuary lamp ---- */
   for (const s of [-1, 1]) estate({ id: 'chapel-lantern' + (s > 0 ? 'n' : 's'), name: 'Chapel door lantern', kind: 'incandescent', style: 'lantern', pos: [x0 - 0.35, 2.4, CH.doorZ + s * 1.25], nx: -1, colour: 0xffc070, target: 1.0, range: 8 });
-  const corona = estate({ id: 'chapel-corona', name: 'Chapel corona', kind: 'incandescent', style: 'chandelier', pos: [56.0, 3.2, cz], ceiling: eaves - 0.2, colour: 0xffc786, target: 1.5, range: 10 });
+  const corona = estate({ id: 'chapel-corona', name: 'Chapel corona', kind: 'incandescent', style: 'chandelier', pos: [57.0, 3.2, cz], ceiling: eaves - 0.22, colour: 0xffc786, target: 1.5, range: 10 });
   const sanctuary = estate({ id: 'chapel-sanctuary', name: 'Sanctuary lamp', kind: 'incandescent', style: 'none', pos: [59.3, 2.4, cz], colour: 0xff3020, target: 0.5, range: 4 });
   B.box('brass', 59.3, 3.3, cz, 0.012, 1.8, 0.012);
   sanctuary.bulb = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0x200404 }), 59.3, 2.4, cz, 0.12, 0.16, 0.12); sanctuary.bulb.userData.dynamic = true;
@@ -11334,8 +11733,11 @@ BM.buildEstatePlaces = function (B, game) {
       B.boxE('iron', x - 0.7, x - 0.62, 1.65, 1.68, z1 + 0.16, z1 + 0.24);
       B.mesh(G.plane, BM.labelMat(names[i], { w: 256, h: 64, size: 36, bg: '#3a2e1a', fg: '#d8b860', border: '#7a6a3a' }), x, 2.45, z1 + 0.16, 0.7, 0.18, 1);
       B.boxE(hay, x - 1.35, x + 1.35, 0, 0.04, z0 + 0.2, z1 - 0.2);
-      B.boxE('darkWood', x - 0.6, x + 0.6, 1.4, 1.9, z0 + 0.16, z0 + 0.5);
-      B.boxE(hay, x - 0.55, x + 0.55, 1.5, 1.85, z0 + 0.18, z0 + 0.45);
+      // (a hay rack of iron bars leaning out from the wall, the hay standing out of the top of it: it was a shut wooden box with the hay inside)
+      B.boxE('iron', x - 0.6, x + 0.6, 1.34, 1.37, z0 + 0.16, z0 + 0.2); B.boxE('iron', x - 0.6, x + 0.6, 1.94, 1.97, z0 + 0.5, z0 + 0.53);
+      for (const e of [-1, 1]) B.boxE('iron', x + e * 0.6 - 0.012, x + e * 0.6 + 0.012, 1.94, 1.97, z0 + 0.16, z0 + 0.5);
+      for (let k = 0; k <= 10; k++) { const b = B.mesh(G.post, 'iron', x - 0.59 + k * 0.118, 1.655, z0 + 0.348, 0.018, 0.68, 0.018); b.rotation.x = 0.49; b.updateMatrix(); }
+      B.boxE(hay, x - 0.55, x + 0.55, 1.42, 1.72, z0 + 0.17, z0 + 0.3); B.boxE(hay, x - 0.56, x + 0.56, 1.7, 2.04, z0 + 0.17, z0 + 0.46);
       B.mesh(G.cyl, 'metal', x + 0.9, 0.18, z0 + 0.5, 0.32, 0.36, 0.32);
       glow(estate('stables', { id: 'stable-lantern' + i, name: 'Stable lantern', kind: 'incandescent', style: 'lantern', pos: [x + 0.98, 2.35, z1 + 0.32], nz: 1, colour: 0xffbe70, target: 1.0, range: 7 }), x + 0.4, 0.05, z1 + 1.3, 1.7);
     });
@@ -11344,28 +11746,65 @@ BM.buildEstatePlaces = function (B, game) {
     B.room = 'tack room';
     game.tackDoor = B.hingedDoor({ id: 'tack-door', axis: 'x', at: -56.5, c: z1, w: 1.0, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 1.3, sound: 'creak', label: 'the tack room door', wallT: 0.3 });
     B.boxE('boards', x0 + 0.15, -55.1, 0, 0.03, z0 + 0.15, z1 - 0.15);
+    // a saddle's seat (cantle at -x, pommel at +x) and one of its flaps, made once
+    const seatGeo = () => BM.statuaryGeo('saddle', () => {
+      const NU = 16, NV = 6, pos = [], uv = [], idx = [];
+      const at = (T, u) => { for (let i = 1; i < T.length; i++) if (u <= T[i][0]) { const k = (u - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * k * k * (3 - 2 * k); } return T[T.length - 1][1]; };
+      const W = [[0, 0.135], [0.2, 0.165], [0.5, 0.13], [0.8, 0.09], [1, 0.07]], H = [[0, 0.055], [0.09, 0.1], [0.28, 0.035], [0.48, 0], [0.72, 0.016], [0.93, 0.06], [1, 0.035]];
+      for (let under = 0; under < 2; under++) for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
+        const u = i / NU, v = j / NV * 2 - 1, e = Math.min(1, Math.sqrt(u / 0.07), Math.sqrt((1 - u) / 0.07));
+        pos.push((u - 0.5) * 0.5, under ? -0.065 : at(H, u) - 0.045 * v * v - (1 - e) * 0.03, v * at(W, u) * Math.max(e, 0.15)); uv.push(u, j / NV);
+      }
+      const row = NV + 1, n = (NU + 1) * row, T = (i, j) => i * row + j, U = (i, j) => n + i * row + j;
+      for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+        idx.push(T(i, j), T(i, j + 1), T(i + 1, j), T(i + 1, j), T(i, j + 1), T(i + 1, j + 1));
+        idx.push(U(i, j), U(i + 1, j), U(i, j + 1), U(i + 1, j), U(i + 1, j + 1), U(i, j + 1));
+      }
+      for (let i = 0; i < NU; i++) { idx.push(T(i, 0), T(i + 1, 0), U(i, 0), U(i, 0), T(i + 1, 0), U(i + 1, 0)); idx.push(T(i, NV), U(i, NV), T(i + 1, NV), T(i + 1, NV), U(i, NV), U(i + 1, NV)); }
+      for (let j = 0; j < NV; j++) { idx.push(T(0, j), U(0, j), T(0, j + 1), T(0, j + 1), U(0, j), U(0, j + 1)); idx.push(T(NU, j), T(NU, j + 1), U(NU, j), U(NU, j), T(NU, j + 1), U(NU, j + 1)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    });
+    const flapGeo = () => BM.statuaryGeo('saddle-flap', () => {
+      const sh = new THREE.Shape(); sh.moveTo(-0.21, 0); sh.lineTo(0.2, 0); sh.bezierCurveTo(0.27, -0.06, 0.27, -0.2, 0.2, -0.32); sh.bezierCurveTo(0.15, -0.44, 0, -0.5, -0.1, -0.45); sh.bezierCurveTo(-0.19, -0.4, -0.2, -0.2, -0.21, 0);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -0.006); return g;
+    });
     for (const z of [-3.0, -1.6, -0.2]) {                                                               // saddles on their racks
       // a saddle horse out from the wall: a ridged rack, the saddle astride it with its skirts and flaps hanging, the stirrups run up
       B.boxE('darkWood', x0 + 0.15, x0 + 0.75, 1.14, 1.2, z - 0.05, z + 0.05); B.boxE('darkWood', x0 + 0.15, x0 + 0.2, 0.9, 1.2, z - 0.05, z + 0.05);
-      B.mesh(G.sphere, 'leather', x0 + 0.47, 1.26, z, 0.56, 0.16, 0.36);                          // the seat
-      B.mesh(G.sphere, 'leather', x0 + 0.72, 1.31, z, 0.12, 0.14, 0.26);                          // the pommel
-      B.mesh(G.sphere, 'leather', x0 + 0.24, 1.32, z, 0.1, 0.16, 0.32);                           // the cantle
+      // (the seat is one shape: wide and high at the cantle, against the wall; dipping to the seat; narrow through the twist; up again to the pommel)
+      B.mesh(seatGeo(), 'leather', x0 + 0.47, 1.268, z);
       for (const s of [-1, 1]) {
-        const f = B.box('leather', x0 + 0.5, 1.02, z + s * 0.2, 0.42, 0.42, 0.02); f.rotation.x = -s * 0.22; f.updateMatrix();   // the flaps
-        B.box('iron', x0 + 0.55, 1.08, z + s * 0.23, 0.1, 0.02, 0.06);                                                      // stirrup irons, run up
+        const tilt = (m) => { m.rotation.x = -s * 0.25; m.updateMatrix(); return m; };
+        const out = (y, d) => z + s * (0.1 + (1.245 - y) * 0.255 + d);                                                    // (how far out the flap is at a height, and a little proud of it)
+        tilt(B.mesh(flapGeo(), 'leather', x0 + 0.47, 1.245, z + s * 0.1));                                                  // the flap: cut forward, round at the bottom
+        tilt(B.mesh(flapGeo(), 'linen', x0 + 0.465, 1.245, z + s * 0.088, 1.1, 1.07, 1));                                   // the numnah under it, showing all round
+        tilt(B.box('leather', x0 + 0.53, 1.0, out(1.0, 0.012), 0.024, 0.46, 0.006));                                        // the stirrup leather
+        tilt(B.mesh(BM.ringGeo(), 'iron', x0 + 0.53, 0.735, out(0.735, 0.016), 0.105, 0.13, 0.16));                         // and the iron hanging on it, with its tread
+        tilt(B.box('iron', x0 + 0.53, 0.676, out(0.676, 0.016), 0.1, 0.012, 0.034));
+        tilt(B.box('leather', x0 + 0.36, 1.0, out(1.0, 0.01), 0.05, 0.4, 0.004));                                           // the girth straps
       }
-      B.box('linen', x0 + 0.47, 1.21, z, 0.6, 0.02, 0.5);                                         // the numnah under it
     }
-    for (const z of [-3.4, -2.6]) B.boxE('leather', -55.25, -55.12, 1.2, 1.9, z - 0.03, z + 0.03); // bridles on their hooks
+    for (const z of [-3.4, -2.6]) {                                                                       // bridles on their pegs
+      // a peg in the wall; the headstall hung on it, a browband and a noseband across it, the bit at the bottom; the reins looped longer
+      B.box('iron', -55.13, 1.88, z, 0.06, 0.02, 0.02);
+      B.mesh(BM.ringGeo(), 'leather', -55.14, 1.6, z, 0.2, 0.56, 0.2, Math.PI / 2); B.mesh(BM.ringGeo(), 'leather', -55.125, 1.45, z, 0.14, 0.86, 0.14, Math.PI / 2);
+      B.box('leather', -55.14, 1.72, z, 0.012, 0.025, 0.19); B.box('leather', -55.14, 1.48, z, 0.012, 0.025, 0.17);
+      B.box('iron', -55.14, 1.34, z, 0.014, 0.014, 0.2); for (const e of [-1, 1]) B.mesh(BM.ringGeo(), 'iron', -55.14, 1.34, z + e * 0.1, 0.055, 0.055, 0.055, Math.PI / 2);
+    }
     B.furniture('darkWood', -56.4, -3.3, 0, 1.4, 0.55, 0.65, 'tack chest');
-    B.readable('stud-book', 'The stable book', 'A ledger: feed, farrier, vet, in the groom\'s hand from 1946.\n\nThe last page:\n\n"Oct 1974. Tansy lame again — Miss E. sat up with her all night in the box.\nNov 1974. By order of Mr B., all horses to Knowle Farm. Tansy to go last.\nMiss E. would not come down to see her off."\n\nThen nothing. The rest of the book is blank.', [-56.4, 0.57, -3.3], [0, 1], { book: true });
-    B.fixture({ id: 'tack-lamp', name: 'Tack room light', circuit: 'lodge', on: false, kind: 'incandescent', style: 'cage', pos: [-56.5, 2.6, -1.0], colour: 0xffc27a, target: 0.8, range: 6 });
+    B.readable('stud-book', 'The stable book', 'A ledger: feed, farrier, vet, in the groom\'s hand from 1946.\n\nThe last page:\n\n"Oct 1974. Tansy lame again — Miss E. sat up with her all night in the box.\nNov 1974. By order of Mr B., all horses to Knowle Farm. Tansy to go last.\nMiss E. would not come down to see her off."\n\nThen nothing. The rest of the book is blank.', [-56.4, 0.552, -3.3], [0, 1], { book: true });
+    B.fixture({ id: 'tack-lamp', name: 'Tack room light', circuit: 'lodge', on: false, kind: 'incandescent', style: 'cage', pos: [-56.5, 2.6, -1.0], ceiling: 2.98, colour: 0xffc27a, target: 0.8, range: 6 });
     B.lightSwitch('sw-tack', 'Tack room light', [-55.85, 1.4, z1 - 0.17], [0, -1], ['tack-lamp']);
     // the yard: cobbles, a trough, a mounting block, hay, two lamps on posts
     B.room = 'stable yard';
     B.boxE('gravelOld', x0, x1, 0, 0.025, z1 + 0.15, 12);
-    B.solid('stone', -50.6, -48.4, 0, 0.7, 9.0, 9.8, { kind: 'furniture', tag: 'trough' });
-    B.boxE('water', -50.45, -48.55, 0.6, 0.62, 9.12, 9.68);
+    // (a trough, not a block with its water sealed inside: a floor, four sides, and the water standing in it)
+    B.solid(null, -50.6, -48.4, 0, 0.7, 9.0, 9.8, { kind: 'furniture', tag: 'trough' });
+    B.boxE('stone', -50.6, -48.4, 0, 0.16, 9.0, 9.8);
+    B.boxE('stone', -50.6, -48.4, 0.16, 0.7, 9.0, 9.12); B.boxE('stone', -50.6, -48.4, 0.16, 0.7, 9.68, 9.8);
+    B.boxE('stone', -50.6, -50.45, 0.16, 0.7, 9.12, 9.68); B.boxE('stone', -48.55, -48.4, 0.16, 0.7, 9.12, 9.68);
+    B.boxE('water', -50.45, -48.55, 0.16, 0.62, 9.12, 9.68);
+    B.mesh(G.post, 'iron', -48.47, 0.95, 9.4, 0.035, 0.5, 0.035); { const sp = B.mesh(G.post, 'iron', -48.56, 1.18, 9.4, 0.03, 0.2, 0.03); sp.rotation.z = Math.PI / 2; sp.updateMatrix(); }   // the stand pipe and its spout over the end
     B.solid('stone', -42.6, -41.6, 0, 0.3, 5.6, 6.4, { kind: 'furniture', tag: 'mounting block' });
     B.boxE('stone', -42.6, -42.1, 0.3, 0.6, 5.6, 6.4);
     for (const [x, z, y] of [[-57.3, 6.2, 0], [-56.2, 6.2, 0], [-56.75, 6.2, 0.5]]) B.solid(hay, x - 0.5, x + 0.5, y, y + 0.5, z - 0.4, z + 0.4, { kind: 'furniture', tag: 'hay bale' });
@@ -11460,7 +11899,7 @@ BM.buildEstatePlaces = function (B, game) {
     for (const z of [z0, z1]) B.mesh(G.wedge, 'boards', xm, eave, z, 0.2, ridge - eave, x1 - x0 + 0.25, Math.PI / 2);
     B.boxE('plaster', x0 + 0.12, x1 - 0.12, eave - 0.02, eave, z0, z1 - 0.12);
     P.rect(x0 - 0.3, x1 + 0.3, z0 - 0.3, z1 + 0.3, eave + 0.2, eave, 'boathouse-roof');
-    estate('lake', { id: 'boathouse-lamp', name: 'Boathouse light', kind: 'incandescent', style: 'cage', pos: [xm, 2.5, -18.5], colour: 0xffc27a, target: 0.9, range: 7 });
+    estate('lake', { id: 'boathouse-lamp', name: 'Boathouse light', kind: 'incandescent', style: 'cage', pos: [xm, 2.5, -18.5], ceiling: 2.78, colour: 0xffc27a, target: 0.9, range: 7 });
     const door = estate('lake', { id: 'boathouse-lantern', name: 'Boathouse lantern', kind: 'incandescent', style: 'lantern', pos: [xm + 0.95, 2.25, z1 + 0.28], nz: 1, colour: 0xffbe70, target: 0.7, range: 6 });
     glow(door, xm + 0.95, 0.05, z1 + 1.2, 1.8);
     game.lake = { boats, water };
@@ -11657,7 +12096,7 @@ BM.buildIslandFolly = function (B, game) {
     B.mesh(G.post, 'iron', x1 - 0.3, top + 0.6, z0 + 0.3, 0.08, 1.2, 0.08);
     P.addWall(x1 - 0.4, x1 - 0.2, z0 + 0.2, z0 + 0.4, top, top + 1.4, { kind: 'furniture', tag: 'beacon post' });
     estate('folly', { id: 'folly-door-lamp', name: 'Folly lantern', kind: 'incandescent', style: 'lantern', pos: [cx - 0.35, 2.4, z0 - t - 0.3], nz: -1, colour: 0xffbe70, target: 0.7, range: 6 });
-    for (let k = 0; k < 3; k++) estate('folly', { id: 'folly-stair-' + k, name: 'Folly stair lamp', kind: 'incandescent', style: 'cage', pos: [x1 - 0.25, floors[k] + 2.5, z1 - 0.3], colour: 0xffc27a, target: 0.5, range: 5 });
+    for (let k = 0; k < 3; k++) estate('folly', { id: 'folly-stair-' + k, name: 'Folly stair lamp', kind: 'incandescent', style: 'cage', pos: [x1 - 0.25, floors[k] + 2.5, z1 - 0.3], ceiling: floors[k] + 2.8, colour: 0xffc27a, target: 0.5, range: 5 });
     // a lamp-post where the path arrives
     estate('folly', { id: 'folly-path-lamp', name: 'Folly path lamp', kind: 'incandescent', style: 'street', pos: [cx - 1.6, 2.6, z0 - 3.2], colour: 0xffc27a, target: 0.7, range: 8 });
     P.addWall(cx - 1.72, cx - 1.48, z0 - 3.32, z0 - 3.08, 0, 2.4, { kind: 'tree', occludes: false, tag: 'lamp post' });
@@ -11824,10 +12263,11 @@ BM.buildBilliards = function (B, game) {
   const poolMesh = B.mesh(G.plane, pool, TX, Y + TH + 0.003, TZ, TW, TL, 1); poolMesh.rotation.x = -Math.PI / 2; poolMesh.updateMatrix(); poolMesh.userData.dynamic = true;
   B.lightSwitch('sw-billiard', 'Billiard lamp', [X0 + 0.17, Y + 1.4, -0.4], [1, 0], lamps);
   // the cue rack and the marker board on the north wall
-  B.boxE('darkWood', 8.0, 9.6, Y + 0.9, Y + 2.3, Z0 + 0.1, Z0 + 0.16);
-  for (let i = 0; i < 6; i++) B.mesh(G.cyl, i === 4 ? 'darkWood' : 'wood', 8.2 + i * 0.25, Y + 1.55, Z0 + 0.22, 0.03, 1.45, 0.03);
-  B.boxE('darkWood', 13.6, 15.4, Y + 1.25, Y + 2.15, Z0 + 0.1, Z0 + 0.15);
-  B.mesh(G.plane, BM.labelMat('C.A.B.   47\nE.B.     61', { w: 256, h: 128, size: 34, bg: '#1e2a20', fg: '#e8e2c8', border: '#5a4620' }), 14.5, Y + 1.7, Z0 + 0.155, 1.6, 0.8, 1);
+  B.boxE('darkWood', 8.0, 9.6, Y + 0.9, Y + 2.3, Z0, Z0 + 0.05);
+  for (let i = 0; i < 6; i++) B.mesh(G.cyl, i === 4 ? 'darkWood' : 'wood', 8.2 + i * 0.25, Y + 1.55, Z0 + 0.085, 0.03, 1.45, 0.03);
+  for (const y of [Y + 1.05, Y + 2.1]) B.boxE('darkWood', 8.05, 9.55, y, y + 0.05, Z0 + 0.05, Z0 + 0.115);   // (the rails the cues stand in and lean on)
+  B.boxE('darkWood', 13.6, 15.4, Y + 1.25, Y + 2.15, Z0, Z0 + 0.04);
+  B.mesh(G.plane, BM.labelMat('C.A.B.   47\nE.B.     61', { w: 256, h: 128, size: 34, bg: '#1e2a20', fg: '#e8e2c8', border: '#5a4620' }), 14.5, Y + 1.7, Z0 + 0.045, 1.6, 0.8, 1);
   B.readable('billiard-board', 'The marker board', 'The marker board on the wall still shows the last game ever played in this room, in chalk:\n\nC.A.B.  47\nE.B.  61\n\nUnderneath, smaller, in a girl\'s hand: "best of three?" — and under that, in a man\'s: "No."\n\nThe chalk has been gone over since. Recently.', [14.5, Y + 1.7, Z0 + 0.12], [0, 1], { visual: false });
   // a leather chesterfield to watch from, a drinks cabinet, a dartboard nobody dared use
   B.furniture('leather', 12.2, -9.8, Y, 2.4, 0.85, 0.9, 'sofa');
@@ -11835,7 +12275,7 @@ BM.buildBilliards = function (B, game) {
   // two iron stools drawn up to it: real ones (32-models)
   if (B.prop) for (const [x, z, ry] of [[15.85, -10.2, 0.4], [16.62, -10.14, 2.1]]) if (B.prop('metal_stool', x, Y, z, 0.86, ry, { shadow: true })) B.phys.addWall(x - 0.17, x + 0.17, z - 0.17, z + 0.17, Y, Y + 0.76, { kind: 'furniture', tag: 'stool' }).prop = true;
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'glass', 15.8 + i * 0.25, Y + 1.22, -10.85, 0.09, 0.22, 0.09);
-  { const d = B.mesh(G.cyl, 'leather', 17.72, Y + 1.75, -6.5, 0.46, 0.05, 0.46); d.rotation.z = Math.PI / 2; d.updateMatrix(); }
+  { const d = B.mesh(G.cyl, 'leather', 17.775, Y + 1.75, -6.5, 0.46, 0.05, 0.46); d.rotation.z = Math.PI / 2; d.updateMatrix(); }
   game.billiards = { lamps, pool };
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'grounds';
 };
@@ -12270,7 +12710,7 @@ BM.buildHouseTouches = function (B, game) {
   B.mesh(G.plane, tallies(), -10.62, Y + 1.25, 0, 1.15, 1.75, 1, -Math.PI / 2).renderOrder = 3;
   B.readable('attic-tally', 'Marks on the chimney breast', 'Scratched into the plaster of the chimney breast with something sharp — a hairpin, perhaps — row after row of marks in fives.\n\nYou start to count them and stop. Hundreds. Thousands. At the bottom the rows go ragged, and the last group of five is not finished.\n\nThirteen years of days, more or less. You do the sum in your head and wish you had not.', [-10.65, Y + 1.0, 0], [-1, 0], { visual: false });
   // one bare bulb, on its own switch inside the door
-  B.fixture({ id: 'eleanor-attic-bulb', name: "Eleanor's bulb", circuit: 'attic', style: 'cage', pos: [-13.0, 10.1, 0.4], colour: 0xffc070, target: 0.9, range: 7 });
+  B.fixture({ id: 'eleanor-attic-bulb', name: "Eleanor's bulb", circuit: 'attic', style: 'cage', pos: [-13.0, 10.1, 0.4], ceiling: 11.54, colour: 0xffc070, target: 0.9, range: 7 });
   B.lightSwitch('sw-eleanor-attic', "Eleanor's room light", [XP - 0.06, Y + 1.4, 0.6], [-1, 0], ['eleanor-attic-bulb']);
 
   /* the two front gables come down into the attic: board them off as low eaves box-rooms */
@@ -12283,7 +12723,7 @@ BM.buildHouseTouches = function (B, game) {
 
   /* ======================= THE BELL BOARD ======================= */
   B.levelName = 'ground'; B.room = 'kitchen';
-  const BX = -6.14, BZ = -9.6, BY = 2.95;
+  const BX = -6.1, BZ = -9.6, BY = 2.95;   // (its back on the kitchen wall's face)
   B.boxE('darkWood', BX - 0.06, BX, BY - 0.62, BY + 0.62, BZ - 0.85, BZ + 0.85);
   B.boxE('gilt', BX - 0.08, BX - 0.05, BY + 0.55, BY + 0.6, BZ - 0.8, BZ + 0.8);
   const names = ['DINING', 'DRAWING', 'LIBRARY', 'NURSERY', 'BEDROOM 1', 'BEDROOM 2', 'GALLERY', 'ATTIC'];
@@ -12545,19 +12985,25 @@ BM.buildPolish = function (B, game) {
 
   /* ======================= THE STAIR HALL ======================= */
   B.room = 'corridor';
-  // a console table against the east wall, a lamp, a bowl, a mirror over it
-  B.furniture('darkWood', 3.48, -6.6, 0, 0.5, 0.82, 1.8, 'console table');
-  B.mesh(G.cyl, 'brass', 3.5, 0.95, -7.2, 0.14, 0.26, 0.14); B.mesh(G.cone, 'fabricCream', 3.5, 1.22, -7.2, 0.36, 0.26, 0.36);
-  B.fixture({ id: 'stairhall-lamp', name: 'Table lamp', circuit: 'ground', kind: 'lamp', style: 'none', pos: [3.5, 1.15, -7.2], colour: 0xffc070, target: 0.5, range: 4, corona: 0.4 });
-  B.mesh(G.sphere, 'porcelain', 3.5, 0.9, -6.2, 0.36, 0.14, 0.36);
-  B.box('gilt', 3.77, 1.85, -6.6, 0.04, 0.95, 1.1); B.box('glass', 3.74, 1.85, -6.6, 0.01, 0.85, 1.0);
-  for (const z of [-8.1, -5.1]) B.furniture('darkWood', 3.4, z, 0, 0.46, 0.95, 0.46, 'chair');
+  // (the hall runs the full width of the house's middle, from the kitchen wall to the bathroom's; the lift shaft stands in
+  //  its south-east corner, and the cellar stairs go down along the back wall)
+  // a console table against the lift shaft's north wall, a lamp and a bowl on it, a looking-glass over it
+  B.furniture('darkWood', 4.9, -4.37, 0, 1.8, 0.82, 0.5, 'console table');
+  B.mesh(G.cyl, 'brass', 4.3, 0.95, -4.37, 0.14, 0.26, 0.14); B.mesh(G.cone, 'fabricCream', 4.3, 1.22, -4.37, 0.36, 0.26, 0.36);
+  B.fixture({ id: 'stairhall-lamp', name: 'Table lamp', circuit: 'ground', kind: 'lamp', style: 'none', pos: [4.3, 1.15, -4.37], colour: 0xffc070, target: 0.5, range: 4, corona: 0.4 });
+  B.mesh(G.sphere, 'porcelain', 5.3, 0.9, -4.37, 0.36, 0.14, 0.36);
+  { const f = B.frame && B.frame(4.9, 1.82, -4.13, Math.PI, 0.95, 0.75, false);
+    if (f) B.mesh(G.plane, BM.mirrorGlass(), 4.9, 1.82, -4.13 - f.ct, 0.97, 0.77, 1, Math.PI);
+    else { B.box('gilt', 4.9, 1.82, -4.12, 1.1, 0.9, 0.04); B.box(BM.mirrorGlass(), 4.9, 1.82, -4.145, 0.95, 0.75, 0.01); } }
+  // two hall chairs against the east wall, beyond the bathroom door
+  for (const z of [-7.95, -9.05]) B.furniture('darkWood', 5.62, z, 0, 0.46, 0.95, 0.46, 'chair');
   // a dead kentia palm in a brass pot between the kitchen door and the hall stand
   B.mesh(G.cyl, 'brass', -5.45, 0.25, -8.3, 0.5, 0.5, 0.5); solid(-5.75, -5.15, -8.6, -8.0, 0, 1.2, 'palm');
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; tiltPost('deadStalk', -5.45 + Math.cos(a) * 0.18, 0.95, -8.3 + Math.sin(a) * 0.18, 0.9, 0.025, Math.sin(a) * 0.5, -Math.cos(a) * 0.5); }
-  // pictures: a pair of hunting prints by the lift, the estate map framed over the settle
-  B.picture(3.78, 1.95, -3.9, -Math.PI / 2, 0.55, 0.42, 'landscape', 91);
-  B.picture(3.78, 1.95, -9.2, -Math.PI / 2, 0.55, 0.42, 'landscape', 92);
+  // pictures: a pair of hunting prints either side of the lift gate, a third over the hall chairs, the estate map framed by the sitting-room door
+  B.picture(3.88, 1.95, -3.62, -Math.PI / 2, 0.55, 0.42, 'landscape', 91);
+  B.picture(3.88, 1.95, -0.98, -Math.PI / 2, 0.55, 0.42, 'landscape', 92);
+  B.picture(5.88, 1.95, -8.5, -Math.PI / 2, 0.6, 0.45, 'landscape', 93);
   B.box('gilt', -5.87, 1.95, -3.65, 0.03, 0.72, 1.1);
   B.mesh(G.plane, BM.labelMat('PLAN OF THE\nBLACKTHORN ESTATE\n1961', { w: 256, h: 160, size: 22, bg: '#d8c69c', fg: '#3a2c1a', border: '#8a7044' }), -5.85, 1.95, -3.65, 1.0, 0.62, 1, Math.PI / 2);
   // a long-case barometer and a brass dinner gong by the arch
@@ -12583,7 +13029,7 @@ BM.buildPolish = function (B, game) {
   // wellingtons in pairs along the south wall, heels to the skirting: real ones (32-models), no two pairs set down quite alike
   { const real = !!(B.prop && BM.hasModel && BM.hasModel('rubber_boots'));
     for (let i = 0; i < 5; i++) {
-      if (real) B.prop('rubber_boots', 14.3 + i * 0.5, 0, -4.37 - (i % 2) * 0.03, i === 2 ? 0.9 : 1, Math.PI + ((i * 0.37) % 1 - 0.5) * 0.36, { shadow: true });
+      if (real) B.prop('rubber_boots', [14.25, 14.66, 15.34, 15.72, 16.4][i], 0, -4.37 - [0, 0.05, 0.01, 0.09, 0.03][i], [1, 0.94, 0.86, 1, 0.9][i], Math.PI + [0.12, -0.2, 0.05, 0.34, -0.1][i], { shadow: true });
       else for (const s of [-1, 1]) { const x = 14.3 + i * 0.5 + s * 0.08; B.mesh(G.cyl, i === 2 ? 'garageGreen' : 'black', x, 0.2, -4.32, 0.12, 0.4, 0.15); B.box(i === 2 ? 'garageGreen' : 'black', x, 0.05, -4.42, 0.11, 0.08, 0.2); }
     } }
   // a long low rack of pigeonholes against the west wall, for shoes and brushes, with the things that get put down on such a rack: real ones
@@ -12613,8 +13059,8 @@ BM.buildPolish = function (B, game) {
   BM.towel(B, 'linen', 9.86, 1.1, -9.5, 0.7, 0.45, { back: 0.38, r: 0.03, ry: -Math.PI / 2 });   // a towel over the rail (31f-linen)
   B.box('fabricCream', 8.6, 0.012, -10.0, 0.9, 0.012, 0.55);                                 // the bath mat
   // (the shelf over the basin, with its bottles and the candle, is under the looking-glass: 46b-furnish)
-  B.mesh(G.cyl, 'wood', 6.5, 0.3, -10.4, 0.42, 0.6, 0.42); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
-  B.box('linen', 6.45, 0.62, -10.4, 0.36, 0.05, 0.3, 0.3);
+  B.mesh(G.cyl, 'wicker', 6.5, 0.29, -10.4, 0.42, 0.58, 0.42); B.mesh(G.cyl, 'wicker', 6.5, 0.588, -10.4, 0.46, 0.036, 0.46); B.mesh(G.cyl, 'wicker', 6.5, 0.016, -10.4, 0.44, 0.032, 0.44); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
+  B.box('linen', 6.47, 0.63, -10.4, 0.32, 0.05, 0.27, 0.3);
 
   /* ======================= ELEANOR'S BEDROOM (as a girl) ======================= */
   B.levelName = 'upper'; B.room = "eleanor's bedroom";
@@ -12627,8 +13073,8 @@ BM.buildPolish = function (B, game) {
   B.furniture('fabricRed', -16.6, -7.2, U, 0.7, 0.8, 0.7, 'armchair');
   B.furniture('wood', -15.5, -9.85, U, 1.4, 0.5, 0.45, 'toy chest');
   // a worn teddy on the pillow
-  B.mesh(G.sphere, 'leather', -15.9, U + 0.86, -11.3, 0.28, 0.3, 0.22); B.mesh(G.sphere, 'leather', -15.9, U + 1.1, -11.32, 0.2, 0.19, 0.18);
-  for (const s of [-1, 1]) B.mesh(G.sphere, 'leather', -15.9 + s * 0.08, U + 1.19, -11.32, 0.07, 0.07, 0.05);
+  B.mesh(G.sphere, 'leather', -15.9, U + 0.815, -11.3, 0.28, 0.3, 0.22); B.mesh(G.sphere, 'leather', -15.9, U + 1.055, -11.32, 0.2, 0.19, 0.18);
+  for (const s of [-1, 1]) B.mesh(G.sphere, 'leather', -15.9 + s * 0.08, U + 1.145, -11.32, 0.07, 0.07, 0.05);
   // a Pony Club rosette pinned over the bed
   // (a ring of pleated ribbon round a card centre with a gilt stud, and two tails hanging from behind it)
   { const ring = BM.statuaryGeo('rosette', () => {
@@ -12650,16 +13096,15 @@ BM.buildPolish = function (B, game) {
   /* ======================= THE WEST CELLAR ======================= */
   B.levelName = 'cellar'; B.room = 'cellar w';
   const C = -3.2;
-  B.furniture('wood', -17.5, -10.0, C, 0.6, 2.2, 2.6, 'wine rack');
-  for (let r = 0; r < 6; r++) for (let i = 0; i < 7; i++) if ((r * 7 + i) % 5) { const b = B.mesh(G.cyl, 'darkGlass', -17.25, C + 0.25 + r * 0.33, -11.1 + i * 0.32, 0.08, 0.3, 0.08); b.rotation.z = Math.PI / 2; b.updateMatrix(); }
+  B.furniture('wood', -17.5, -9.7, C, 0.6, 2.2, 3.2, 'wine rack');   // (a second rack, end to end with the first: 41-mansion; the bottles are laid in both by 31-furniture)
   for (const [x, z] of [[-7.0, 1.1], [-7.85, 1.15], [-7.0, 0.25]]) { B.furniture(null, x, z, C, 0.78, 1.0, 0.78, 'barrel'); if (B.barrel && B.barrel(x, C, z, 0.8, 1.0, x * 3 + z)) continue; B.mesh(G.cyl, 'wood', x, C + 0.5, z, 0.8, 1.0, 0.8); for (const y of [C + 0.2, C + 0.8]) B.mesh(G.cyl, 'iron', x, y, z, 0.82, 0.05, 0.82); }
-  for (const [x, z, y] of [[-7.2, -10.9, 0], [-7.95, -10.9, 0], [-7.55, -10.9, 0.6], [-7.2, -10.1, 0]]) B.solid('wood', x - 0.32, x + 0.32, C + y, C + y + 0.6, z - 0.32, z + 0.32, { kind: 'furniture', tag: 'crate' });
+  for (const [x, z, y] of [[-7.2, -10.9, 0], [-7.95, -10.9, 0], [-7.55, -10.9, 0.6], [-7.2, -10.1, 0]]) { B.solid(null, x - 0.32, x + 0.32, C + y, C + y + 0.6, z - 0.32, z + 0.32, { kind: 'furniture', tag: 'crate' }); BM.crate(B, x, C + y, z, 0.64, 0.6, 0.64); }
   // the furniture they put down here when the rooms upstairs were shut: shapes under dust sheets
   // a sideboard, a wing chair and a cabinet: the sheet takes the shape of what is under it, softly, and pools on the floor in folds
   for (const [x, z, w, d, h, kind] of [[-13.0, -6.2, 2.0, 1.0, 0.95, 'board'], [-10.4, -2.4, 1.2, 1.2, 1.4, 'chair'], [-14.6, -2.2, 0.9, 0.9, 1.1, 'board']]) {
     B.dustSheet(x, C, z, w + 0.1, h, d + 0.1, kind === 'chair' ? 'sofa' : 'box');
     P.addWall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, C, C + h, { kind: 'furniture', tag: 'something under a sheet' }); }
-  B.fixture({ id: 'cellar-5', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -9.6], colour: 0xffbb70, target: 0.8, range: 7 });
+  B.fixture({ id: 'cellar-5', name: 'Cellar bulb', circuit: 'cellar', style: 'cage', pos: [-12, -0.6, -9.6], ceiling: -0.2, colour: 0xffbb70, target: 0.8, range: 7 });
 
 
   /* ======================= THE GARDEN SHED ======================= */
@@ -14280,10 +14725,11 @@ BM.buildEscape = function (B, game) {
     B.box('garageGreen', 0, 0.06, 0, 0.5, 0.1, 0.18, 0, g); B.box('metalDark', 0.1, 0.16, 0, 0.12, 0.14, 0.1, 0, g); B.box('metalDark', 0.1, 0.25, 0, 0.16, 0.03, 0.12, 0, g);
     B.box('iron', -0.38, 0.1, 0, 0.5, 0.025, 0.025, 0, g);
   }, 'A little scissor jack, green paint and rust. It goes in your coat pocket — just.');
-  tool('wheel-brace', 'wheel brace', [-55.22, 1.25, -1.1], [-1, 0], 'Take the wheel brace', g => {
+  B.box('iron', -55.12, 1.515, -1.1, 0.04, 0.012, 0.012);                                               // (the nail it hangs on)
+  tool('wheel-brace', 'wheel brace', [-55.105, 1.25, -1.1], [-1, 0], 'Take the wheel brace', g => {
     g.rotation.z = Math.PI / 2;
-    const a = B.box('iron', 0, 0.015, 0, 0.5, 0.025, 0.025, 0, g); const b = B.box('iron', 0, 0.015, 0, 0.025, 0.025, 0.5, 0, g);
-    B.mesh(G.cyl, 'iron', 0.25, 0.015, 0, 0.04, 0.05, 0.04, 0, g);
+    B.box('iron', 0, 0.015, 0, 0.5, 0.025, 0.025, 0, g); B.box('iron', 0, 0.015, 0, 0.025, 0.025, 0.5, 0, g);
+    for (const e of [-1, 1]) { B.box('iron', e * 0.25, 0.015, 0, 0.05, 0.04, 0.04, 0, g); B.box('iron', 0, 0.015, e * 0.25, 0.04, 0.04, 0.05, 0, g); }   // a socket on each arm
   }, 'A cross-shaped wheel brace, four sizes of socket. Somebody wrote ROVER on it in white paint.');
   B.levelName = 'ground'; B.room = null;
 
@@ -14698,7 +15144,7 @@ BM.buildSecrets = function (B, game) {
   // the shaft behind it: a black drop in the floor, iron rungs going down into it
   const shaft = S.book.shaft = new THREE.Group(); B.root.add(shaft); shaft.visible = false;
   B.boxE(BM.Basic(0x030303), 17.32, 17.78, 0.004, 0.012, -3.55, -1.65, shaft);
-  for (let i = 0; i < 4; i++) B.box('iron', 17.7, -0.05 - i * 0.28, -2.6, 0.03, 0.025, 0.5, 0, shaft);
+  for (let i = 0; i < 4; i++) { B.box('iron', 17.7, -0.05 - i * 0.28, -2.6, 0.03, 0.025, 0.5, 0, shaft); for (const e of [-1, 1]) B.box('iron', 17.75, -0.05 - i * 0.28, -2.6 + e * 0.2375, 0.1, 0.025, 0.025, 0, shaft); }   // (staples, let into the wall)
   shaft.traverse(o => { o.userData.dynamic = true; });
   B.interactable({ id: 'secret-book', label: () => S.book.open ? 'The red book (it is a lever)' : 'A red book that will not come off the shelf', pos: [BC.x0 - 0.03, 1.38, -2.3], n: [-1, 0], act: g => BM.secretBook(g) });
   const down = { x: 16.4, y: HIDE.y, z: -2.6 }, up = { x: 16.7, y: 0, z: -2.8 };
@@ -14708,7 +15154,7 @@ BM.buildSecrets = function (B, game) {
   B.levelName = 'cellar'; B.room = 'hidden room';
   const wall = (x0, x1, z0, z1) => B.solid('brick', x0, x1, HIDE.y, -0.2, z0, z1, { kind: 'wall', tag: 'wall' });
   wall(HIDE.x0 - 0.2, HIDE.x0, HIDE.z0 - 0.2, HIDE.z1 + 0.2); wall(HIDE.x0, HIDE.x1, HIDE.z0 - 0.2, HIDE.z0); wall(HIDE.x0, HIDE.x1, HIDE.z1, HIDE.z1 + 0.2);
-  for (let i = 0; i < 11; i++) B.box('iron', 17.66, HIDE.y + 0.25 + i * 0.28, -2.6, 0.03, 0.025, 0.5);   // the rungs up the wall
+  for (let i = 0; i < 11; i++) { const y = HIDE.y + 0.25 + i * 0.28; B.box('iron', 17.66, y, -2.6, 0.03, 0.025, 0.5); for (const e of [-1, 1]) B.box('iron', 17.73, y, -2.6 + e * 0.2375, 0.14, 0.025, 0.025); }   // the rungs up the wall: iron staples let into the brick
   B.interactable({ id: 'secret-ladder-up', kind: 'ladder', label: 'Climb the iron ladder', pos: [17.55, HIDE.y + 1.2, -2.6], n: [-1, 0], approachDist: 0.9, links: [up], act: g => g.climb(up, Math.PI) });
   // what she kept down here: a camp bed and a blanket, a little table, a candle stub, a biscuit tin, drawings pinned to the brick
   B.furniture('wood', 16.0, -3.4, HIDE.y, 0.7, 0.4, 0.9, 'camp bed'); B.box('fabricGreen', 16.0, HIDE.y + 0.42, -3.45, 0.66, 0.05, 0.86);
@@ -15097,7 +15543,8 @@ BM.buildPeriod = function (B, game) {
   solid(null, x1 - 0.03, x1 + 0.03, 2.5, eave, CV.door[0], CV.door[1], 'glass');
   // the door: one glazed leaf hanging open off its top hinge, the other gone
   { const g = new THREE.Group(); g.position.set(x1, 0, CV.door[0]); g.rotation.y = -1.9; B.root.add(g);
-    B.boxE('castIron', 0, 0.04, 0, 2.45, 0, 0.7, g); B.boxE(glass, 0.01, 0.03, 0.1, 2.35, 0.05, 0.65, g);
+    for (const [y0, y1, z0, z1] of [[0, 2.45, 0, 0.05], [0, 2.45, 0.65, 0.7], [0, 0.1, 0.05, 0.65], [2.35, 2.45, 0.05, 0.65], [0.98, 1.03, 0.05, 0.65]]) B.boxE('castIron', 0, 0.04, y0, y1, z0, z1, g);   // its stiles and rails
+    B.boxE(glass, 0.015, 0.025, 0.1, 2.35, 0.05, 0.65, g);
     g.rotation.z = 0.05; g.traverse(o => { o.matrixAutoUpdate = true; }); }
   // the columns, and the roof: a lean-to of glass on iron rafters, from the house wall down to the eave
   for (const [x, z] of [[x1, z0], [x1, z1], [x1, CV.door[0]], [x1, CV.door[1]], [x0 + 2.3, z0], [x0 + 4.5, z0], [x0 + 2.3, z1], [x0 + 4.5, z1]]) {
@@ -15160,6 +15607,7 @@ BM.buildPeriod = function (B, game) {
   /* lights: two lanterns on chains from the rafters, an uplight in the palm; a brass switch by the door */
   const lights = [];
   for (const x of [x0 + 2.0, x0 + 4.6]) lights.push(B.fixture({ id: 'conservatory-lantern-' + Math.round(x), name: 'Conservatory lantern', circuit: 'east', kind: 'incandescent', style: 'lantern', pos: [x, 2.6, (z0 + z1) / 2], colour: 0xffb870, target: 0.9, range: 8, on: false }).id);
+  for (const x of [x0 + 2.0, x0 + 4.6]) { const roof = top - (top - eave) * (x - x0) / (x1 - x0) - 0.03; B.mesh(G.post, 'iron', x, (2.93 + roof) / 2, (z0 + z1) / 2, 0.016, roof - 2.93, 0.016).userData.noShadow = true; }
   lights.push(B.fixture({ id: 'conservatory-uplight', name: 'Palm uplight', circuit: 'east', kind: 'incandescent', style: 'none', pos: [x0 + 1.5, 0.15, z1 - 1.0], spot: true, dir: [-0.2, 1, -0.1], colour: 0xffd8a0, target: 0.8, range: 6, on: false }).id);
   B.lightSwitch('sw-conservatory', 'Conservatory lights', [x1 - 0.06, 1.4, CV.door[1] + 0.25], [-1, 0], lights);
   C.lights = lights;
@@ -15204,7 +15652,7 @@ BM.buildPeriod = function (B, game) {
     B.mesh(G.ring, 'black', x + 0.1, y + 0.405, z, 0.16, 0.16, 0.16).rotation.x = -Math.PI / 2; }
   // black mould in the damp corners of the attic and the cellar
   const mould = new THREE.MeshBasicMaterial({ color: 0x1b1c16, transparent: true, opacity: 0.45, depthWrite: false });
-  for (const [x, y, z, ry] of [[-17.75, 6.4, -11.2, Math.PI / 2], [17.75, 6.8, -11.0, -Math.PI / 2], [-17.75, -1.2, -11.3, Math.PI / 2], [17.75, -0.9, 1.2, -Math.PI / 2]]) {
+  for (const [x, y, z, ry] of [[-17.785, 6.4, -11.2, Math.PI / 2], [17.785, 6.8, -11.0, -Math.PI / 2], [-17.785, -1.2, -11.3, Math.PI / 2], [17.785, -0.9, 1.2, -Math.PI / 2]]) {
     for (let i = 0; i < 9; i++) B.mesh(G.disc, mould, x, y + (rnd() - 0.5) * 0.8, z + (rnd() - 0.5) * 0.8, 0.12 + rnd() * 0.3, 0.1 + rnd() * 0.25, 1, ry);
   }
   // a child's footprints in the dust of the upstairs corridor, going to Eleanor's door
@@ -15349,17 +15797,27 @@ BM.buildSky = function (B, game) {
     S.oak = { g, x, z, split, ember, flames, fl, light: B.fixture({ id: 'oak-fire', name: 'Burning oak', circuit: 'fire', kind: 'fire', style: 'none', pos: [x, 2.5, z], colour: 0xff7a2a, target: 2.2, range: 18, on: false, lightType: 'flicker', noFail: true }) };
   }
   /* ---- the weathervane on the clock tower, and wind chimes in the porch ---- */
-  { const v = S.vaneG = new THREE.Group(); v.position.set(0, 18.9, 11.8); root.add(v);
-    B.mesh(G.post, 'iron', 0, -0.4, 0, 0.04, 0.9, 0.04);
-    v.position.y = 19.3;
-    B.box('iron', 0, 0, 0, 1.2, 0.03, 0.03, 0, v); B.mesh(G.cone, 'iron', 0.62, 0, 0, 0.12, 0.2, 0.12, 0, v).rotation.z = -Math.PI / 2;
-    B.box('iron', -0.5, 0.06, 0, 0.25, 0.2, 0.02, 0, v);   // the tail
-    // the cockerel on top
-    const ck = new THREE.Group(); ck.position.set(0, 0.25, 0); v.add(ck); B.mesh(G.sphere, 'iron', 0, 0, 0, 0.32, 0.22, 0.06, 0, ck); B.mesh(G.sphere, 'iron', 0.15, 0.14, 0, 0.1, 0.12, 0.05, 0, ck); B.box('iron', -0.18, 0.12, 0, 0.12, 0.22, 0.03, 0, ck);
-    for (const [dx, dz, t] of [[0.5, 0, 'E'], [-0.5, 0, 'W'], [0, 0.5, 'S'], [0, -0.5, 'N']]) { B.box('iron', dx / 2, -0.25, dz / 2, Math.abs(dx) || 0.02, 0.02, Math.abs(dz) || 0.02); }
+  { // (on the iron rod that stands out of the spire: 45-gothic. It had been built inside the tower's masonry, with its spindle and compass
+    //  arms left at the centre of the map, under the cellar ceiling.)
+    const VX = 0, VY = 38.3, VZ = 9.475;
+    const v = S.vaneG = new THREE.Group(); v.position.set(VX, VY, VZ); root.add(v);
+    // fixed under it: the four arms of the compass, a ball on the end of each, a boss where they cross
+    B.box('iron', VX, VY - 0.55, VZ, 1.1, 0.035, 0.035); B.box('iron', VX, VY - 0.55, VZ, 0.035, 0.035, 1.1);
+    for (const [dx, dz] of [[0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]]) B.mesh(G.lowSphere, 'iron', VX + dx, VY - 0.55, VZ + dz, 0.1);
+    B.mesh(G.lowSphere, 'iron', VX, VY - 0.55, VZ, 0.16); B.mesh(G.lowSphere, 'gilt', VX, VY - 0.2, VZ, 0.2);
+    // turning on the top of the rod: the arrow, its head and its tail fin, and the cockerel riding it
+    B.box('iron', 0, 0, 0, 1.6, 0.04, 0.04, 0, v);
+    { const h = B.mesh(G.cone, 'iron', 0.86, 0, 0, 0.16, 0.26, 0.16, 0, v); h.rotation.z = -Math.PI / 2; h.updateMatrix(); }
+    B.box('iron', -0.66, 0.08, 0, 0.3, 0.26, 0.02, 0, v); B.box('iron', -0.74, -0.1, 0, 0.16, 0.14, 0.02, 0, v);
+    const ck = new THREE.Group(); ck.position.set(0.04, 0.3, 0); v.add(ck);
+    B.box('gilt', 0, -0.2, 0, 0.03, 0.2, 0.03, 0, ck);                                                              // its leg
+    B.mesh(G.sphere, 'gilt', 0, 0, 0, 0.44, 0.28, 0.07, 0, ck); B.mesh(G.sphere, 'gilt', 0.2, 0.17, 0, 0.13, 0.2, 0.06, 0, ck);   // body, neck
+    B.mesh(G.sphere, 'gilt', 0.24, 0.3, 0, 0.12, 0.11, 0.06, 0, ck); B.box('gilt', 0.33, 0.29, 0, 0.07, 0.025, 0.02, 0, ck);       // head, beak
+    B.box('gilt', 0.23, 0.38, 0, 0.1, 0.06, 0.015, 0, ck);                                                           // comb
+    for (const [tx, ty, a] of [[-0.24, 0.12, 0.9], [-0.3, 0.06, 0.55], [-0.32, -0.02, 0.2]]) { const f = B.box('gilt', tx, ty, 0, 0.26, 0.07, 0.015, 0, ck); f.rotation.z = -a; f.updateMatrix(); }   // tail feathers
     v.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
     // the wind chimes: a wrought-iron bracket off the front wall, a wooden disc on a chain, five tubes on their strings
-    const cx = 1.9, cz = 12.75;
+    const cx = 1.55, cz = 12.75;   // (clear of the porch pier)
     S.chimes = { pos: { x: cx, y: 2.5, z: cz } };
     B.box('iron', cx, 2.8, (12.22 + cz) / 2, 0.03, 0.03, cz - 12.2); B.box('iron', cx, 2.8, 12.23, 0.1, 0.14, 0.02);
     B.box('iron', cx, 2.73, cz, 0.008, 0.13, 0.008);
@@ -15500,7 +15958,7 @@ BM.MAT_EXTRA.fireRed = [0xa8231c, null, 0.35, 40];         // fire-bucket and ex
 
 const ATTIC = ['attic', 'attic', -17.8, 17.5, -5, 5, 8.2, 11.2];
 const GAS = { room: 'back sitting', x: -15.1, y: 1.95, z: 3.6 };
-const METER = { x: 5.62, y: -2.0, z: -6.5 };           // on the cellar wall, under the back stairs
+const METER = { x: 5.79, y: -2.0, z: -6.5 };           // on the cellar wall, under the back stairs
 const STOPCOCK = { x: -9.25, y: 0.3, z: -11.2 };       // under the Belfast sink
 const LEAKS = [['dining', -8.0, 5.0], ['back sitting', -9.6, -1.4], ['library', 10.8, -1.8]];
 const ASH = { x: 28, z: 8, h: 10.5, fall: 1.12 };      // the ash east of the conservatory, and how far over it comes to rest
@@ -15548,7 +16006,11 @@ BM.buildDisasters = function (B, game) {
     R.soot.position.set((R.x0 + R.x1) / 2, R.y1 - 0.03, (R.z0 + R.z1) / 2); R.soot.scale.set(R.x1 - R.x0 - 0.1, 0.02, R.z1 - R.z0 - 0.1); R.soot.visible = false; R.soot.userData.dynamic = R.soot.userData.noInstance = true; B.root.add(R.soot);
     R.flameMat = flameMat(); R.coreMat = coreMat(); R.flames = [];
     for (let i = 0; i < 7; i++) {
-      const fx = R.x0 + 0.8 + rnd() * (R.x1 - R.x0 - 1.6), fz = R.z0 + 0.8 + rnd() * (R.z1 - R.z0 - 1.6);
+      let fx = R.x0 + 0.8 + rnd() * (R.x1 - R.x0 - 1.6), fz = R.z0 + 0.8 + rnd() * (R.z1 - R.z0 - 1.6);
+      if (/corridor/.test(R.name)) {
+        if (fx > 3.5 && fz > -4.5) fx = 3.1;                                              // (the stair hall: not inside the lift shaft,
+        if (R.name === 'corridor' && fz < -9.6 && fx > -2.8 && fx < 3.9) fz = -9.3;        //  nor in the air over the cellar stairs)
+      }
       const f = new THREE.Mesh(G.cone, R.flameMat); f.position.set(fx, R.y0, fz); f.visible = false; f.userData.dynamic = f.userData.noInstance = true; f.userData.base = 0.6 + rnd() * 0.8; B.root.add(f);
       const c = new THREE.Mesh(G.cone, R.coreMat); c.position.set(0, -0.12, 0); c.scale.set(0.55, 0.6, 0.55); f.add(c);   // the hot yellow heart of it
       R.flames.push(f);
@@ -15575,7 +16037,7 @@ BM.buildDisasters = function (B, game) {
   B.box('iron', -5.86, 1.35, 0.95, 0.04, 0.04, 1.1); for (let i = 0; i < 3; i++) carryItem('fire-bucket-' + i, 'bucket', [-5.66, 0.96, 0.55 + i * 0.4], [1, 0], bucket);
   B.box('iron', -13.86, 1.35, -5.0, 0.04, 0.04, 0.5); carryItem('fire-bucket-3', 'bucket', [-13.66, 0.96, -5.0], [1, 0], bucket);
   carryItem('extinguisher-kitchen', 'extinguisher', [-8.34, 0.0, -11.66], [0, 1], extinguisher);
-  carryItem('extinguisher-landing', 'extinguisher', [3.62, 4.2, -6.0], [-1, 0], extinguisher);
+  carryItem('extinguisher-landing', 'extinguisher', [5.72, 4.2, -5.2], [-1, 0], extinguisher);
   carryItem('extinguisher-cellar', 'extinguisher', [-5.7, -3.2, -4.0], [1, 0], extinguisher);
 
   // the gas meter in the cellar, and the stopcock under the kitchen sink
@@ -15584,7 +16046,13 @@ BM.buildDisasters = function (B, game) {
   B.mesh(G.cyl, 'brass', METER.x - 0.05, METER.y - 0.3, METER.z, 0.05, 0.2, 0.05); B.box('metalDark', METER.x - 0.1, METER.y - 0.3, METER.z, 0.03, 0.03, 0.14);
   B.interactable({ id: 'gas-meter', kind: 'control', pos: [METER.x - 0.15, METER.y, METER.z], n: [-1, 0], label: () => D.gas.on ? 'Turn the gas off at the meter' : 'The gas meter', act: g => gasOff(g) });
   B.levelName = 'ground';
-  B.mesh(G.cyl, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z, 0.05, 0.08, 0.05); B.box('metalDark', STOPCOCK.x, STOPCOCK.y + 0.06, STOPCOCK.z, 0.12, 0.02, 0.025);
+  { // (on the rising main in the open bay under the sink: 41-mansion. A brass body, a spindle out to the front, a red wheel on it.)
+    const red = BM.matte({ color: 0xa01c14 });
+    B.mesh(G.cyl, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z, 0.06, 0.09, 0.06);
+    { const sp = B.mesh(G.post, 'brass', STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.02, 0.02, 0.04, 0.02); sp.rotation.x = Math.PI / 2; sp.updateMatrix(); }
+    B.mesh(BM.ringGeo(), red, STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.04, 0.1, 0.1, 0.25);
+    B.box(red, STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.04, 0.09, 0.014, 0.012); B.box(red, STOPCOCK.x, STOPCOCK.y, STOPCOCK.z + 0.04, 0.014, 0.09, 0.012);
+  }
   B.interactable({ id: 'stopcock', kind: 'control', pos: [STOPCOCK.x, STOPCOCK.y + 0.1, STOPCOCK.z + 0.1], n: [0, 1], approachDist: 0.8, label: () => D.pipes.on && !D.pipes.off ? 'Turn off the stopcock' : 'The stopcock, under the sink', act: g => stopcock(g) });
 
   // the leaks: a stain spreading on the ceiling, drops, a puddle (or a bucket), and a belly of wet plaster that can come down
@@ -23905,7 +24373,9 @@ BM.buildHalcyonOutside = function (B, game) {
   BM.KIT.sofa(B, FX, FZ + 3.0, R, 4.2, Math.PI, { mat: 'hFabricSand', accent: 'hFabricRust', d: 0.95 });
   BM.KIT.sofa(B, FX - 3.0, FZ, R, 4.2, Math.PI / 2, { mat: 'hFabricSand', accent: 'hFabricOlive', d: 0.95 });
   for (const [x, z] of [[2, -10], [22, -10], [2, 8], [22, 8]]) {
-    B.furniture('hCorten', x, z, R, 1.6, 0.75, 1.6, 'planter'); B.boxE('hSoil', x - 0.74, x + 0.74, R + 0.7, R + 0.74, z - 0.74, z + 0.74);
+    // (a planter: corten sides standing a finger above the soil in it)
+    B.furniture(null, x, z, R, 1.6, 0.75, 1.6, 'planter'); B.boxE('hCorten', x - 0.8, x + 0.8, R, R + 0.7, z - 0.8, z + 0.8); B.boxE('hSoil', x - 0.74, x + 0.74, R + 0.7, R + 0.74, z - 0.74, z + 0.74);
+    for (const e of [-1, 1]) { B.boxE('hCorten', x + e * 0.77 - 0.03, x + e * 0.77 + 0.03, R + 0.7, R + 0.76, z - 0.8, z + 0.8); B.boxE('hCorten', x - 0.74, x + 0.74, R + 0.7, R + 0.76, z + e * 0.77 - 0.03, z + e * 0.77 + 0.03); }
     const rnd = BM.mulberry32(Math.floor(x * 9 + z));
     if (x === 22 && z === 8) BM.KIT.plant(B, x, z, R + 0.15, 'olive', 2.2, { pot: 'hSoil', out: true });
     // (real plants, scanned: tall grass at the corners of each planter and one kind of flower in the middle of it)
@@ -23933,7 +24403,7 @@ BM.buildHalcyonOutside = function (B, game) {
   const tailRotor = new THREE.Group(); tailRotor.position.set(0.2, 2.3, 5.8); heli.add(tailRotor);
   for (let i = 0; i < 2; i++) { const b = B.box(M.black, 0, 0, 0, 0.03, 1.4, 0.14, 0, tailRotor); b.rotation.x = i * Math.PI / 2; }
   heli.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
-  const beacon = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0x300000 }), 0, 2.0, 2.6, 0.1, 0.1, 0.1, 0, heli);
+  const beacon = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0x300000 }), 0, 1.79, 2.6, 0.1, 0.1, 0.1, 0, heli);   // (on top of the tail boom)
   P.addWall(HX - 1.6, HX + 1.6, HZ - 3.2, HZ + 3.2, R, R + 2.5, { kind: 'furniture', tag: 'helicopter' });
   HC.heli = { heli, rotor, tailRotor, beacon, spin: 0 };
   B.interactable({ id: 'helicopter', label: () => HC.rotorOn ? 'Helicopter: shut the engine down' : 'Helicopter: start the rotors', pos: [HX + 1.8, R + 1.3, HZ], n: [1, 0], approachDist: 1.2, act: g => BM.halcyonHeli(g) });
@@ -24685,9 +25155,12 @@ BM.buildHalcyonAmenities = function (B, game) {
   HC.steam2 = { on: false, mat: mistMat, light: led({ id: 'steam-light', name: 'Steam room', room: 'spa', pos: [32.7, 2.2, W.z1 - 1.3], colour: 0x80b8ff, target: 0.6, range: 4, corona: 0 }) };
   B.interactable({ id: 'steam', label: () => HC.steam2.on ? 'Steam room: switch off' : 'Steam room: switch on', pos: [32.7, 1.3, W.z1 - 2.75], n: [0, -1], act: g => BM.halcyonSteam(g) });
   // the cold plunge: a steel tub of icy water, lit blue
-  B.solid(M.steel, 35.6, 38.4, 0, 0.9, W.z1 - 2.2, W.z1 - 0.6, { kind: 'wall', tag: 'cold plunge' });
+  // (a tub, not a block: four steel walls and a floor, and the water standing in it a hand below the rim)
+  B.solid(null, 35.6, 38.4, 0, 0.9, W.z1 - 2.2, W.z1 - 0.6, { kind: 'wall', tag: 'cold plunge' });
+  for (const [x0, x1, z0, z1] of [[35.6, 35.72, W.z1 - 2.2, W.z1 - 0.6], [38.28, 38.4, W.z1 - 2.2, W.z1 - 0.6], [35.72, 38.28, W.z1 - 2.2, W.z1 - 2.08], [35.72, 38.28, W.z1 - 0.72, W.z1 - 0.6]]) B.boxE(M.steel, x0, x1, 0, 0.9, z0, z1);
+  B.boxE(M.steel, 35.72, 38.28, 0, 0.12, W.z1 - 2.08, W.z1 - 0.72);
   const plunge = new THREE.MeshPhongMaterial({ color: 0x9ad8ff, emissive: 0x0a3050, shininess: 140, transparent: true, opacity: 0.85 });
-  B.boxE(plunge, 35.75, 38.25, 0.82, 0.84, W.z1 - 2.05, W.z1 - 0.75);
+  B.boxE(plunge, 35.72, 38.28, 0.12, 0.82, W.z1 - 2.08, W.z1 - 0.72);
   led({ id: 'plunge-light', name: 'Cold plunge', room: 'spa', pos: [37, 0.5, W.z1 - 1.4], colour: 0x4ab8ff, target: 0.7, range: 3, corona: 0 });
   B.interactable({ id: 'plunge', label: 'Cold plunge: 6°C', pos: [37, 0.95, W.z1 - 2.25], n: [0, -1], act: g => BM.halcyonSay(g, 'The cold plunge is at six degrees. Two minutes, after the sauna.', 3) });
   // a rain shower and two loungers by the glass
@@ -24738,7 +25211,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   B.interactable({ id: 'golf', label: 'Golf simulator: take a shot', pos: [-22.4, F1 + 1.0, 8], n: [1, 0], act: g => BM.halcyonGolf(g) });
   // the pool table
   K_.poolTable(B, -14, 8.6, F1, 0);
-  B.box(M.black, -14, F1 + 1.93, 8.6, 2.1, 0.1, 0.34); for (const s of [-1, 1]) B.box(M.steel, -14 + s * 0.9, F1 + 2.8, 8.6, 0.006, 1.7, 0.006);
+  B.box(M.black, -14, F1 + 1.93, 8.6, 2.1, 0.1, 0.34); for (const s of [-1, 1]) { B.box(M.steel, -14 + s * 0.9, (F1 + 1.98 + HL.ROOF - 0.3) / 2, 8.6, 0.006, HL.ROOF - 0.3 - F1 - 1.98, 0.006); B.mesh(G.cyl, M.steel, -14 + s * 0.9, HL.ROOF - 0.31, 8.6, 0.07, 0.02, 0.07); }   // (two wires up to roses on the ceiling)
   led({ id: 'pool-table-lamp', name: 'Pool table lamp', room: 'games room', pos: [-14, F1 + 1.75, 8.6], colour: 0xffd2a1, target: 1.1, range: 4, corona: 0.3, glow: [-14, F1 + 1.875, 8.6, 2.0, 0.01, 0.28] });
   // the bar: a long counter, a backlit shelf wall, stools, a neon sign
   // the bar: a fluted oak front, a black marble top with a lit groove under its edge, a brass foot rail, stools
@@ -24760,8 +25233,17 @@ BM.buildHalcyonAmenities = function (B, game) {
   { const brnd = BM.mulberry32(5), bc = ['hBottleGreen', 'hBottleAmber', 'hBottleClear', 'hBottleRed', 'hBottleAmber'];
     for (let k = 0; k < 4; k++) { const y = F1 + 1.2 + k * 0.4; B.boxE(M.glass, -23.4, -17.6, y, y + 0.012, 13.36, 13.6);
       for (let x = -23.3; x < -17.7; x += 0.11 + brnd() * 0.06) { const h = 0.24 + brnd() * 0.08, c = bc[Math.floor(brnd() * bc.length)]; B.mesh(G.cyl, c, x, y + 0.012 + h / 2, 13.47, 0.075, h, 0.075); B.mesh(G.cyl, c, x, y + 0.012 + h + 0.04, 13.47, 0.025, 0.08, 0.025); } } }
-  const neon = B.mesh(G.plane, BM.labelMat('HALCYON CLUB', { w: 512, h: 96, size: 52, bg: '#000000', fg: '#ff4fd8' }), -20.5, F1 + 3.1, 13.64, 2.4, 0.45, 1, Math.PI);
-  neon.material.blending = THREE.AdditiveBlending; neon.material.transparent = true;
+  // the sign over the bar: glass tube bent into letters, glowing in whatever colour its light is set to (and dark, but
+  // still there, when it is switched off)
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 192; const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);          // (clear round the letters: the sign is laid over the wall, not added to it. Added to a pale wall, every colour came out white.)
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'round'; g.letterSpacing = '8px';
+    g.font = '600 112px "Trebuchet MS", "Segoe UI", Arial, sans-serif';
+    const tube = (lw, col, blur) => { g.lineWidth = lw; g.strokeStyle = col; g.shadowColor = '#ffffff'; g.shadowBlur = blur; g.strokeText('HALCYON CLUB', c.width / 2, c.height / 2 + 6); };
+    tube(9, 'rgba(255,255,255,0.12)', 26); tube(6, 'rgba(255,255,255,0.35)', 8); tube(4, '#ffffff', 0);   // (its halo on the wall, its glow, the tube itself: kept faint, or by night the letters drown in their own light)
+    const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x111111, transparent: true, depthWrite: false }); m.userData.unique = true;
+    const neon = B.mesh(G.plane, m, -20.5, F1 + 3.1, 13.64, 2.6, 0.4875, 1, Math.PI); neon.userData.dynamic = true;
+    led({ id: 'bar-neon', name: 'Bar sign', room: 'games room', pos: [-20.5, F1 + 3.05, 13.25], colour: 0xff4fd8, target: 0.4, range: 3.5, corona: 0 }).bulbBox = neon; }
   { const more = [1, 2, 3].map(k => ['box', -20.5, F1 + 1.19 + k * 0.4, 13.58, 5.7, 0.008, 0.02]);
     led({ id: 'bar-glow', name: 'Bar backlight', room: 'games room', pos: [-20.5, F1 + 1.9, 13.2], colour: 0xffb070, target: 0.6, range: 5, corona: 0, glow: [-20.5, F1 + 1.19, 13.58, 5.7, 0.008, 0.02], glowMore: more }); }
 
@@ -24786,7 +25268,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   led({ id: 'vanity-under', name: 'Under-vanity light', room: 'master suite', pos: [18.6, F1 + 0.2, -10], colour: 0xffc890, target: 0.25, range: 2, corona: 0, glow: [18.62, F1 + 0.385, -10, 0.01, 0.006, 2.1] });
   // the dressing room: shelves lit like a boutique, an island, a long mirror
   B.room = 'dressing room';
-  for (const z of [13.62]) for (let k = 0; k < 4; k++) {
+  for (const z of [13.7]) for (let k = 0; k < 4; k++) {   // (the front wall's inner face)
     const y = F1 + 0.5 + k * 0.6;
     B.boxE(M.oak, 8, 24, y, y + 0.03, z - 0.45, z);
     const strip = led({ id: 'shelf-' + k, name: 'Shelf light', room: 'dressing room', pos: [16, y - 0.05, z - 0.3], colour: 0xfff4e6, target: 0.25, range: 2, corona: 0, glow: [16, y - 0.01, z - 0.4, 16, 0.01, 0.04] });
@@ -24809,13 +25291,15 @@ BM.buildHalcyonAmenities = function (B, game) {
   { const more = []; for (let x = 9.4; x < 19.6; x += 1.0) if (x < 11.3 || x > 12.7) more.push(['box', x, F1 + 1.2, 2.74, 0.01, 2.2, 0.01]);
     const f0 = more.shift(); led({ id: 'closet-profiles', name: 'Wardrobe lights', room: 'dressing room', pos: [14, F1 + 1.5, 3.2], colour: 0xffe0c0, target: 0.4, range: 4, corona: 0, glow: [f0[1], f0[2], f0[3], f0[4], f0[5], f0[6]], glowMore: more }); }
   B.box('hFabricStone', 16, F1 + 0.22, 4.6, 0.9, 0.44, 0.9);   // an ottoman
-  B.boxE(new THREE.MeshPhongMaterial({ color: 0xcad6de, shininess: 160, specular: 0xffffff }), 25.66, 25.7, F1 + 0.2, F1 + 2.6, 6, 9);
+  B.boxE(new THREE.MeshPhongMaterial({ color: 0xcad6de, shininess: 160, specular: 0xffffff }), 25.965, 25.985, F1 + 0.2, F1 + 2.6, 6, 9);   // (the long mirror, fixed to the east wall)
+  B.boxE('hBlackSteel', 25.975, 26.0, F1 + 0.17, F1 + 2.63, 5.97, 9.03);
   B.levelName = 'ground';
 
   /* ================= THE FRONT DOOR: FACE RECOGNITION ================= */
   B.zone = 'exterior'; B.room = 'grounds';
   const sc = new THREE.MeshBasicMaterial({ color: 0x0a1018 });
   B.box(M.black, 2.0, 1.55, HL.H.z1 + 0.04, 0.16, 0.26, 0.04);
+  B.box(M.black, 2.0, 0.71, HL.H.z1 + 0.04, 0.07, 1.42, 0.03); B.box(M.black, 2.0, 0.006, HL.H.z1 + 0.04, 0.2, 0.012, 0.14);   // (on a slim post, clear of the glass)
   const scr = B.box(sc, 2.0, 1.58, HL.H.z1 + 0.065, 0.12, 0.16, 0.01); scr.userData.dynamic = true;
   HC.face = { mat: sc, scanT: 0, known: false };
   HC.faceOK = 0;
@@ -25053,7 +25537,7 @@ BM.buildHalcyonGrounds = function (B, game) {
   fence(SC.x0, SC.x1, SC.z0 - 0.03, SC.z0); fence(SC.x0, SC.x1, SC.z1, SC.z1 + 0.03); fence(SC.x0 - 0.03, SC.x0, SC.z0, SC.z1); fence(SC.x1, SC.x1 + 0.03, SC.z0, cz - 1); fence(SC.x1, SC.x1 + 0.03, cz + 1, SC.z1);
   for (let z = SC.z0; z <= SC.z1; z += 3) for (const x of [SC.x0, SC.x1]) B.box(M.charcoal, x, 1.5, z, 0.06, 3, 0.06);
   // a basketball hoop on the north end
-  B.box(M.charcoal, cx, 1.6, SC.z1 - 0.3, 0.12, 3.2, 0.12); B.box(M.white, cx, 3.35, SC.z1 - 0.65, 1.8, 1.05, 0.04);
+  B.box(M.charcoal, cx, 1.72, SC.z1 - 0.3, 0.12, 3.44, 0.12); B.box(M.white, cx, 3.35, SC.z1 - 0.65, 1.8, 1.05, 0.04);   // (the post stands as high as the arm)
   B.box(M.charcoal, cx, 3.35, SC.z1 - 0.51, 0.08, 0.08, 0.3); B.box(M.charcoal, cx, 3.05, SC.z1 - 0.7, 0.06, 0.04, 0.06);   // the arm out to the board, the rim's bracket
   { const rim = B.mesh(G.ring, new THREE.MeshPhongMaterial({ color: 0xff5a10 }), cx, 3.05, SC.z1 - 0.95, 0.46, 0.46, 0.46); rim.rotation.x = -Math.PI / 2; rim.updateMatrix(); }
   // floodlights on four masts
@@ -25094,12 +25578,13 @@ BM.buildHalcyonGrounds = function (B, game) {
   // one room: a bed against the back wall facing the glass, a galley kitchenette (a sink, a two-zone hob, a fridge under), a sofa bed
   BM.KIT.rug(B, 50, 75.6 - 1.5, 0.02, 3.05, 2.45, 0, { mat: 'hRugCream', border: 'hRugGrey' });
   BM.KIT.bed(B, 50, 76.45, 0.02, Math.PI, { w: 1.55, l: 2.05, headboard: 'hBoucle', throw: 'hFabricOlive' });
-  B.boxE('hBattens', 47.8, 52.2, 0.02, GH.h, 77.64, 77.7);
-  B.furniture('hOak', 52.9, 68.5, 0, 0.62, 0.9, 2.8, 'kitchenette'); B.boxE('hTravertine', 52.55, 53.7, 0.9, 0.94, 67.1, 69.9);
-  for (let z = 67.1; z <= 69.9; z += 0.7) B.boxE('hBlackSteel', 52.585, 52.59, 0.05, 0.88, z - 0.0015, z + 0.0015);
-  B.boxE('hBlackSteel', 52.75, 53.4, 0.92, 0.942, 67.4, 67.9); B.mesh(G.post, 'hBlackSteel', 53.5, 1.1, 67.65, 0.025, 0.35, 0.025);
-  B.boxE('hBlackGlass', 52.7, 53.45, 0.94, 0.945, 68.8, 69.6);
-  B.boxE('hOak', 53.4, 53.7, 1.5, 1.53, 67.1, 69.9); for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'hCeramic', 53.55, 1.58, 67.4 + i * 0.12, 0.08, 0.1, 0.08);
+  B.boxE('hBattens', 47.8, 52.2, 0.02, GH.h, 77.64, GH.z1);   // (a batten wall behind the bed, built out from the back wall)
+  // (the kitchenette stands against the east wall, whose inner face is GH.x1: a counter 0.62 deep, a sink and its tap, a hob)
+  B.furniture('hOak', 53.68, 68.5, 0, 0.62, 0.9, 2.8, 'kitchenette'); B.boxE('hTravertine', 53.33, GH.x1, 0.9, 0.94, 67.1, 69.9);
+  for (let z = 67.1; z <= 69.9; z += 0.7) B.boxE('hBlackSteel', 53.365, 53.37, 0.05, 0.88, z - 0.0015, z + 0.0015);
+  B.boxE('hBlackSteel', 53.42, 53.86, 0.92, 0.942, 67.4, 67.9); B.mesh(G.post, 'hBlackSteel', 53.93, 1.1, 67.65, 0.025, 0.35, 0.025); B.box('hBlackSteel', 53.85, 1.265, 67.65, 0.18, 0.022, 0.022);
+  B.boxE('hBlackGlass', 53.42, 53.92, 0.94, 0.945, 68.9, 69.5);
+  B.boxE('hOak', 53.7, GH.x1, 1.5, 1.53, 67.1, 69.9); for (let i = 0; i < 5; i++) B.mesh(G.cyl, 'hCeramic', 53.85, 1.58, 67.4 + i * 0.12, 0.08, 0.1, 0.08);
   BM.KIT.sofa(B, 44, 68.2, 0.02, 2.4, 0, { mat: 'hFabricStone', accent: 'hFabricRust', d: 0.95 });
   BM.KIT.roundTable(B, 44, 69.6, 0.02, 0.45, 0.4, { top: 'hTravertine' });
   BM.KIT.plant(B, 41.0, 77.1, 0.02, 'fig', 2.0);
@@ -25464,7 +25949,7 @@ BM.buildHalcyonRooms = function (B, game) {
   K.table(B, -25.65, -6, F1, 1.2, 0.5, Math.PI / 2, { top: 'hOak', h: 0.75, tag: 'desk' });
   K.diningChair(B, -25.0, -6, F1, -Math.PI / 2, { wood: 'hOak', mat: 'hFabricStone' });
   B.mesh(G.cyl, 'hBrass', -25.75, F1 + 0.76, -5.6, 0.14, 0.02, 0.14); B.mesh(G.post, 'hBrass', -25.75, F1 + 0.98, -5.6, 0.015, 0.44, 0.015); B.mesh(G.sphere, 'hOpal', -25.7, F1 + 1.22, -5.6, 0.16);
-  K.books(B, -25.7, F1 + 0.775, -6.3, 3, 0.3);
+  K.books(B, -25.7, F1 + 0.748, -6.3, 3, 0.3);
   K.loungeChair(B, -11.2, -15, F1, Math.PI - 0.5, { mat: 'hBoucle', ottoman: false }); K.sideTable(B, -12.2, -15.8, F1);
   B.boxE('hOak', -8.75, -8.1, F1, C2 - 0.6, -16.4, -6);
   for (let z = -16.4; z <= -6; z += 0.6933) B.boxE('hBlackSteel', -8.752, -8.75, F1 + 0.05, C2 - 0.65, z - 0.0015, z + 0.0015);
@@ -25550,8 +26035,8 @@ Object.assign(BM.MAT_EXTRA, {
   hPopcorn: [0xf0d070, null, 0, 6],
   hSpeaker: [0x1a1a1c, 'linenWeave', 3, 2],
   hGreenFelt: [0x1f4d3a, 'linenWeave', 3, 2],
-  hTowel: [0xf2efe8, 'rugPile', 3, 1],
-  hTowelGrey: [0x8e8a84, 'rugPile', 3, 1],
+  hTowel: [0xf2efe8, 'boucle', 3, 1],        // (a soft looped cloth: a carpet's pile made a towel look like static)
+  hTowelGrey: [0x8e8a84, 'boucle', 3, 1],
   hKettle: [0x2a2c2e, null, 0, 40],
   hHerb: [0x4a7a3a, null, 0, 6],
   hBread: [0xc8904a, null, 0, 6],
@@ -25709,12 +26194,15 @@ BM.buildHalcyonDetail = function (B, game) {
   K.plant(B, 43.4, -17.4, 0.03, 'fig', 2.2);
   B.room = 'spa';
   // robes on hooks, stacked towels, a stone basin of water, candles, a tall plant
-  for (let i = 0; i < 2; i++) { const x = 42.4 + i * 0.6; B.box('hBrass', x, 1.8, -2.95, 0.03, 0.03, 0.08);
-    if (BM.robeGeo) B.mesh(BM.robeGeo(), 'hTowel', x, 0.6, -2.895, 0.78, 0.79, 0.2, i ? 0.06 : -0.05); else B.box('hTowel', x, 1.25, -2.88, 0.45, 1.1, 0.1); }   // (a robe hangs in folds from its collar)
-  B.solid('hTravertine', 26.5, 27.1, 0, 0.9, -2.6, -1.2, { kind: 'furniture', tag: 'basin' });
-  B.box(new THREE.MeshPhongMaterial({ color: 0x9ac8d0, shininess: 140, transparent: true, opacity: 0.75 }), 26.8, 0.88, -1.9, 0.45, 0.01, 1.2);
-  for (let i = 0; i < 4; i++) B.box(i % 2 ? 'hTowelGrey' : 'hTowel', 26.8, 0.96 + i * 0.07, -2.4, 0.4, 0.065, 0.3);
-  for (let i = 0; i < 3; i++) candle(26.8, 0.9, -1.5 + i * 0.12, 0.08 + i * 0.03);
+  for (let i = 0; i < 2; i++) { const x = 42.4 + i * 0.6; B.box('hBrass', x, 1.8, -2.86, 0.03, 0.03, 0.08);
+    BM.coat(B, 'hTowel', x, 1.8, -2.812, i ? 0.06 : -0.05, { len: 1.15 }); }   // (a robe hangs in folds from its collar: 31f-linen)
+  // (the basin is cut into the top of a travertine block: a ledge at one end for the towels, one at the other for the candles, the water between)
+  B.solid(null, 26.5, 27.1, 0, 0.9, -2.6, -1.2, { kind: 'furniture', tag: 'basin' });
+  B.boxE('hTravertine', 26.5, 27.1, 0, 0.8, -2.6, -1.2); B.boxE('hTravertine', 26.5, 27.1, 0.8, 0.9, -2.6, -2.18); B.boxE('hTravertine', 26.5, 27.1, 0.8, 0.9, -1.44, -1.2);
+  for (const x of [26.525, 27.075]) B.boxE('hTravertine', x - 0.025, x + 0.025, 0.8, 0.9, -2.18, -1.44);
+  B.boxE(new THREE.MeshPhongMaterial({ color: 0x9ac8d0, shininess: 140, transparent: true, opacity: 0.75 }), 26.55, 27.05, 0.8, 0.87, -2.18, -1.44);
+  for (let i = 0; i < 4; i++) B.box(i % 2 ? 'hTowelGrey' : 'hTowel', 26.8, 0.9325 + i * 0.065, -2.4, 0.4, 0.065, 0.3);
+  for (let i = 0; i < 3; i++) candle(26.64 + i * 0.15, 0.9, -1.32 + (i % 2) * 0.03, 0.08 + i * 0.03);
   K.plant(B, 43.4, 3.4, 0.03, 'olive', 2.0, { pot: 'hTravertine' });
 
   /* ================= THE MASTER SUITE ================= */
@@ -25758,7 +26246,7 @@ BM.buildHalcyonDetail = function (B, game) {
   B.box('hTowelGrey', 22, F1 + 0.015, -14.6, 1.0, 0.012, 0.6); B.box('hTowelGrey', 19.1, F1 + 0.015, -10, 0.6, 0.012, 1.4);
   B.solid('hMarble', 25.4, 25.9, F1, F1 + 0.45, -4.1, -3.1, { kind: 'furniture', tag: 'shower bench' }); for (let i = 0; i < 3; i++) B.mesh(G.cyl, ['hWhite', 'hBottleAmber', 'hCeramicDark'][i], 25.7, F1 + 0.55, -3.9 + i * 0.25, 0.07, 0.2, 0.07);
   B.mesh(G.cyl, 'hChrome', 24.8, C2 - 0.06, -3.1, 0.3, 0.02, 0.3); B.box('hBlackSteel', 24.8, F1 + 0.025, -2.3, 1.1, 0.006, 0.06);
-  B.box('hBlackSteel', 18.2, F1 + 1.9, -2.6, 0.08, 0.04, 0.04); B.box('hTowelGrey', 18.24, F1 + 1.35, -2.6, 0.1, 1.1, 0.42); B.box('hTowelGrey', 18.26, F1 + 1.85, -2.6, 0.12, 0.12, 0.2);   // a robe on its hook
+  B.box('hBlackSteel', 18.14, F1 + 1.9, -2.6, 0.08, 0.04, 0.04); BM.coat(B, 'hTowelGrey', 18.2, F1 + 1.9, -2.6, Math.PI / 2, { len: 1.2 });   // a robe on its hook on the wall (31f-linen)
   // a bench by the glass, a tall plant, a stool by the bath
   B.box('hTeak', 22.5, F1 + 0.42, -6.5, 1.6, 0.05, 0.42); for (const s of [-1, 1]) B.box('hTeak', 22.5 + s * 0.72, F1 + 0.2, -6.5, 0.05, 0.4, 0.4); B.box('hTowel', 22.0, F1 + 0.48, -6.5, 0.4, 0.07, 0.3);
   P.addWall(21.7, 23.3, -6.72, -6.28, F1, F1 + 0.45, { kind: 'furniture', tag: 'bench' });

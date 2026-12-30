@@ -58,10 +58,11 @@ BM.buildBilliards = function (B, game) {
   const poolMesh = B.mesh(G.plane, pool, TX, Y + TH + 0.003, TZ, TW, TL, 1); poolMesh.rotation.x = -Math.PI / 2; poolMesh.updateMatrix(); poolMesh.userData.dynamic = true;
   B.lightSwitch('sw-billiard', 'Billiard lamp', [X0 + 0.17, Y + 1.4, -0.4], [1, 0], lamps);
   // the cue rack and the marker board on the north wall
-  B.boxE('darkWood', 8.0, 9.6, Y + 0.9, Y + 2.3, Z0 + 0.1, Z0 + 0.16);
-  for (let i = 0; i < 6; i++) B.mesh(G.cyl, i === 4 ? 'darkWood' : 'wood', 8.2 + i * 0.25, Y + 1.55, Z0 + 0.22, 0.03, 1.45, 0.03);
-  B.boxE('darkWood', 13.6, 15.4, Y + 1.25, Y + 2.15, Z0 + 0.1, Z0 + 0.15);
-  B.mesh(G.plane, BM.labelMat('C.A.B.   47\nE.B.     61', { w: 256, h: 128, size: 34, bg: '#1e2a20', fg: '#e8e2c8', border: '#5a4620' }), 14.5, Y + 1.7, Z0 + 0.155, 1.6, 0.8, 1);
+  B.boxE('darkWood', 8.0, 9.6, Y + 0.9, Y + 2.3, Z0, Z0 + 0.05);
+  for (let i = 0; i < 6; i++) B.mesh(G.cyl, i === 4 ? 'darkWood' : 'wood', 8.2 + i * 0.25, Y + 1.55, Z0 + 0.085, 0.03, 1.45, 0.03);
+  for (const y of [Y + 1.05, Y + 2.1]) B.boxE('darkWood', 8.05, 9.55, y, y + 0.05, Z0 + 0.05, Z0 + 0.115);   // (the rails the cues stand in and lean on)
+  B.boxE('darkWood', 13.6, 15.4, Y + 1.25, Y + 2.15, Z0, Z0 + 0.04);
+  B.mesh(G.plane, BM.labelMat('C.A.B.   47\nE.B.     61', { w: 256, h: 128, size: 34, bg: '#1e2a20', fg: '#e8e2c8', border: '#5a4620' }), 14.5, Y + 1.7, Z0 + 0.045, 1.6, 0.8, 1);
   B.readable('billiard-board', 'The marker board', 'The marker board on the wall still shows the last game ever played in this room, in chalk:\n\nC.A.B.  47\nE.B.  61\n\nUnderneath, smaller, in a girl\'s hand: "best of three?" — and under that, in a man\'s: "No."\n\nThe chalk has been gone over since. Recently.', [14.5, Y + 1.7, Z0 + 0.12], [0, 1], { visual: false });
   // a leather chesterfield to watch from, a drinks cabinet, a dartboard nobody dared use
   B.furniture('leather', 12.2, -9.8, Y, 2.4, 0.85, 0.9, 'sofa');
@@ -69,7 +70,7 @@ BM.buildBilliards = function (B, game) {
   // two iron stools drawn up to it: real ones (32-models)
   if (B.prop) for (const [x, z, ry] of [[15.85, -10.2, 0.4], [16.62, -10.14, 2.1]]) if (B.prop('metal_stool', x, Y, z, 0.86, ry, { shadow: true })) B.phys.addWall(x - 0.17, x + 0.17, z - 0.17, z + 0.17, Y, Y + 0.76, { kind: 'furniture', tag: 'stool' }).prop = true;
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'glass', 15.8 + i * 0.25, Y + 1.22, -10.85, 0.09, 0.22, 0.09);
-  { const d = B.mesh(G.cyl, 'leather', 17.72, Y + 1.75, -6.5, 0.46, 0.05, 0.46); d.rotation.z = Math.PI / 2; d.updateMatrix(); }
+  { const d = B.mesh(G.cyl, 'leather', 17.775, Y + 1.75, -6.5, 0.46, 0.05, 0.46); d.rotation.z = Math.PI / 2; d.updateMatrix(); }
   game.billiards = { lamps, pool };
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'grounds';
 };

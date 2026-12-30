@@ -53,23 +53,29 @@ BM.buildLongcase = function (B, game) {
   box(wood, 0, 0.06, 0, 0.6, 0.12, 0.4); box(wood, 0, 0.36, 0, 0.56, 0.5, 0.36); box('gilt', 0, 0.62, 0.0, 0.58, 0.03, 0.38);
   box(wood, 0, 0.4, 0.185, 0.4, 0.34, 0.01);                                             // a raised panel
   // the trunk, narrower, with a long door: glass in a moulded frame
-  box(wood, 0, 1.15, -0.02, 0.44, 1.0, 0.3);
+  // (a case, not a block: a back, two sides and a front let round the door, so that the weights and the pendulum hang in the dark of it)
+  box(wood, 0, 1.15, -0.16, 0.44, 1.0, 0.02);
+  for (const sx of [-1, 1]) { box(wood, sx * 0.21, 1.15, -0.02, 0.02, 1.0, 0.3); box(wood, sx * 0.2, 1.15, 0.12, 0.04, 1.0, 0.02); }
+  box(wood, 0, 0.7, 0.12, 0.36, 0.1, 0.02); box(wood, 0, 1.61, 0.12, 0.36, 0.08, 0.02);
   box(wood, 0, 0.66, 0, 0.5, 0.06, 0.34); box(wood, 0, 1.66, 0, 0.5, 0.06, 0.34);
   for (const sx of [-1, 1]) box(wood, sx * 0.17, 1.15, 0.135, 0.06, 0.94, 0.02);
   box(wood, 0, 0.72, 0.135, 0.34, 0.06, 0.02); box(wood, 0, 1.6, 0.135, 0.34, 0.06, 0.02);
-  box('darkGlass', 0, 1.16, 0.12, 0.28, 0.82, 0.01).material = new THREE.MeshPhongMaterial({ color: 0x0a0806, transparent: true, opacity: 0.35, shininess: 120, specular: 0x666666 });
+  { const pane = box('darkGlass', 0, 1.16, 0.133, 0.28, 0.82, 0.006); pane.material = new THREE.MeshPhongMaterial({ color: 0x0a0806, transparent: true, opacity: 0.22, shininess: 120, specular: 0x666666, depthWrite: false }); pane.userData.glass = true; pane.castShadow = false; }
   box('brass', 0.15, 1.17, 0.14, 0.02, 0.05, 0.02);                                       // the key escutcheon
   // inside: two brass weights on their chains, and the pendulum
-  for (const sx of [-0.07, 0.07]) { B.mesh(G.cyl, 'brass', sx, 1.22, 0.02, 0.07, 0.3, 0.07, 0, g); B.mesh(G.post, 'black', sx, 1.52, 0.02, 0.006, 0.3, 0.006, 0, g); }
-  const pend = new THREE.Group(); pend.position.set(0, 1.62, 0.05); g.add(pend);
+  // (the weights hang in front, one lower than the other as the going and the strike run down; the pendulum swings behind them)
+  for (const [sx, wy] of [[-0.075, 1.24], [0.075, 1.12]]) { B.mesh(G.cyl, 'brass', sx, wy, 0.04, 0.058, 0.24, 0.058, 0, g); B.mesh(G.cyl, 'brass', sx, wy + 0.13, 0.04, 0.03, 0.02, 0.03, 0, g); B.mesh(G.post, 'black', sx, (wy + 0.14 + 1.63) / 2, 0.04, 0.006, 1.63 - wy - 0.14, 0.006, 0, g); }
+  const pend = new THREE.Group(); pend.position.set(0, 1.62, -0.07); g.add(pend);
   B.box('brass', 0, -0.4, 0, 0.012, 0.8, 0.006, 0, pend);
   B.mesh(G.cyl, 'brass', 0, -0.8, 0, 0.16, 0.012, 0.16, 0, pend).rotation.x = Math.PI / 2; pend.children[pend.children.length - 1].updateMatrix();
   pend.userData.dynamic = true; pend.traverse(o => { o.userData.dynamic = true; });
   // the hood: a box with a glazed door over the dial, columns, a swan-neck pediment and finials
   box(wood, 0, 2.0, 0, 0.56, 0.62, 0.38);
-  for (const sx of [-1, 1]) { B.mesh(G.cyl, 'darkWood', sx * 0.25, 1.98, 0.17, 0.04, 0.54, 0.04, 0, g); B.mesh(G.cyl, 'brass', sx * 0.25, 2.27, 0.17, 0.05, 0.03, 0.05, 0, g); B.mesh(G.cyl, 'brass', sx * 0.25, 1.7, 0.17, 0.05, 0.03, 0.05, 0, g); }
+  // (its columns stand free at the front corners, on a moulding of their own, under a frieze)
+  box(wood, 0, 1.7, 0.01, 0.6, 0.03, 0.46); box(wood, 0, 2.3025, 0.01, 0.6, 0.035, 0.46);
+  for (const sx of [-1, 1]) { B.mesh(G.cyl, 'darkWood', sx * 0.255, 2.0, 0.213, 0.04, 0.51, 0.04, 0, g); B.mesh(G.cyl, 'brass', sx * 0.255, 2.27, 0.213, 0.05, 0.03, 0.05, 0, g); B.mesh(G.cyl, 'brass', sx * 0.255, 1.73, 0.213, 0.05, 0.03, 0.05, 0, g); }
   const dial = B.mesh(G.plane, dialMat(), 0, 2.02, 0.193, 0.4, 0.5, 1, 0, g);
-  box(wood, 0, 2.36, 0, 0.62, 0.08, 0.42);
+  box(wood, 0, 2.36, 0.01, 0.64, 0.08, 0.5);
   for (const sx of [-1, 1]) { const sw = B.box(wood, sx * 0.13, 2.47, 0.04, 0.26, 0.06, 0.34, 0, g); sw.rotation.set(0, 0, -sx * 0.45); sw.updateMatrix(); B.mesh(G.sphere, 'brass', sx * 0.27, 2.47, 0.04, 0.07, 0.07, 0.07, 0, g); }
   B.mesh(G.cone, 'brass', 0, 2.56, 0.04, 0.06, 0.16, 0.06, 0, g);
   // the hands, over the chapter ring (centre at 2/3 down the dial)

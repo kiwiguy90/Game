@@ -223,6 +223,6 @@ BM.updateFountain = function (game, dt, t) {
   return true;
 };
 BM.statuaryGeo = once;
-BM.robeGeo = robe;                // (the same folds hang from a hook in the spa)
+BM.ringGeo = () => once('ring', () => new THREE.TorusGeometry(0.5, 0.045, 6, 20));   // a round iron or brass ring, one unit across, lying in the xy plane
 BM.waterMaterial = waterMaterial; // running water, for the pool garden // for one-off turned shapes elsewhere in the grounds
 })();

@@ -436,7 +436,7 @@ class FX {
         const fl = fire.flames[i];
         const v = fire.lit ? 0.5 + 0.5 * BM.noise1(t * (small ? 9 : 6) + i * 3 + fire.pos.x) : 0;
         fl.material.opacity = fire.lit ? (small ? 0.85 : 0.7) : 0;
-        if (small) fl.scale.set(0.05, 0.08 + v * 0.07, 0.05); else if (fire.kind === 'hearth') fl.scale.set(0.25, 0.3 + v * 0.6, 0.25); else fl.scale.set(0.14, 0.18 + v * 0.25, 0.14);
+        if (small) fl.scale.set(0.05, 0.08 + v * 0.07, 0.05); else if (fire.kind === 'hearth' || fire.kind === 'pit') fl.scale.set(0.25, 0.3 + v * 0.6, 0.25); else fl.scale.set(0.14, 0.18 + v * 0.25, 0.14);
         fl.visible = fire.lit;
       }
     }

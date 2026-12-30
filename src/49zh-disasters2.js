@@ -258,7 +258,7 @@ function onBreak(game, x, z) {
   if (Math.abs(x) > 63 || z < -53 || z > 87) return true;                       // the estate wall
   if (BM.shelterAt && BM.shelterAt(x, 0.5, z)) return true;                     // a building
   for (const [cx, cz, r] of [[0, 24, 3.6], [37, 63, 9], [50, -33, 12]]) if (Math.hypot(x - cx, z - cz) < r) return true;   // the fountain, the pond, the lake
-  if (x > -46 && x < -24 && z > 53 && z < 71) return true;                       // the pool deck
+  if (x > -46 && x < -19 && z > 53 && z < 71) return true;                       // the pool deck
   const P = game.phys;
   for (const p of P.paths || []) {
     if (p.ring) { if (Math.abs(Math.hypot(x - p.ring.cx, z - p.ring.cz) - p.ring.r) < p.w / 2 + 0.2) return true; continue; }

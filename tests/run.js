@@ -1806,7 +1806,7 @@ suite('budgets', () => {
   assert(geos.size - sculpt - real - plantG <= 20, 'unique geometries ' + (geos.size - sculpt - real - plantG));
   const plantKinds = new Set([...geos].filter(isPlant).map(canon)).size;   // (a tree's patches of ground share one shape: 55-optimize)
   assert(plantKinds >= 30 && plantKinds <= 80, 'scanned plants: wood and leaf pieces ' + plantKinds);
-  assert(sculpt <= 100, 'statuary, car, fitting and stair geometries ' + sculpt);
+  assert(sculpt <= 110, 'statuary, car, fitting and stair geometries ' + sculpt);   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs)
   assert(real <= 64, 'real pieces ' + real);
   const seenPlant = new Set();
   let tris = 0, realTris = 0, plantTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) realTris += n; else if (isPlant(g)) { if (!g.userData.shared || !seenPlant.has(canon(g))) plantTris += n; seenPlant.add(canon(g)); } else tris += n; }
@@ -1991,7 +1991,10 @@ suite('light', () => {
     assert(count(f, 'directLight.color *= bmSunMask;') === 1 && count(f, '#include <lights_fragment_begin>') === 0, type + ': the sun is masked once');
     assert(count(f, 'uniform sampler2D snMap;') === 1 && count(f, 'float bmSkyOpen(') === 1, type + ': the sky map is declared once');
     assert(f.indexOf('float bmSkyOpen(') < f.indexOf('#include <common>'), type + ': the sky map comes before everything that reads it');
-    assert(count(f, 'uniform vec4 bmLight;') + count(f, 'uniform vec4 bmLight; uniform vec3 bmTint;') >= 1 && count(f, 'irradiance *= mix(bmTint, vec3(1.0), bmOpen);') === 1, type + ': a roofed surface takes its share of the sky');
+    assert(count(f, 'uniform vec4 bmLight;') + count(f, 'uniform vec4 bmLight; uniform vec3 bmTint;') >= 1 && count(f, 'irradiance *= mix(bmTint, vec3(1.0), bmOpenD);') === 1, type + ': a roofed surface takes its share of the sky');
+    // a face that looks at the ground cannot see the sky whatever the map of roofs says about the spot it is over: it takes the
+    // light of a covered place (the underside of a parasol, a canopy's rim), while its reflections and the sun's mask still go by the map
+    assert(count(f, 'float bmOpenD = (gl_FrontFacing ? bmWN.y : -bmWN.y) < -0.75 * length(bmWN) ? 0.0 : bmOpen;') === 1 && count(f, 'mix(bmProbe.x, bmProbe.y, bmOpenD)') === 1, type + ': a face turned to the ground is lit as under cover');
     assert(sh.uniforms.bmLight === U.bmLight && sh.uniforms.bmEnv === U.bmEnv && sh.uniforms.snMap === BM.SNOW_UNIFORMS.snMap, type + ': uniforms shared');
     assert(count(sh.vertexShader, 'varying vec3 bmWP;') === 1, type + ': world position passed once');
   }

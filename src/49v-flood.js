@@ -233,6 +233,8 @@ BM.updateFlood = function (game, dt) {
           }
         }
       }
+      // (one that lost its supply in the middle of blowing is just as drowned)
+      if (e.state === 2 && !l.dead && !(l.powered && l.seq)) l.dead = true;
     } else if (F.draining && e.state > 0 && e.state < 3 && d < e.at - 0.05) mend(e);   // dried out: back on, and sound
   }
   for (const e of F.fires) if (!e.out && d >= e.at && F.rising) { e.out = true; if (e.f.lit) { e.f.lit = false; e.f.light.on = false; hiss(A, vol(game, e.f.pos, 18)); } }

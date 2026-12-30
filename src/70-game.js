@@ -527,7 +527,7 @@ class Game {
     if (f.lit) { this.ui.say(f.name + ' is burning. It needs no electricity at all.'); return; }
     f.lit = true; f.light.on = true;
     this.audio.burst(this.audio.white, 'lowpass', 1200, 1, 0.5, 0.01, 0.8);
-    this.ui.say(f.kind === 'hearth' ? 'Old newspaper, kindling, a match. ' + f.name + ' catches, and the room comes up orange.' : f.kind === 'range' ? 'A match to the paper and sticks in the firebox. The old range takes, ticking as the iron warms.' : 'A match to the kindling in the stove. It draws, and begins to roar quietly.');
+    this.ui.say(f.kind === 'pit' ? 'Kindling, a match, and ' + f.name.toLowerCase() + ' catches: sparks go up into the dark, and the terrace comes up orange.' : f.kind === 'hearth' ? 'Old newspaper, kindling, a match. ' + f.name + ' catches, and the room comes up orange.' : f.kind === 'range' ? 'A match to the paper and sticks in the firebox. The old range takes, ticking as the iron warms.' : 'A match to the kindling in the stove. It draws, and begins to roar quietly.');
   }
   lightCandle(c) {
     c.lit = !c.lit; c.light.on = c.lit;
@@ -849,6 +849,7 @@ class Game {
     BM.updateSnow(this, dt);
     BM.updateWet(this, dt);
     BM.updateWaterSwitches(this, dt, this.time);
+    BM.updatePoolWaters(this, dt, this.time);
     BM.updateFireworks(this, dt);
     this.updateDoors(dt);
     BM.updateEscape(this, dt);

@@ -14,7 +14,7 @@ BM.buildGrounds = function (B, game) {
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'grounds';
 
   /* ---- ground ---- */
-  B.floor('grass', -64, 64, -54, 100, 0, 0.5, [[-18, 18, -12, 12], [-46, -24, 53, 71], [-13.4, -10.6, -16.8, -12], [-50.5, -45.5, -46.5, -38.8]]);
+  B.floor('grass', -64, 64, -54, 100, 0, 0.5, [[-18, 18, -12, 12], [-46, -19, 53, 71], [-13.4, -10.6, -16.8, -12], [-50.5, -45.5, -46.5, -38.8]]);
   // the lane's verges (the road itself, out into the forest, is laid in 49-road)
   B.boxE('grass', -64, 64, 0, 0.02, 89.5, 100.6, null);   // (the lane's verges are grass)
   // limestone carriage drive, turning circle ring and paths (visual overlays)
@@ -51,7 +51,7 @@ BM.buildGrounds = function (B, game) {
     { id: 'folly-walk', pts: [[16, 62], [16, 53.6], [53.2, 53.6], [53.2, 70.2]], w: 1.6, y: 0 },
     { id: 'icehouse-walk', pts: [[-26, -31.45], [-48, -31.45], [-48, -37.4]], w: 1.8, y: 0 },
     { id: 'pond-walk', pts: [[3.1, 62], [27, 62]], w: 2, y: 0 },
-    { id: 'pool-walk', pts: [[-3.1, 62], [-23.6, 62]], w: 2, y: 0 },
+    { id: 'pool-walk', pts: [[-3.1, 62], [-18.8, 62]], w: 2, y: 0 },
     { id: 'lane', pts: [[-60, 94], [60, 94]], w: 4.2, y: 0 }, // your car is parked on the far verge
   ];
   for (const p of PATHS) { if (p.pts && p.id !== 'drive' && p.id !== 'lane' && p.id !== 'forecourt' && p.id !== 'jetty') gravelPath(p.pts, p.w); B.paths.push(p); }
@@ -169,7 +169,7 @@ BM.buildGrounds = function (B, game) {
   };
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; bollard('garden', 'fountain-light' + i, 'Fountain light', Math.sin(a) * 4.0, 24 + Math.cos(a) * 4.0, 0xbfe0ff); }
   bollard('garden', 'maze-light-n', 'Maze lantern', -38.2, 36.6); bollard('garden', 'maze-light-s', 'Maze lantern', -38.2, 40.4);
-  bollard('pool', 'pool-light-n', 'Pool light', -23.2, 59.5, 0xbfe0ff); bollard('pool', 'pool-light-s', 'Pool light', -23.2, 64.5, 0xbfe0ff);
+  bollard('pool', 'pool-light-n', 'Pool light', -18.2, 59.9, 0xffd9a8); bollard('pool', 'pool-light-s', 'Pool light', -18.2, 64.1, 0xffd9a8);   // at the head of the steps down
   bollard('pond', 'pond-light-n', 'Pond light', 26.6, 59.5); bollard('pond', 'pond-light-s', 'Pond light', 26.6, 64.5);
   bollard('cemetery', 'cemetery-light-n', 'Cemetery gate lantern', 29.4, 35.3); bollard('cemetery', 'cemetery-light-s', 'Cemetery gate lantern', 29.4, 38.7);
   bollard('cemetery', 'eleanor-light', 'Lamp by the small stone', 49.4, 38.6, 0xffe0b0);

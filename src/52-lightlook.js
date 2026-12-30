@@ -59,6 +59,13 @@ class LightLook {
     /* ---- pools of light under every outdoor lamp ---- */
     this.pools = [];
     for (const l of grid.lights) {
+      if (l.pool) {   // set out by hand, where the rule below cannot know the ground (the sunken pool garden: 49g-pool): [{ x, y, z, r, gain }]
+        for (const q of l.pool) {
+          const r = q.r, cx = q.x === undefined ? l.pos.x : q.x, cz = q.z === undefined ? l.pos.z : q.z;
+          this.pools.push({ l, i: quad([[cx - r, q.y, cz - r], [cx + r, q.y, cz - r], [cx + r, q.y, cz + r], [cx - r, q.y, cz + r]], UV_POOL, l.colour), gain: q.gain || 0.42 });
+        }
+        continue;
+      }
       if ((l.zone !== 'exterior' && l.zone !== 'estate') || l.circuit === 'car' || l.kind === 'fire' || l.pos.y < 0.4 || l.corona === 0) continue;
       const h = l.pos.y, d = l.dir || [0, -1, 0];
       const r = Math.max(1.4, Math.min(7.5, h * (l.spot ? 1.1 : 0.95)));

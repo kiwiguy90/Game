@@ -89,12 +89,17 @@ const CHUNK = (function () {
   return at < 0 ? c : c.slice(0, at) + 'bmSunLit = directLight.color;\n\t\t' + c.slice(at);
 })();
 BM.LIGHT_CHUNK = CHUNK;
-const FRAG_AMBIENT = [
+const FRAG_AMBIENT = leaf => [
   '#if defined( RE_IndirectDiffuse )',
-  '  irradiance *= mix(bmTint, vec3(1.0), bmOpen);',
+  // What faces the ground has no sky to light it: it is lit from below, as anything under a roof is. The map is squares
+  // seen from above, and along the rim of whatever such a surface is the underside of (a parasol, the eaves) its squares
+  // fall half on and half off: read alone, it left a saw-edge of unlit slivers there. (Leaves are left to the map: light
+  // comes down through them.)
+  leaf ? '  float bmOpenD = bmOpen;' : '  float bmOpenD = (gl_FrontFacing ? bmWN.y : -bmWN.y) < -0.75 * length(bmWN) ? 0.0 : bmOpen;',
+  '  irradiance *= mix(bmTint, vec3(1.0), bmOpenD);',
   '  #ifdef BM_PROBE',
   '  vec3 bmNw = inverseTransformDirection(geometry.normal, viewMatrix);',
-  '  irradiance += PI * bmEnvRGB(bmNw, bmMips - 0.5) * mix(bmProbe.x, bmProbe.y, bmOpen);',
+  '  irradiance += PI * bmEnvRGB(bmNw, bmMips - 0.5) * mix(bmProbe.x, bmProbe.y, bmOpenD);',
   '  #endif',
   '#endif',
   '#if defined( RE_IndirectSpecular ) && defined( BM_PROBE )',
@@ -104,12 +109,13 @@ const FRAG_AMBIENT = [
   '  radiance += bmEnvRGB(bmRw, bmRr * bmMips) * mix(bmProbe.z, bmProbe.w, bmOpen); }',
   '#endif',
 ].join('\n');
+const FRAG_AMBIENT_ALL = FRAG_AMBIENT(false), FRAG_AMBIENT_LEAF = FRAG_AMBIENT(true);
 
 const DONE = new WeakSet();
 function patch(L, mat) {
   if (!mat || DONE.has(mat) || !(mat.isMeshPhongMaterial || mat.isMeshStandardMaterial)) return;
   DONE.add(mat); L.mats.push(mat);
-  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '', leaf = /^plant:/.test(mat.name || '');
   mat.onBeforeCompile = function (shader, renderer) {
     if (prev) prev.call(this, shader, renderer);
     Object.assign(shader.uniforms, U);
@@ -117,9 +123,9 @@ function patch(L, mat) {
     const probe = L.probeOn ? '#define BM_PROBE\n#define BM_SKYLIGHT\n' : '';
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n#define BM_LIT\n' + probe + FRAG_PARS)
-      .replace('#include <lights_fragment_begin>', FRAG_OPEN + '\n' + CHUNK + '\n' + FRAG_AMBIENT);
+      .replace('#include <lights_fragment_begin>', FRAG_OPEN + '\n' + CHUNK + '\n' + (leaf ? FRAG_AMBIENT_LEAF : FRAG_AMBIENT_ALL));
   };
-  mat.customProgramCacheKey = () => prevKey + '|lt' + (L.probeOn ? 1 : 0);
+  mat.customProgramCacheKey = () => prevKey + '|lt' + (L.probeOn ? 1 : 0) + (leaf ? 'f' : '');
   mat.needsUpdate = true;
 }
 
@@ -341,7 +347,9 @@ class Light {
       scene.background = c;
     }
     r.setRenderTarget(P.rts[P.back], i);
+    if (BM.PROBE_DRAW) BM.PROBE_DRAW.value = 1;   // (what glows of itself may want to count for less in this picture: 34-poolwater)
     r.render(scene, fc);
+    if (BM.PROBE_DRAW) BM.PROBE_DRAW.value = 0;
     r.setRenderTarget(rt0, f0, m0);
     scene.background = bg; r.shadowMap.needsUpdate = sm; r.toneMappingExposure = e0; if (fog) fog.density = fd;
     this.faceCalls = r.info.render.calls - c0; this.faces++; P.done++; this.faceWorst = Math.max(this.faceWorst, this.faceCalls);

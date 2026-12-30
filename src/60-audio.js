@@ -600,7 +600,7 @@ class Synth {
     this.set('motor', motor ? Math.max(near(gp, 40) * 0.3, zone === 'house' && p.y < -1 ? 0.08 : 0) : 0, pan(gp));
     // the nearest burning hearth crackles (candles are silent)
     let fireV = 0, firePos = null;
-    for (const f of game.fires || []) { if (!f.lit || f.kind === 'candle') continue; const v = near(f.light.pos, 9) * (f.kind === 'hearth' ? 1 : 0.6); if (v > fireV) { fireV = v; firePos = f.light.pos; } }
+    for (const f of game.fires || []) { if (!f.lit || f.kind === 'candle') continue; const v = near(f.light.pos, 9) * (f.kind === 'hearth' || f.kind === 'pit' ? 1 : 0.6); if (v > fireV) { fireV = v; firePos = f.light.pos; } }
     this.set('fire', fireV * 0.3, firePos ? pan(firePos) : 0);
     if (fireV > 0 && Math.random() < dt * 6) this.burst(this.white, 'highpass', 2500, 1, 0.12 * fireV, 0.001, 0.03);
     this.set('hum', grid.live('main') && zone === 'house' ? 0.03 : 0);

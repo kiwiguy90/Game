@@ -116,7 +116,8 @@ own photographed colour, relief and gloss: the sofas and armchairs, the dining
 chairs and the two tall carved ones at the ends of the long table, the beds,
 wardrobes, chests of drawers, bedside tables, washstands, consoles, trunks,
 benches and lamp stands. So are the barrels in the cellar, the boulders under
-the pool slide, and the lounge chairs in Halcyon House.
+the pool slide, the garden furniture round the pool (see *The pool garden*),
+and the lounge chairs in Halcyon House.
 
 - **Nothing about where you can walk has changed.** Each real piece is set down
   in the box the game already used for that piece of furniture.
@@ -202,7 +203,56 @@ a clipped hedge, a reed or a water lily, so: the hedges are the game's own
 clipped shapes covered in real scanned leaves; the sedge at the water's edge is
 real scanned grass drawn tall; the old tree by the pond stands in for the
 willow; and the water lilies are still built by hand. The plants are listed
-under *Credits*. The game file is now about 28 MB.
+under *Credits*. The game file is now about 30 MB.
+
+### The pool garden
+The sunken garden west of the avenue is now a real swimming-pool garden, built
+from what pool builders, garden designers and lighting designers say makes one
+look right (Homes & Gardens, HGTV, Gardenista, River Pools, and the makers of
+pool jets and lights: Jandy, Hayward and Pentair).
+
+- **Clear water.** You see down through it to a tiled floor that slopes from
+  a shallow end, with three wide steps and handrails, to a deep end with a
+  ladder. A band of small dark tiles runs along the waterline. The sun lays a
+  moving net of light on the bottom, colours turn bluer with depth, ripples
+  bend what lies under them, rain rings the surface, and in a hard frost it
+  ices over.
+- **Two pools and a water stair.** A raised stone basin spills over its lip
+  and runs down four stone steps in white water into the swimming pool below.
+- **Six jets** leap from the kerb in smooth glassy arcs, the kind real pools
+  have, and land in spreading rings.
+- **The slide** is a moulded blue trough with water running down it. A steel
+  ladder climbs to its platform on the lawn above; it swings round over a
+  rockery of real boulders, with ferns and grasses in the cracks.
+- **Stone.** Pale paving, rounded limestone coping stones round both pools,
+  dressed-stone walls round the garden with ivy trailing down them.
+- **Somewhere to sit.** The terrace was widened to make room beside the water:
+  - a *sun terrace*: four teak loungers in pairs, each pair with a parasol, a
+    side table, rolled towels and a lantern;
+  - a *fire circle*: two garden sofas and a rocking chair round a stone fire
+    pit you can light, a stack of logs by the wall, and strings of festoon
+    lamps overhead;
+  - a table and four chairs beside the upper pool, and a bench between two
+    pots in the quiet corner.
+  It is set out the way designers advise: loungers side by side facing the
+  water with a clear walk between them and the edge, and the fire a safe
+  distance back from the pool.
+- **Planting.** Beds run along the foot of all four walls, in drifts of
+  flowers, ferns, grasses and shrubs; big clay pots stand at the foot of the
+  steps and the corners; young firs screen the west side, shrubs line the rim
+  above, and old trees overhang two corners.
+- **Light after dark** (the pool lights, key `6`). Lamps under the water make
+  both pools glow. Low hooded path lights stand along the beds, a line of
+  light runs under the rim of the upper pool, lights are let into the garden
+  steps, the trees are lit from their feet, small lamps pick out the water
+  stair and the slide, and the lanterns on the tables are lit. Everything is
+  warm, low and shielded, so you see the garden and not the lamps.
+
+The pumps (the WATER switches on the side panel) run the water stair, the
+slide and the jets. The sofas, the rocking chair, the cushions, the table and
+chairs, the bench, the fire pit, the lanterns, the clay pots and the boulders
+are real scanned objects. No free scan exists of a sun lounger or a parasol,
+so those two are built by hand.
 
 ### Light
 The lamps were always real lights; now the daylight and the moonlight are too.
@@ -581,19 +631,26 @@ Real objects: [Poly Haven](https://polyhaven.com), CC0 (public domain). With tha
 - Classic Nightstand 01 (`ClassicNightstand_01`), by Kirill Sannikov
 - Dining Chair 02 (`dining_chair_02`), by James Ray Cock
 - Gallinera Chair (`gallinera_chair`), by Ulan Cabanilla
+- Garden chair and table, from Outdoor Table Chair Set 01 (`outdoor_table_chair_set_01`), by James Ray Cock
 - Gothic Coffee Table (`gothic_coffee_table`), by Ulan Cabanilla
 - Gothic Bed 01 (`GothicBed_01`), by Kirill Sannikov
 - Gothic Cabinet 01 (`GothicCabinet_01`), by Kirill Sannikov
 - Gothic Commode 01 (`GothicCommode_01`), by Kirill Sannikov
 - Green Chair 01 (`GreenChair_01`), by Kirill Sannikov
+- Lantern 01 (`Lantern_01`), by Rajil Jose Macatangay
 - Mid Century Lounge Chair (`mid_century_lounge_chair`), by Kuutti Siitonen
 - Painted Wooden Bench (`painted_wooden_bench`), by Kirill Sannikov
 - Painted Wooden Cabinet (`painted_wooden_cabinet`), by Kirill Sannikov
 - Painted Wooden Chair 02 (`painted_wooden_chair_02`), by Kirill Sannikov
+- Painted Wooden Sofa (`painted_wooden_sofa`), by Kirill Sannikov
+- Planter Pot Clay (`planter_pot_clay`), by Amal Kumar
+- Rockingchair 01 (`Rockingchair_01`), by Jorge Camacho
 - Side Table Tall 01 (`side_table_tall_01`), by James Ray Cock
 - Small Wooden Table 01 (`small_wooden_table_01`), by Ulan Cabanilla
 - Sofa 02 (`sofa_02`), by Kirill Sannikov
 - Sofa 03 (`sofa_03`), by Fran Calvente
+- Stone Fire Pit (`stone_fire_pit`), by Sebastian Platen
+- Throw Pillows 01 (`throw_pillows_01`), by Serhii Khromov
 - Treasure Chest (`treasure_chest`), by Rico Cilliers
 - Vintage Day Bed (`vintage_day_bed`), by Aron Łyczek
 - Wine Barrel 01 (`wine_barrel_01`), by James Ray Cock

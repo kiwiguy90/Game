@@ -106,7 +106,7 @@ BM.buildFurnishings = function (B, game) {
   B.box('darkWood', -5.87, 1.5, -10.6, 0.03, 0.4, 0.5); label('KEYS', -5.85, 1.78, -10.6, Math.PI / 2, 0.18, 0.05, { w: 128, h: 40, size: 24 });
   for (let i = 0; i < 12; i++) { const kz = -10.8 + (i % 6) * 0.08, ky = 1.6 - Math.floor(i / 6) * 0.16; B.box('brass', -5.84, ky, kz, 0.03, 0.01, 0.01); if (rnd() < 0.4) B.box('brass', -5.84, ky - 0.05, kz, 0.004, 0.06, 0.015); }
   for (const x of [-3.2, -2.9]) B.box('brass', x, 1.75, -11.77, 0.02, 0.02, 0.06);   // (the hooks out of the wall they had been sunk in)
-  coat(-3.05, 1.72, -11.8, 0, 'fabricCream');
+  coat(-3.2, 1.72, -11.73, 0, 'canvas');   // (a drab canvas coat for the yard, in cream it hung there like a doctor's; and on a hook and clear of the wall: it had hung between the two hooks, half of it in the plaster)
   // a tradesman's calendar by the kitchen door: the clockmaker's card, and under it the month's sheet with the days struck off to the
   // 21st, the day the house was shut. (It had been a card that said OCTOBER 1974, and that was behind the frame of the estate plan.)
   { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');

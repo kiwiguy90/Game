@@ -54,9 +54,9 @@ BM.buildRoad = function (B, game) {
   for (let i = 0; i < 46; i++) {
     const x = X0 + rnd() * (X1 - X0), z = 92.3 + rnd() * 3.4, s = 0.35 + rnd() * 0.9;
     if (Math.abs(x - BM.CAR.stopX) < 3 && z > 95) continue;
-    // (a ragged patch of broken road and a round pool lying in it: both had been rectangles)
+    // (a ragged patch of broken road and a pool with a soft edge lying in it: both had been rectangles)
     BM.softPatch(B, 'soil', x, 0.0393, z, s * 2.0, s * 1.7, rnd() * 3);   // (over the newer tarmac and what is left of the white line)
-    { const w = B.mesh(G.disc, 'water', x, 0.0398, z, s, s * 0.8, 1); w.rotation.set(-Math.PI / 2, rnd() * 3, 0, 'YXZ'); w.updateMatrix(); }
+    BM.softPatch(B, 'puddle', x, 0.0398, z, s * 1.5, s * 1.2, rnd() * 3);
     stats.potholes++;
   }
   // weeds in the cracks and along the crown, dead leaves blown across

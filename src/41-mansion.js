@@ -32,11 +32,11 @@ BM.buildMansion = function (B, game) {
   // interior walls, ground. The front of the house: hall, dining, drawing, library, sitting room.
   // The back: a stair hall behind the entrance hall (the lift in its east wall, the cellar stairs along its
   // back wall, the garden door), the kitchen and pantry to the west, the bathroom and boot room to the east.
-  B.wall('z', -6, -4, 12, { mat: 'panel' }, [door(9.6, 'd-hall-dining'), door(2.6, 'd-hall-backsitting'), door(-2, 'd-stairhall-sitting')]);
-  B.wall('z', 6, -4, 12, { mat: 'panel' }, [door(9.6, 'd-hall-drawing'), door(2.6, 'd-hall-library')]);
+  B.wall('z', -6, -4, 12, { mat: 'panelWall' }, [door(9.6, 'd-hall-dining'), door(2.6, 'd-hall-backsitting'), door(-2, 'd-stairhall-sitting')]);
+  B.wall('z', 6, -4, 12, { mat: 'panelWall' }, [door(9.6, 'd-hall-drawing'), door(2.6, 'd-hall-library')]);
   B.wall('x', 4, -18, -6, { mat: 'wallpaperGreen' }, [door(-12, 'd-dining-backsitting')]);
   B.wall('x', 4, 6, 18, { mat: 'wallpaper' }, [door(12, 'd-drawing-library')]);
-  B.wall('x', 0, -6, 6, { mat: 'panel' }, [{ at: 0, w: 2.4, type: 'door', head: 2.8, id: 'arch-hall-back' }]); // a wide arch through to the stair hall
+  B.wall('x', 0, -6, 6, { mat: 'panelWall' }, [{ at: 0, w: 2.4, type: 'door', head: 2.8, id: 'arch-hall-back' }]); // a wide arch through to the stair hall
   B.wall('x', -4, -18, -6, { mat: 'plaster' });
   B.wall('x', -4, 6, 18, { mat: 'plaster' }, [door(13.3, 'd-library-service')]);
   B.wall('z', -6, -12, -4, { mat: 'plaster' }, [door(-6.5, 'd-kitchen')]);
@@ -304,11 +304,11 @@ BM.buildMansion = function (B, game) {
   B.wall('x', -12, -18, 18, Object.assign({ outSign: -1 }, EXT, U), [win(-12, 'w-eleanor-bed-r'), win(-2.5, 'w-landing'), win(12, 'w-nursery-b')]);
   B.wall('z', -18, -12, 12, Object.assign({ outSign: -1 }, EXT, U), [win(8, 'w-bed1-w'), win(0, 'w-eleanor-sitting'), win(-9, 'w-eleanor-bed-w')]);
   B.wall('z', 18, -12, 12, Object.assign({ outSign: 1 }, EXT, U), [win(8, 'w-bed2-e'), win(0, 'w-gallery'), win(-9, 'w-nursery')]);
-  B.wall('z', -6, -4, 12, Object.assign({ mat: 'panel' }, U), [door(9.6, 'd-bal-bed1'), door(2.6, 'd-bal-eleanor')]);
-  B.wall('z', 6, -4, 12, Object.assign({ mat: 'panel' }, U), [door(9.6, 'd-bal-bed2'), door(2.6, 'd-bal-gallery')]);
+  B.wall('z', -6, -4, 12, Object.assign({ mat: 'panelWall' }, U), [door(9.6, 'd-bal-bed1'), door(2.6, 'd-bal-eleanor')]);
+  B.wall('z', 6, -4, 12, Object.assign({ mat: 'panelWall' }, U), [door(9.6, 'd-bal-bed2'), door(2.6, 'd-bal-gallery')]);
   B.wall('x', 4, -18, -6, Object.assign({ mat: 'wallpaperBlue' }, U), [door(-12, 'd-bed1-eleanor')]);
   B.wall('x', 4, 6, 18, Object.assign({ mat: 'wallpaper' }, U), [door(17.0, 'd-bed2-gallery')]);
-  B.wall('x', 0, -6, 6, Object.assign({ mat: 'panel' }, U), [{ at: 0, w: 2.0, type: 'door', head: 2.6, id: 'd-balcony-landing' }]);
+  B.wall('x', 0, -6, 6, Object.assign({ mat: 'panelWall' }, U), [{ at: 0, w: 2.0, type: 'door', head: 2.6, id: 'd-balcony-landing' }]);
   // the back of the first floor: one landing over the stair hall; Eleanor's bedroom west of it, the nursery east
   B.wall('x', -4, -18, -6, Object.assign({ mat: 'plaster' }, U), [door(-12, 'd-eleanor-corridor')]);
   B.wall('x', -4, 6, 18, Object.assign({ mat: 'plaster' }, U), [door(12, 'd-gallery-corridor')]);

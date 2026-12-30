@@ -179,7 +179,7 @@ BM.buildInterior = function (B, game) {
       };
       // the holes: doorways (full height to their head) and windows (sill to head, plus the shutter boxes)
       let holes = [];
-      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + Math.max(2.42, (d.head || 0) + 0.12) }); }
+      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + (d.head || 2.3) + 0.12 }); }   // (to just over the door's own casing: a lower door had a band of bare plaster above it)
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? w.x : w.z; holes.push({ u0: u - w.w / 2 - 0.36, u1: u + w.w / 2 + 0.36, v0: w.sill - 0.1, v1: w.head + 0.06 }); }
       // the shutter boxes beside each window: painted panelled reveals where the folding shutters live
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) {

@@ -453,7 +453,14 @@ they found was put right:
   long, 260 of them on the lane and six under every tree (drifts of small
   pointed leaves now, most of them toward the lane's edges); the lane's
   potholes as one rectangle of earth with a rectangle of water on it (a
-  ragged patch of broken road with a round pool lying in it); and the mossy
+  ragged patch of broken road with a soft-edged pool lying in it); the
+  hall's oak panelling in panels a metre and a quarter square, so that a
+  wall of it read as a row of enormous doors (62 cm panels now, as old
+  wainscot has, in the hall and on the balcony above it); a band of
+  bare plaster between the casing of a low door and the wallpaper above it
+  (the back door, the kitchen door, the attic door: the paper comes down to
+  the casing); the yard coat by the back door and the keeper's in the lodge
+  in cream, like a doctor's (drab canvas); and the mossy
   rubble of the garden walls used indoors, for the plinth under the suit of
   armour (oak) and the pantry's cold shelf (marble).
 

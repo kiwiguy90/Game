@@ -319,8 +319,24 @@ BM.MAT_EXTRA.soilPatch = [0x2a1e16, 'gravel', 0.4, 2, { transparent: true, opaci
    been flat tan cards up to 30 cm long, 260 of them on the lane and six under every tree.) */
 BM.MAT_EXTRA.leafDrift = [0x6e4b24, null, 0, 2, { transparent: true, opacity: 1, depthWrite: false }];
 BM.MAT_EXTRA.leafDrift2 = [0x4d2f17, null, 0, 2, { transparent: true, opacity: 1, depthWrite: false }];
-const PATCH_MAT = { moss: 'mossPatch', soil: 'soilPatch', leaves: 'leafDrift', leaves2: 'leafDrift2' };
-let patchMask = null, leafMask = null;
+/* And standing water, the same way: a pool with a soft uneven edge, lying over whatever patch of earth it stands in. (A separate
+   sheet of water a hair above a patch could not be relied on to show: these patches are drawn pulled toward the eye, and from any
+   distance the earth came out on top, with the water only glinting through it.) */
+BM.MAT_EXTRA.puddlePatch = [0x8fb3c4, 'water', 0.15, 90, { transparent: true, opacity: 0.92, depthWrite: false }];
+if (BM.PBR) BM.PBR.puddlePatch = { r: 0.1 };
+const PATCH_MAT = { moss: 'mossPatch', soil: 'soilPatch', leaves: 'leafDrift', leaves2: 'leafDrift2', puddle: 'puddlePatch' };
+let patchMask = null, leafMask = null, poolMask = null;
+const puddleMask = () => {
+  if (!poolMask) {
+    const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), rnd = BM.mulberry32(4471);
+    g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 22; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 20, px = 64 + Math.cos(a) * d * 1.1, py = 64 + Math.sin(a) * d, r = 20 + rnd() * 14;
+      const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.72, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fill(); }
+    poolMask = new THREE.CanvasTexture(c);
+  }
+  return poolMask;
+};
 const softMask = () => {
   if (!patchMask) {
       const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), rnd = BM.mulberry32(1887);
@@ -348,8 +364,9 @@ const leavesMask = () => {
 BM.softPatch = function (B, kind, x, y, z, sx, sz, ry) {
   const leaves = kind === 'leaves' || kind === 'leaves2', m = BM.M(PATCH_MAT[kind] || 'mossPatch');
   if (!m.alphaMap) {
-    m.alphaMap = leaves ? leavesMask() : softMask(); if (leaves) m.alphaTest = 0.3;
-    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.needsUpdate = true;
+    const pool = kind === 'puddle';
+    m.alphaMap = leaves ? leavesMask() : pool ? puddleMask() : softMask(); if (leaves) m.alphaTest = 0.3;
+    m.polygonOffset = true; m.polygonOffsetFactor = pool ? -4 : -2; m.polygonOffsetUnits = pool ? -4 : -2; m.needsUpdate = true;
   }
   const p = B.mesh(G.ground, m, x, y, z, sx, 1, sz, ry); p.userData.instanceOK = true; p.castShadow = false;
   return p;

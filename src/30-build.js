@@ -498,6 +498,9 @@ const MAT_DEFS = {
   wallpaperGreen: [0x6a8572, 'wallpaper', 0.6, 6],
   wallpaperBlue: [0x6a7896, 'wallpaper', 0.6, 6],
   panel: [0xb09080, 'panel', 0.8, 18, { bump: 2 }],
+  // (the panelling of the hall's walls, in panels 62 cm square as old oak wainscot is: at the scale of a door's panels, a metre and a
+  //  quarter each, a whole wall of it read as a row of enormous doors)
+  panelWall: [0xb09080, 'panel', 1.6, 18, { bump: 2 }],
   floor: [0xb8a890, 'floorboards', 0.5, 20, { bump: 1.5 }],
   carpet: [0xb09090, 'carpet', 1.0, 2],
   stone: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5, weather: true }],

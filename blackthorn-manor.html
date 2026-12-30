@@ -1321,6 +1321,9 @@ const MAT_DEFS = {
   wallpaperGreen: [0x6a8572, 'wallpaper', 0.6, 6],
   wallpaperBlue: [0x6a7896, 'wallpaper', 0.6, 6],
   panel: [0xb09080, 'panel', 0.8, 18, { bump: 2 }],
+  // (the panelling of the hall's walls, in panels 62 cm square as old oak wainscot is: at the scale of a door's panels, a metre and a
+  //  quarter each, a whole wall of it read as a row of enormous doors)
+  panelWall: [0xb09080, 'panel', 1.6, 18, { bump: 2 }],
   floor: [0xb8a890, 'floorboards', 0.5, 20, { bump: 1.5 }],
   carpet: [0xb09090, 'carpet', 1.0, 2],
   stone: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5, weather: true }],
@@ -3671,8 +3674,24 @@ BM.MAT_EXTRA.soilPatch = [0x2a1e16, 'gravel', 0.4, 2, { transparent: true, opaci
    been flat tan cards up to 30 cm long, 260 of them on the lane and six under every tree.) */
 BM.MAT_EXTRA.leafDrift = [0x6e4b24, null, 0, 2, { transparent: true, opacity: 1, depthWrite: false }];
 BM.MAT_EXTRA.leafDrift2 = [0x4d2f17, null, 0, 2, { transparent: true, opacity: 1, depthWrite: false }];
-const PATCH_MAT = { moss: 'mossPatch', soil: 'soilPatch', leaves: 'leafDrift', leaves2: 'leafDrift2' };
-let patchMask = null, leafMask = null;
+/* And standing water, the same way: a pool with a soft uneven edge, lying over whatever patch of earth it stands in. (A separate
+   sheet of water a hair above a patch could not be relied on to show: these patches are drawn pulled toward the eye, and from any
+   distance the earth came out on top, with the water only glinting through it.) */
+BM.MAT_EXTRA.puddlePatch = [0x8fb3c4, 'water', 0.15, 90, { transparent: true, opacity: 0.92, depthWrite: false }];
+if (BM.PBR) BM.PBR.puddlePatch = { r: 0.1 };
+const PATCH_MAT = { moss: 'mossPatch', soil: 'soilPatch', leaves: 'leafDrift', leaves2: 'leafDrift2', puddle: 'puddlePatch' };
+let patchMask = null, leafMask = null, poolMask = null;
+const puddleMask = () => {
+  if (!poolMask) {
+    const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), rnd = BM.mulberry32(4471);
+    g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 22; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 20, px = 64 + Math.cos(a) * d * 1.1, py = 64 + Math.sin(a) * d, r = 20 + rnd() * 14;
+      const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.72, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fill(); }
+    poolMask = new THREE.CanvasTexture(c);
+  }
+  return poolMask;
+};
 const softMask = () => {
   if (!patchMask) {
       const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), rnd = BM.mulberry32(1887);
@@ -3700,8 +3719,9 @@ const leavesMask = () => {
 BM.softPatch = function (B, kind, x, y, z, sx, sz, ry) {
   const leaves = kind === 'leaves' || kind === 'leaves2', m = BM.M(PATCH_MAT[kind] || 'mossPatch');
   if (!m.alphaMap) {
-    m.alphaMap = leaves ? leavesMask() : softMask(); if (leaves) m.alphaTest = 0.3;
-    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.needsUpdate = true;
+    const pool = kind === 'puddle';
+    m.alphaMap = leaves ? leavesMask() : pool ? puddleMask() : softMask(); if (leaves) m.alphaTest = 0.3;
+    m.polygonOffset = true; m.polygonOffsetFactor = pool ? -4 : -2; m.polygonOffsetUnits = pool ? -4 : -2; m.needsUpdate = true;
   }
   const p = B.mesh(G.ground, m, x, y, z, sx, 1, sz, ry); p.userData.instanceOK = true; p.castShadow = false;
   return p;
@@ -6065,11 +6085,11 @@ BM.buildMansion = function (B, game) {
   // interior walls, ground. The front of the house: hall, dining, drawing, library, sitting room.
   // The back: a stair hall behind the entrance hall (the lift in its east wall, the cellar stairs along its
   // back wall, the garden door), the kitchen and pantry to the west, the bathroom and boot room to the east.
-  B.wall('z', -6, -4, 12, { mat: 'panel' }, [door(9.6, 'd-hall-dining'), door(2.6, 'd-hall-backsitting'), door(-2, 'd-stairhall-sitting')]);
-  B.wall('z', 6, -4, 12, { mat: 'panel' }, [door(9.6, 'd-hall-drawing'), door(2.6, 'd-hall-library')]);
+  B.wall('z', -6, -4, 12, { mat: 'panelWall' }, [door(9.6, 'd-hall-dining'), door(2.6, 'd-hall-backsitting'), door(-2, 'd-stairhall-sitting')]);
+  B.wall('z', 6, -4, 12, { mat: 'panelWall' }, [door(9.6, 'd-hall-drawing'), door(2.6, 'd-hall-library')]);
   B.wall('x', 4, -18, -6, { mat: 'wallpaperGreen' }, [door(-12, 'd-dining-backsitting')]);
   B.wall('x', 4, 6, 18, { mat: 'wallpaper' }, [door(12, 'd-drawing-library')]);
-  B.wall('x', 0, -6, 6, { mat: 'panel' }, [{ at: 0, w: 2.4, type: 'door', head: 2.8, id: 'arch-hall-back' }]); // a wide arch through to the stair hall
+  B.wall('x', 0, -6, 6, { mat: 'panelWall' }, [{ at: 0, w: 2.4, type: 'door', head: 2.8, id: 'arch-hall-back' }]); // a wide arch through to the stair hall
   B.wall('x', -4, -18, -6, { mat: 'plaster' });
   B.wall('x', -4, 6, 18, { mat: 'plaster' }, [door(13.3, 'd-library-service')]);
   B.wall('z', -6, -12, -4, { mat: 'plaster' }, [door(-6.5, 'd-kitchen')]);
@@ -6337,11 +6357,11 @@ BM.buildMansion = function (B, game) {
   B.wall('x', -12, -18, 18, Object.assign({ outSign: -1 }, EXT, U), [win(-12, 'w-eleanor-bed-r'), win(-2.5, 'w-landing'), win(12, 'w-nursery-b')]);
   B.wall('z', -18, -12, 12, Object.assign({ outSign: -1 }, EXT, U), [win(8, 'w-bed1-w'), win(0, 'w-eleanor-sitting'), win(-9, 'w-eleanor-bed-w')]);
   B.wall('z', 18, -12, 12, Object.assign({ outSign: 1 }, EXT, U), [win(8, 'w-bed2-e'), win(0, 'w-gallery'), win(-9, 'w-nursery')]);
-  B.wall('z', -6, -4, 12, Object.assign({ mat: 'panel' }, U), [door(9.6, 'd-bal-bed1'), door(2.6, 'd-bal-eleanor')]);
-  B.wall('z', 6, -4, 12, Object.assign({ mat: 'panel' }, U), [door(9.6, 'd-bal-bed2'), door(2.6, 'd-bal-gallery')]);
+  B.wall('z', -6, -4, 12, Object.assign({ mat: 'panelWall' }, U), [door(9.6, 'd-bal-bed1'), door(2.6, 'd-bal-eleanor')]);
+  B.wall('z', 6, -4, 12, Object.assign({ mat: 'panelWall' }, U), [door(9.6, 'd-bal-bed2'), door(2.6, 'd-bal-gallery')]);
   B.wall('x', 4, -18, -6, Object.assign({ mat: 'wallpaperBlue' }, U), [door(-12, 'd-bed1-eleanor')]);
   B.wall('x', 4, 6, 18, Object.assign({ mat: 'wallpaper' }, U), [door(17.0, 'd-bed2-gallery')]);
-  B.wall('x', 0, -6, 6, Object.assign({ mat: 'panel' }, U), [{ at: 0, w: 2.0, type: 'door', head: 2.6, id: 'd-balcony-landing' }]);
+  B.wall('x', 0, -6, 6, Object.assign({ mat: 'panelWall' }, U), [{ at: 0, w: 2.0, type: 'door', head: 2.6, id: 'd-balcony-landing' }]);
   // the back of the first floor: one landing over the stair hall; Eleanor's bedroom west of it, the nursery east
   B.wall('x', -4, -18, -6, Object.assign({ mat: 'plaster' }, U), [door(-12, 'd-eleanor-corridor')]);
   B.wall('x', -4, 6, 18, Object.assign({ mat: 'plaster' }, U), [door(12, 'd-gallery-corridor')]);
@@ -7949,7 +7969,7 @@ BM.buildFurnishings = function (B, game) {
   B.box('darkWood', -5.87, 1.5, -10.6, 0.03, 0.4, 0.5); label('KEYS', -5.85, 1.78, -10.6, Math.PI / 2, 0.18, 0.05, { w: 128, h: 40, size: 24 });
   for (let i = 0; i < 12; i++) { const kz = -10.8 + (i % 6) * 0.08, ky = 1.6 - Math.floor(i / 6) * 0.16; B.box('brass', -5.84, ky, kz, 0.03, 0.01, 0.01); if (rnd() < 0.4) B.box('brass', -5.84, ky - 0.05, kz, 0.004, 0.06, 0.015); }
   for (const x of [-3.2, -2.9]) B.box('brass', x, 1.75, -11.77, 0.02, 0.02, 0.06);   // (the hooks out of the wall they had been sunk in)
-  coat(-3.05, 1.72, -11.8, 0, 'fabricCream');
+  coat(-3.2, 1.72, -11.73, 0, 'canvas');   // (a drab canvas coat for the yard, in cream it hung there like a doctor's; and on a hook and clear of the wall: it had hung between the two hooks, half of it in the plaster)
   // a tradesman's calendar by the kitchen door: the clockmaker's card, and under it the month's sheet with the days struck off to the
   // 21st, the day the house was shut. (It had been a card that said OCTOBER 1974, and that was behind the frame of the estate plan.)
   { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');
@@ -9653,7 +9673,7 @@ BM.buildInterior = function (B, game) {
       };
       // the holes: doorways (full height to their head) and windows (sill to head, plus the shutter boxes)
       let holes = [];
-      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + Math.max(2.42, (d.head || 0) + 0.12) }); }
+      for (const d of doorsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? d.x : d.z; holes.push({ u0: u - d.width / 2 - 0.09, u1: u + d.width / 2 + 0.09, v0: f, v1: f + (d.head || 2.3) + 0.12 }); }   // (to just over the door's own casing: a lower door had a band of bare plaster above it)
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) { const u = sd.axis === 'x' ? w.x : w.z; holes.push({ u0: u - w.w / 2 - 0.36, u1: u + w.w / 2 + 0.36, v0: w.sill - 0.1, v1: w.head + 0.06 }); }
       // the shutter boxes beside each window: painted panelled reveals where the folding shutters live
       for (const w of windowsOn(sd.axis, sd.c, sd.a0, sd.a1, f)) {
@@ -9994,9 +10014,9 @@ BM.buildRoad = function (B, game) {
   for (let i = 0; i < 46; i++) {
     const x = X0 + rnd() * (X1 - X0), z = 92.3 + rnd() * 3.4, s = 0.35 + rnd() * 0.9;
     if (Math.abs(x - BM.CAR.stopX) < 3 && z > 95) continue;
-    // (a ragged patch of broken road and a round pool lying in it: both had been rectangles)
+    // (a ragged patch of broken road and a pool with a soft edge lying in it: both had been rectangles)
     BM.softPatch(B, 'soil', x, 0.0393, z, s * 2.0, s * 1.7, rnd() * 3);   // (over the newer tarmac and what is left of the white line)
-    { const w = B.mesh(G.disc, 'water', x, 0.0398, z, s, s * 0.8, 1); w.rotation.set(-Math.PI / 2, rnd() * 3, 0, 'YXZ'); w.updateMatrix(); }
+    BM.softPatch(B, 'puddle', x, 0.0398, z, s * 1.5, s * 1.2, rnd() * 3);
     stats.potholes++;
   }
   // weeds in the cracks and along the crown, dead leaves blown across

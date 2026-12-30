@@ -101,8 +101,15 @@ BM.buildHalcyonRooms = function (B, game) {
   B.boxE('hBlackGlass', 15.6, 16.5, 0.92, 0.926, -8.45, -7.9);
   B.boxE('hBlackSteel', 13.4, 14.2, 0.9, 0.922, -8.45, -7.95);
   B.mesh(G.post, 'hBlackSteel', 13.8, 1.1, -8.55, 0.03, 0.38, 0.03); B.box('hBlackSteel', 13.8, 1.28, -8.42, 0.025, 0.025, 0.26);
-  B.mesh(G.cyl, 'hCeramic', 14.9, 0.97, -7.7, 0.34, 0.1, 0.34);
-  for (let i = 0; i < 5; i++) B.mesh(G.sphere, 'hFoil', 14.9 + Math.cos(i * 1.3) * 0.08, 1.02 + (i > 3 ? 0.04 : 0), -7.7 + Math.sin(i * 1.3) * 0.08, 0.08, 0.075, 0.075);
+  if (B.prop && B.prop('dough_bowl', 14.9, 0.92, -7.7, 1.2, 0.4)) {
+    // (real fruit, lying in the bowl: each is put where it lies, in the hollow, and is not let down onto the rim)
+    const fr = (id, dx, dy, dz, ry, o) => B.prop(id, 14.9 + dx, 0.92 + dy, -7.7 + dz, 1, ry, Object.assign({ hung: true, reach: 14 }, o || {}));
+    fr('pears', -0.05, 0.03, 0.03, 0.7); fr('apple', 0.075, 0.032, -0.035, 1.9); fr('apple', 0.01, 0.034, -0.095, 0.4);
+    fr('lemon', 0.06, 0.075, 0.07, 0.3, { tilt: Math.PI / 2 }); fr('lemon', -0.02, 0.115, -0.02, 2.2, { tilt: Math.PI / 2 });
+  } else {
+    B.mesh(G.cyl, 'hCeramic', 14.9, 0.97, -7.7, 0.34, 0.1, 0.34);
+    for (let i = 0; i < 5; i++) B.mesh(G.sphere, 'hFoil', 14.9 + Math.cos(i * 1.3) * 0.08, 1.02 + (i > 3 ? 0.04 : 0), -7.7 + Math.sin(i * 1.3) * 0.08, 0.08, 0.075, 0.075);
+  }
   for (let i = 0; i < 5; i++) K.barStool(B, 13.7 + i * 0.65, -6.95, 0, Math.PI, { mat: 'hLeather', h: 0.65 });
   // the back wall: tall flush cabinets (fridge, freezer, ovens), a run with a stone splashback and ledge, a coffee niche
   const BZ = 1.9, D = 0.65;

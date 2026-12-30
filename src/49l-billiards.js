@@ -43,11 +43,13 @@ BM.buildBilliards = function (B, game) {
   // a cue left lying across the cloth
   { const c = B.mesh(G.cyl, 'wood', TX + 0.25, by + 0.02, TZ + 0.5, 0.025, 1.45, 0.025); c.rotation.set(Math.PI / 2, 0, 0.35); c.updateMatrix(); }
   // the lamp: a long brass bar on chains, three deep green shades
-  B.box('brass', TX, -1.32, TZ, 0.07, 0.05, 2.6);
-  for (const dz of [-1.1, 1.1]) B.mesh(G.post, 'iron', TX, -0.76, TZ + dz, 0.012, 1.1, 0.012);
+  // (a real one, where the page carries it: a long green trough shade on two chains from one hook; 32-models)
+  const K_LAMP = 1.7, realLamp = B.prop && B.prop('billiard_lamp', TX, -1.545, TZ, K_LAMP, Math.PI / 2, { hung: true, shadow: false, reach: 40 });
+  if (realLamp) B.box('iron', TX, -0.24, TZ, 0.06, 0.06, 0.06);                       // the hook plate in the boards
+  else { B.box('brass', TX, -1.32, TZ, 0.07, 0.05, 2.6); for (const dz of [-1.1, 1.1]) B.mesh(G.post, 'iron', TX, -0.76, TZ + dz, 0.012, 1.1, 0.012); }
   const lamps = [];
   for (const dz of [-0.95, 0, 0.95]) {
-    B.mesh(G.cone, new THREE.MeshPhongMaterial({ color: 0x1d4a2a, shininess: 60, side: THREE.DoubleSide }), TX, -1.45, TZ + dz, 0.5, 0.26, 0.5);
+    if (!realLamp) B.mesh(G.cone, new THREE.MeshPhongMaterial({ color: 0x1d4a2a, shininess: 60, side: THREE.DoubleSide }), TX, -1.45, TZ + dz, 0.5, 0.26, 0.5);
     const id = 'billiard-lamp' + lamps.length; lamps.push(id);
     B.fixture({ id, name: 'Billiard lamp', circuit: 'cellar', on: false, kind: 'incandescent', style: 'none', pos: [TX, -1.6, TZ + dz], spot: dz === 0, dir: [0, -1, 0], colour: 0xfff0c8, target: 0.9, range: 4.5, corona: 0 });
   }
@@ -64,6 +66,8 @@ BM.buildBilliards = function (B, game) {
   // a leather chesterfield to watch from, a drinks cabinet, a dartboard nobody dared use
   B.furniture('leather', 12.2, -9.8, Y, 2.4, 0.85, 0.9, 'sofa');
   B.furniture('darkWood', 16.2, -10.9, Y, 1.4, 1.1, 0.5, 'drinks cabinet');
+  // two iron stools drawn up to it: real ones (32-models)
+  if (B.prop) for (const [x, z, ry] of [[15.85, -10.2, 0.4], [16.62, -10.14, 2.1]]) if (B.prop('metal_stool', x, Y, z, 0.86, ry, { shadow: true })) B.phys.addWall(x - 0.17, x + 0.17, z - 0.17, z + 0.17, Y, Y + 0.76, { kind: 'furniture', tag: 'stool' }).prop = true;
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'glass', 15.8 + i * 0.25, Y + 1.22, -10.85, 0.09, 0.22, 0.09);
   { const d = B.mesh(G.cyl, 'leather', 17.72, Y + 1.75, -6.5, 0.46, 0.05, 0.46); d.rotation.z = Math.PI / 2; d.updateMatrix(); }
   game.billiards = { lamps, pool };

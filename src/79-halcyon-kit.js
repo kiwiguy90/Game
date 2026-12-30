@@ -231,7 +231,10 @@ K.loungeChair = (B, x, z, y0, ry, o) => {
   if (o.ottoman !== false) { f.box('hWalnut', 0, 0.3, 0.85, 0.6, 0.05, 0.5); f.box(lm, 0, 0.38, 0.85, 0.56, 0.12, 0.46); f.box('hBlackSteel', 0, 0.14, 0.85, 0.05, 0.28, 0.05); }
   f.collide(0.9, 1.6, 1.0, 'lounge chair');
 };
-K.armchair = (B, x, z, y0, ry, o) => { o = o || {}; const f = frame(B, x, z, y0, ry), m = o.mat || 'hBoucle'; f.mesh(G.cyl, m, 0, 0.22, 0, 0.9, 0.3, 0.86); f.box(m, 0, 0.42, 0.05, 0.62, 0.14, 0.6); f.mesh(G.cyl, m, 0, 0.55, -0.12, 0.92, 0.5, 0.7); f.collide(0.9, 0.9, 0.8, 'armchair'); };
+K.armchair = (B, x, z, y0, ry, o) => { o = o || {}; const f = frame(B, x, z, y0, ry), m = o.mat || 'hBoucle';
+  // (a real one, where the page carries it: black leather cushions in an oak frame; 32-models)
+  if (B.model && B.model('leather_armchair', x, y0, z, 0.9, 0.9, 0.9, ry, { fit: 'true' })) { f.collide(0.9, 0.9, 0.8, 'armchair'); return; }
+  f.mesh(G.cyl, m, 0, 0.22, 0, 0.9, 0.3, 0.86); f.box(m, 0, 0.42, 0.05, 0.62, 0.14, 0.6); f.mesh(G.cyl, m, 0, 0.55, -0.12, 0.92, 0.5, 0.7); f.collide(0.9, 0.9, 0.8, 'armchair'); };
 /* A dining chair: oak frame, an upholstered seat, a curved back. */
 K.diningChair = (B, x, z, y0, ry, o) => {
   o = o || {}; const f = frame(B, x, z, y0, ry), w = o.wood || 'hOak', m = o.mat || 'hFabricSand';
@@ -242,6 +245,8 @@ K.diningChair = (B, x, z, y0, ry, o) => {
 };
 K.barStool = (B, x, z, y0, ry, o) => {
   o = o || {}; const f = frame(B, x, z, y0, ry), m = o.mat || 'hLeather', h = o.h || 0.76;
+  // (a real one, where the page carries it: a turned wooden stool with a foot ring, its seat at the height asked)
+  if (B.prop && B.prop('bar_stool', x, y0, z, h / 0.687, ry, { shadow: true })) return;
   f.mesh(G.cyl, 'hBlackSteel', 0, 0.01, 0, 0.42, 0.02, 0.42); f.mesh(G.cyl, 'hBlackSteel', 0, h / 2, 0, 0.05, h - 0.02, 0.05);
   f.mesh(G.ring, 'hBrass', 0, h * 0.4, 0, 0.36, 0.36, 0.36, -Math.PI / 2);
   f.mesh(G.cyl, m, 0, h, 0, 0.42, 0.07, 0.42); f.box(m, 0, h + 0.19, -0.17, 0.36, 0.24, 0.05, -0.12);
@@ -256,7 +261,10 @@ K.table = (B, x, z, y0, w, d, ry, o) => {
   else f.mesh(G.cyl, lm, 0, (h - t) / 2, 0, Math.min(w, d) * 0.3, h - t, Math.min(w, d) * 0.3);
   if (o.collide !== false) f.collide(w, d, h, o.tag || 'table');
 };
-K.roundTable = (B, x, z, y0, r, h, o) => { o = o || {}; B.mesh(G.cyl, o.top || 'hTravertine', x, y0 + h - 0.03, z, r * 2, 0.06, r * 2); B.mesh(G.cyl, o.base || o.top || 'hTravertine', x, y0 + (h - 0.06) / 2, z, r * 0.9, h - 0.06, r * 0.9); B.phys.addWall(x - r, x + r, z - r, z + r, y0, y0 + h, { kind: 'furniture', tag: 'table' }); };
+K.roundTable = (B, x, z, y0, r, h, o) => { o = o || {};
+  // (a low one is a real one where the page carries it: a round of white marble on bent black steel, its top at the height asked)
+  if (h < 0.55 && B.prop && B.prop('coffee_table_round', x, y0, z, h / 0.4894, 0, { shadow: true, reach: 0 })) { B.phys.addWall(x - r, x + r, z - r, z + r, y0, y0 + h, { kind: 'furniture', tag: 'table' }); return; }
+  B.mesh(G.cyl, o.top || 'hTravertine', x, y0 + h - 0.03, z, r * 2, 0.06, r * 2); B.mesh(G.cyl, o.base || o.top || 'hTravertine', x, y0 + (h - 0.06) / 2, z, r * 0.9, h - 0.06, r * 0.9); B.phys.addWall(x - r, x + r, z - r, z + r, y0, y0 + h, { kind: 'furniture', tag: 'table' }); };
 /* A bed: a low walnut platform, mattress, duvet, a throw, pillows, a tall upholstered headboard, bedside tables and lamps */
 K.bed = (B, x, z, y0, ry, o) => {
   o = o || {}; const f = frame(B, x, z, y0, ry), w = o.w || 1.95, l = o.l || 2.1, hb = o.headboard || 'hFabricStone';
@@ -342,7 +350,18 @@ K.pendant = (B, x, y, z, kind, o) => {
   else { const len = o.len || 2.4; B.box('hBlackSteel', x, y, z, len, 0.06, 0.08, o.ry || 0); B.box('hOpal', x, y - 0.035, z, len - 0.04, 0.012, 0.05, o.ry || 0); }
 };
 K.floorLamp = (B, x, z, y0, o) => { o = o || {}; B.mesh(G.cyl, 'hTravertine', x, y0 + 0.03, z, 0.34, 0.06, 0.34); B.mesh(G.post, 'hBrass', x, y0 + 0.8, z, 0.025, 1.55, 0.025); B.mesh(G.cyl, 'hFabricWhite', x, y0 + 1.6, z, 0.42, 0.34, 0.42); };
-K.vase = (B, x, y, z, s) => { s = s || 1; B.mesh(G.sphere, 'hCeramic', x, y + 0.14 * s, z, 0.2 * s, 0.3 * s, 0.2 * s); for (let i = 0; i < 5; i++) { const m = B.mesh(G.post, 'hBark', x + (i - 2) * 0.02, y + 0.45 * s, z, 0.008, 0.5 * s, 0.008); m.rotation.z = (i - 2) * 0.12; m.updateMatrix(); } };
+K.vase = (B, x, y, z, s) => {
+  s = s || 1;
+  // (a real one, where the page carries it: a white bottle vase; the twigs rise from its mouth)
+  const real = B.prop && B.prop('white_vase', x, y, z, 0.8 * s, x * 3 + z, { reach: 18 }), ym = real ? 0.3 * s : 0.26 * s, L = 0.46 * s, tw = [];
+  if (!real) B.mesh(G.sphere, 'hCeramic', x, y + 0.14 * s, z, 0.2 * s, 0.3 * s, 0.2 * s);
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.13, b = ((i * 7) % 5 - 2) * 0.09;
+    const m = B.mesh(G.post, 'hBark', x - Math.sin(a) * L / 2, y + ym + Math.cos(a) * Math.cos(b) * L / 2, z + Math.cos(a) * Math.sin(b) * L / 2, 0.007, L, 0.007);
+    m.rotation.set(b, 0, a); m.updateMatrix(); tw.push(m);
+  }
+  if (real) real.userData.with = tw;               // (they go with it when it comes to rest)
+};
 K.books = (B, x, y, z, n, ry) => { const f = frame(B, x, z, y, ry), rnd = BM.mulberry32(Math.floor(x * 7 + z * 3)); for (let i = 0; i < n; i++) f.box(BOOKS[Math.floor(rnd() * BOOKS.length)], (rnd() - 0.5) * 0.04, 0.025 + i * 0.045, 0, 0.3, 0.04, 0.22, 0, 0); };
 
 /* A specimen tree: a real one, scanned (33-plants). 'round' is a neat single-stemmed tree, 'multi' a broad many-limbed
@@ -438,5 +457,8 @@ K.poolTable = (B, x, z, y0, ry) => {
 const BALLS = {}; BM.Ball = c => BALLS[c] || (BALLS[c] = new THREE.MeshPhongMaterial({ color: c, shininess: 120, specular: 0x888888 }));
 /* A low credenza: walnut, fluted doors, on a black plinth */
 K.credenza = (B, x, z, y0, w, ry, o) => { o = o || {}; const f = frame(B, x, z, y0, ry); f.box('hBlackSteel', 0, 0.06, 0, w - 0.1, 0.12, 0.4); f.box(o.mat || 'hWalnut', 0, 0.42, 0, w, 0.6, 0.46); f.box('hFluted', 0, 0.42, 0.232, w - 0.04, 0.56, 0.004); f.box(o.top || 'hTravertine', 0, 0.735, 0, w + 0.02, 0.03, 0.48); f.collide(w, 0.46, 0.75, 'credenza'); };
-K.sideTable = (B, x, z, y0, o) => { o = o || {}; B.mesh(G.cyl, o.mat || 'hTravertine', x, y0 + 0.5, z, 0.5, 0.04, 0.5); B.mesh(G.cyl, o.base || 'hBronze', x, y0 + 0.24, z, 0.12, 0.48, 0.12); B.mesh(G.cyl, o.base || 'hBronze', x, y0 + 0.01, z, 0.36, 0.02, 0.36); };
+K.sideTable = (B, x, z, y0, o) => { o = o || {};
+  // (o.oak: a real one, a two-tier table in pale oak, its top where the stone one's is)
+  if (o.oak && B.prop && B.prop('side_table_oak', x, y0, z, 0.52 / 0.5483, o.ry || 0, { shadow: true })) return;
+  B.mesh(G.cyl, o.mat || 'hTravertine', x, y0 + 0.5, z, 0.5, 0.04, 0.5); B.mesh(G.cyl, o.base || 'hBronze', x, y0 + 0.24, z, 0.12, 0.48, 0.12); B.mesh(G.cyl, o.base || 'hBronze', x, y0 + 0.01, z, 0.36, 0.02, 0.36); };
 })();

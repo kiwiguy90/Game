@@ -40,11 +40,18 @@ BM.buildHalcyonOutside = function (B, game) {
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'pool terrace';
 
   /* ---- the infinity pool ---- */
-  const tile = new THREE.MeshPhongMaterial({ color: 0x1c4a66, shininess: 60 });
+  // (real pool water, the same as the old house's: 34-poolwater. Clear, so that the tiles and the lamps under it are seen
+  // through it, bent by the swell; it mirrors the sky at a low angle, rings in rain, and freezes in snow.)
+  const pw = BM.PoolWater ? new BM.PoolWater({ level: -0.07, tile: 0.12, tileA: 0x6fb0c8, tileB: 0x86c2d6, band: 0x1d5c8c, grout: 0xcfe2e8 }) : null;
+  if (pw) { game.poolWaters = (game.poolWaters || []).concat([pw]); pw.pump = 0.3; HC.poolPW = pw; }
+  const tile = pw ? pw.shell() : new THREE.MeshPhongMaterial({ color: 0x1c4a66, shininess: 60 });
   B.boxE(tile, PL.x0, PL.x1, -1.6, -1.5, PL.z0, PL.z1);                                     // the floor
   B.boxE(tile, PL.x0 - 0.3, PL.x0, -1.6, 0.02, PL.z0, PL.z1); B.boxE(tile, PL.x1, PL.x1 + 0.3, -1.6, 0.02, PL.z0, PL.z1);
   B.boxE(tile, PL.x0, PL.x1, -1.6, 0.02, PL.z1, PL.z1 + 0.3);
-  B.boxE(M.stone, PL.x0 - 0.3, PL.x1 + 0.3, -1.6, -0.06, PL.z0 - 0.3, PL.z0);              // the weir: just under the water
+  // the weir: tiled like the rest of the pool (the water runs over it, so its top lies two fingers under the surface),
+  // with stone ends where it meets the side walls
+  B.boxE(tile, PL.x0, PL.x1, -1.6, pw ? -0.09 : -0.06, PL.z0 - 0.3, PL.z0);
+  for (const x of [PL.x0 - 0.3, PL.x1]) B.boxE(M.stone, x, x + 0.3, -1.6, 0.02, PL.z0 - 0.3, PL.z0);
   B.boxE(M.stone, PL.x0 - 0.3, PL.x1 + 0.3, -0.9, -0.8, PL.trough, PL.z0 - 0.3);            // the trough it falls into
   B.boxE(M.stone, PL.x0 - 0.3, PL.x1 + 0.3, -0.9, 0.02, PL.trough - 0.3, PL.trough);
   // you can't walk on it: a low invisible edge all round (the coping is enough to see)
@@ -53,8 +60,8 @@ BM.buildHalcyonOutside = function (B, game) {
   P.addWall(PL.x1, PL.x1 + 0.3, PL.trough - 0.3, PL.z1, 0, 1.0, { kind: 'wall', tag: 'pool edge', occludes: false });
   P.addWall(PL.x0 - 0.3, PL.x1 + 0.3, PL.trough - 0.3, PL.trough, 0, 1.0, { kind: 'wall', tag: 'pool edge', occludes: false });
   const nm = BM.rippleNormals ? BM.rippleNormals() : null; if (nm) nm.repeat.set(8, 3);
-  const water = new THREE.MeshPhongMaterial({ color: 0x0a2a3a, specular: 0xd0e8ff, shininess: 120, transparent: true, opacity: 0.86, normalMap: nm, normalScale: new THREE.Vector2(0.35, 0.35) });
-  { const w = B.mesh(G.plane, water, (PL.x0 + PL.x1) / 2, -0.07, (PL.z0 + PL.z1) / 2, PL.x1 - PL.x0, PL.z1 - PL.z0 + 0.3, 1); w.rotation.x = -Math.PI / 2; w.updateMatrix(); w.userData.dynamic = true; }
+  const water = pw ? pw.surface() : new THREE.MeshPhongMaterial({ color: 0x0a2a3a, specular: 0xd0e8ff, shininess: 120, transparent: true, opacity: 0.86, normalMap: nm, normalScale: new THREE.Vector2(0.35, 0.35) });
+  { const w = B.mesh(G.plane, water, (PL.x0 + PL.x1) / 2, -0.07, (PL.z0 - 0.3 + PL.z1) / 2, PL.x1 - PL.x0, PL.z1 - PL.z0 + 0.3, 1); w.rotation.x = -Math.PI / 2; w.updateMatrix(); w.userData.dynamic = true; if (pw) w.renderOrder = 5; }   // (right out over the weir)
   // the sheet over the weir
   const flow = BM.waterMaterial ? BM.waterMaterial() : new THREE.MeshBasicMaterial({ color: 0xa0c0d0, transparent: true, opacity: 0.4 });
   if (flow.uniforms) { flow.uniforms.level.value = 0.9; flow.uniforms.speed.value = 1.4; }
@@ -63,6 +70,7 @@ BM.buildHalcyonOutside = function (B, game) {
   // the lights under the water: they take the colour from the panel
   HC.poolLights = [];
   for (let i = 0; i < 8; i++) { const x = PL.x0 + 2 + i * 4; HC.poolLights.push(led({ group: 'hpool', id: 'pool-under-' + i, name: 'Pool light', pos: [x, -0.9, PL.z1 - 0.4], colour: 0x2a7dff, target: 1.1, range: 7, corona: 0.15 })); }
+  if (pw) for (const i of [0, 2, 5, 7]) pw.lamp(PL.x0 + 2 + i * 4, -0.9, PL.z1 - 2.6, HC.poolLights[i]);   // (four of the eight light the water itself; all eight still light the terrace)
   HC.poolWater = water;
 
   /* ---- the hot tub: raised in stone at the east end of the terrace ---- */
@@ -195,7 +203,7 @@ BM.updateHalcyonOutside = function (game, dt) {
   const [pname] = POOL_COLOURS[HC.poolColour];
   if (pname === 'Rainbow') { const c = HC._pc || (HC._pc = new THREE.Color()); HC.poolLights.forEach((l, i) => { c.setHSL((t * 0.06 + i * 0.08) % 1, 1, 0.55); l.colour = c.getHex(); }); HC.tubLight.colour = HC.poolLights[0].colour; }
   const pl = HC.poolLights[0], k = pl.target > 0 ? Math.min(1, pl.intensity / pl.target) : 0;
-  HC.poolWater.emissive.setHex(pl.colour).multiplyScalar(0.22 * k);
+  if (!HC.poolPW) HC.poolWater.emissive.setHex(pl.colour).multiplyScalar(0.22 * k);   // (the real water glows by its own lamps)
   // the hot tub: bubbling, and steam rising off it
   const tubOn = HC.tub;
   HC.tubWater.position.y = 0.56 + (tubOn ? Math.sin(t * 23) * 0.008 : 0);

@@ -172,10 +172,10 @@ BM.buildFurnishings = function (B, game) {
   B.mesh(G.cyl, 'porcelain', -12.6, 0.5, -1.6, 0.12, 0.1, 0.12); B.mesh(G.cyl, 'porcelain', -12.35, 0.48, -1.7, 0.08, 0.06, 0.08);
   B.furniture('darkWood', -9.0, 2.7, 0, 0.8, 0.75, 0.45, 'tea trolley');   // a wooden one, as most were
   // (a real tea set on its tray, assets/models: the pot, the jug and the cups as they were left)
-  if (!B.prop('tea_set', -8.92, 0.75, 2.7, 0.62, 0, { reach: 20 })) { B.mesh(G.sphere, 'porcelain', -9.2, 0.82, 2.7, 0.2, 0.17, 0.2); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'porcelain', -8.8 + (i - 1) * 0.12, 0.785, 2.65 + (i % 2) * 0.1, 0.08, 0.07, 0.08); }
+  if (!B.prop('tea_set', -9.0, 0.75, 2.7, 0.82, 0, { reach: 20 })) { B.mesh(G.sphere, 'porcelain', -9.2, 0.82, 2.7, 0.2, 0.17, 0.2); for (let i = 0; i < 3; i++) B.mesh(G.cyl, 'porcelain', -8.8 + (i - 1) * 0.12, 0.785, 2.65 + (i % 2) * 0.1, 0.08, 0.07, 0.08); }
   B.box('fabricRed', -10.6, 0.04, -2.9, 0.4, 0.08, 0.3, 0.3); for (const dx of [-0.05, 0.05]) B.mesh(G.post, 'chrome', -10.6 + dx, 0.15, -2.9, 0.01, 0.25, 0.01); // the knitting
   B.mesh(G.cyl, 'leafLitter', -7.3, 0.07, 3.1, 0.6, 0.14, 0.45);                                     // the cat's basket
-  label('TV TIMES', -9.25, 0.82, 2.55, -Math.PI / 2, 0.16, 0.2, { w: 96, h: 128, size: 16, bg: '#d8402c', fg: '#fff' });
+  { const tv = label('TV TIMES', -12.42, 0.456, -1.54, 0, 0.16, 0.2, { w: 96, h: 128, size: 16, bg: '#d8402c', fg: '#fff' }); tv.rotation.set(-Math.PI / 2, 0, 0.3); tv.updateMatrix(); }   // (lying on the table by the armchair)
   B.picture(-9.0, 1.9, -3.89, 0, 0.9, 0.6, 'portrait', 41);
   wallClock(-6.11, 2.2, 0.7, -Math.PI / 2, 0.16);
   rug(-12.5, 0, 0.4, 3.6, 2.6, 0, 'carpet');
@@ -230,7 +230,8 @@ BM.buildFurnishings = function (B, game) {
   at('bathroom');
   B.furniture('porcelain', 6.47, -9.0, 0, 0.62, 0.42, 0.42, 'wc');        // the pan, its seat and lid, the high cistern and its chain (31-furniture)
   mirror(9.895, 1.62, -7.6, -Math.PI / 2, 0.5, 0.65, 'paintedWood');
-  B.box('brass', 9.85, 1.0, -5.6, 0.05, 0.05, 0.8); B.box('brass', 9.85, 0.6, -5.6, 0.05, 0.05, 0.8); B.box('linen', 9.82, 0.8, -5.6, 0.03, 0.55, 0.5);
+  for (const y of [1.0, 0.6]) { B.box('brass', 9.85, y, -5.6, 0.05, 0.05, 0.8); for (const z of [-5.98, -5.22]) B.box('brass', 9.8875, y, z, 0.025, 0.05, 0.04); }   // a double rail, on its brackets
+  BM.towel(B, 'linen', 9.85, 1.0, -5.6, 0.5, 0.5, { back: 0.42, r: 0.034, ry: -Math.PI / 2 });                                              // (a towel over the top bar: 31f-linen)
   // a marble shelf under it on two brass brackets: a bottle, a tooth mug, and room for the candle (47-hearths)
   B.box('marble', 9.82, 1.2, -7.6, 0.16, 0.02, 0.62); for (const z of [-7.84, -7.36]) B.box('brass', 9.83, 1.18, z, 0.14, 0.02, 0.02);
   bottle(9.83, 1.21, -7.4, 'glass'); B.mesh(G.cyl, 'porcelain', 9.83, 1.26, -7.57, 0.07, 0.1, 0.07); B.mesh(G.cyl, 'darkGlass', 9.83, 1.28, -7.48, 0.045, 0.14, 0.045);
@@ -292,6 +293,8 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('wood', -5.45, -1.2, 4.2, 0.48, 0.95, 0.48, 'chair');
   B.furniture('wood', 3.3, -0.45, 4.2, 0.48, 0.95, 0.48, 'chair');
   B.furniture('darkWood', -3.6, -0.4, 4.2, 1.1, 0.55, 0.5, 'linen chest');
+  // a second longcase clock against the corridor wall, long stopped (the one that still goes is in the hall): a real one (32-models)
+  if (B.prop && B.prop('grandfather_clock', -5.67, 4.2, -4.75, 1, Math.PI / 2, { shadow: true, reach: 0 })) P.addWall(-5.9, -5.45, -5.07, -4.43, 4.2, 6.39, { kind: 'furniture', tag: 'stopped clock' }).prop = true;
   vase(2.13, 5.0, -3.42, true);
   for (const x of [-3.5, 3.5]) B.picture(x, 6.0, -0.12, Math.PI, 0.55, 0.7, 'portrait', 70 + x);
   runner(-0.45, 0.45, -10.4, -0.6, 4.2);

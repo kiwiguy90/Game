@@ -223,5 +223,6 @@ BM.updateFountain = function (game, dt, t) {
   return true;
 };
 BM.statuaryGeo = once;
+BM.robeGeo = robe;                // (the same folds hang from a hook in the spa)
 BM.waterMaterial = waterMaterial; // running water, for the pool garden // for one-off turned shapes elsewhere in the grounds
 })();

@@ -15,25 +15,52 @@
 const BM = window.BM;
 const G = BM.G;
 
+/* name, where it is, what it looks at, and what it is fixed to: a steel post up from the ground or the roof deck
+   (['pole', its foot]), an arm out from a wall (['arm', 'z', the wall's face]), a rod down from the roof (['drop', its
+   top]); none where it is on a wall or a screen already. */
 const CAMS = [
-  ['GATE', [6.6, 3.0, 97.4], [0, 1, 102]], ['DRIVE', [13, 4.2, 58], [3, 0, 82]], ['FORECOURT', [5.8, 3.25, 18.6], [0, 0.5, 34]],
-  ['GARAGE', [-26.6, 4.3, 14.8], [-38, 0.3, 24]], ['ATRIUM', [5.6, 7.6, 13.4], [-2, 0.5, 4]], ['CAR GALLERY', [-45.4, 4.2, -11.4], [-34, 0.3, 4]],
-  ['POOL', [-20, 7.6, -19.9], [0, 0, -31]], ['JETTY', [40, 3.0, -40.6], [33, 0.3, -62]], ['ROOF', [26, 10.8, 14.6], [-12, 8.4, -2]],
+  ['GATE', [6.6, 3.0, 97.4], [0, 1, 102], ['pole', 0]], ['DRIVE', [13, 4.2, 58], [3, 0, 82], ['pole', 0]], ['FORECOURT', [5.8, 3.25, 18.6], [0, 0.5, 34]],
+  ['GARAGE', [-26.6, 4.3, 14.8], [-38, 0.3, 24], ['arm', 'z', 14.0]], ['ATRIUM', [5.6, 7.6, 13.4], [-2, 0.5, 4], ['drop', 8.4]], ['CAR GALLERY', [-45.4, 4.2, -11.4], [-34, 0.3, 4]],
+  ['POOL', [-20, 9.7, -17.4], [0, 0, -31], ['pole', 8.4]], ['JETTY', [40, 3.0, -40.6], [33, 0.3, -62], ['pole', 0]], ['ROOF', [26, 10.8, 14.6], [-12, 8.4, -2], ['pole', 8.4]],
 ];
 
 BM.buildHalcyonTech = function (B, game) {
   const HC = game.halcyon, M = BM.halcyonMats(), HL = BM.HALCYON;
   /* ---- the cameras: a white housing with a dark lens on a short arm ---- */
   B.zone = 'exterior'; B.room = 'grounds';
-  HC.cams = CAMS.map(([name, pos, look], i) => {
+  HC.cams = CAMS.map(([name, pos, look, mount], i) => {
     const [x, y, z] = pos, cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 160);
     cam.position.set(x, y, z); cam.lookAt(look[0], look[1], look[2]); cam.updateMatrixWorld();
     const dir = new THREE.Vector3(look[0] - x, look[1] - y, look[2] - z).normalize(), ry = Math.atan2(dir.x, dir.z);
+    if (mount) {
+      // what it is fixed to: the camera's bracket meets a post just behind it
+      const px = x - Math.sin(ry) * 0.42, pz = z - Math.cos(ry) * 0.42, steel = 'hBlackSteel';
+      const post = (y0, y1) => B.mesh(G.cyl, steel, px, (y0 + y1) / 2, pz, 0.076, y1 - y0, 0.076);
+      if (mount[0] === 'pole') {
+        post(mount[1], y + 0.14); B.mesh(G.cyl, steel, px, mount[1] + 0.012, pz, 0.24, 0.024, 0.24); B.mesh(G.cyl, steel, px, y + 0.15, pz, 0.09, 0.02, 0.09);   // (a base plate, a cap)
+        if (mount[1] < 0.5) B.phys.addWall(px - 0.06, px + 0.06, pz - 0.06, pz + 0.06, mount[1], mount[1] + 2.2, { kind: 'furniture', tag: 'camera post' });
+      } else if (mount[0] === 'drop') {
+        post(y - 0.24, mount[1]);
+      } else if (mount[0] === 'arm') {
+        post(y - 0.26, y + 0.14); B.mesh(G.cyl, steel, px, y + 0.15, pz, 0.09, 0.02, 0.09);
+        if (mount[1] === 'z') { B.box(steel, px, y - 0.2, (pz + mount[2]) / 2, 0.05, 0.05, Math.abs(pz - mount[2])); B.box(steel, px, y - 0.2, mount[2] + Math.sign(pz - mount[2]) * 0.006, 0.16, 0.16, 0.012); }
+        else { B.box(steel, (px + mount[2]) / 2, y - 0.2, pz, Math.abs(px - mount[2]), 0.05, 0.05); B.box(steel, mount[2] + Math.sign(px - mount[2]) * 0.006, y - 0.2, pz, 0.012, 0.16, 0.16); }
+      }
+    }
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; B.root.add(g);
-    B.box(M.white, 0, 0.06, -0.12, 0.05, 0.05, 0.24, 0, g);                                   // the arm
-    const body = B.box(M.white, 0, 0, 0.05, 0.13, 0.12, 0.3, 0, g); body.rotation.x = -Math.asin(Math.max(-1, Math.min(1, dir.y))) * 0.8; body.updateMatrix();
-    B.mesh(G.cyl, M.black, 0, -0.01, 0.21, 0.08, 0.02, 0.08, 0, g).rotation.x = Math.PI / 2;
-    const tally = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xff2020 }), 0.05, 0.05, 0.12, 0.012, 0.012, 0.012, 0, g);
+    const tilt = -Math.asin(Math.max(-1, Math.min(1, dir.y))) * 0.8;
+    let tally;
+    if (BM.hasModel && BM.hasModel('cctv_camera')) {
+      // a real one (32-models): a white bullet camera under its sun hood, on a wall bracket; it looks along the way the picture is taken
+      const piv = new THREE.Group(); piv.rotation.x = tilt; g.add(piv);
+      const m = B.mesh(BM.modelGeo('cctv_camera'), BM.modelMat('cctv_camera'), 0, -0.2, -0.1, 1, 1, 1, 0, piv); m.userData.model = 'cctv_camera'; m.userData.noInstance = true;
+      tally = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xff2020 }), 0.06, -0.075, 0.13, 0.012, 0.012, 0.012, 0, g);
+    } else {
+      B.box(M.white, 0, 0.06, -0.12, 0.05, 0.05, 0.24, 0, g);                                   // the arm
+      const body = B.box(M.white, 0, 0, 0.05, 0.13, 0.12, 0.3, 0, g); body.rotation.x = tilt; body.updateMatrix();
+      B.mesh(G.cyl, M.black, 0, -0.01, 0.21, 0.08, 0.02, 0.08, 0, g).rotation.x = Math.PI / 2;
+      tally = B.mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xff2020 }), 0.05, 0.05, 0.12, 0.012, 0.012, 0.012, 0, g);
+    }
     g.traverse(o => { o.userData.dynamic = true; });
     const rt = new THREE.WebGLRenderTarget(256, 144);
     return { name, cam, rt, tally, i };
@@ -60,6 +87,7 @@ BM.buildHalcyonTech = function (B, game) {
   }
   B.phys.addWall(cx - 2.2, cx + 2.2, 4.2, 5.3, 0, 0.76, { kind: 'furniture', tag: 'console desk' });
   B.box(M.black, cx, 0.75, 4.45, 0.5, 0.02, 0.18);   // the keyboard
+  if (B.prop) B.prop('desk_lamp', cx + 0.62, 0.75 - 0.088, 4.235, 1, Math.PI, { hung: true, reach: 20 });   // an architect's lamp, clamped to the back edge, its head over the keys
   { const f = cx, z = 5.9; B.mesh(G.cyl, 'hBlackSteel', f, 0.03, z, 0.6, 0.04, 0.6); B.mesh(G.cyl, 'hBlackSteel', f, 0.25, z, 0.05, 0.42, 0.05); B.box('hFabricCharcoal', f, 0.48, z, 0.5, 0.07, 0.48); B.box('hFabricCharcoal', f, 0.85, z + 0.25, 0.46, 0.6, 0.05, 0, undefined); B.box('hBlackSteel', f, 0.65, z + 0.27, 0.04, 0.3, 0.03); B.phys.addWall(f - 0.3, f + 0.3, z - 0.3, z + 0.3, 0, 0.5, { kind: 'furniture', tag: 'chair' }); }
   // two equipment racks behind a glass screen, their lights blinking green and blue
   B.solid(M.glass, -26, -22.6, 0, 2.6, 12.0, 12.04, { kind: 'wall', tag: 'glass' });

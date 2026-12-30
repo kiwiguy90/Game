@@ -131,7 +131,8 @@ BM.buildHalcyonDetail = function (B, game) {
   B.room = 'security room';
   // (kept clear of the door through to the garage, at z 6.5–8.1 in the west wall)
   K.sofa(B, -25.4, 3.9, 0, 2.2, Math.PI / 2, { mat: 'hFabricCharcoal', accent: 'hFabricBlue', d: 0.9 });
-  K.table(B, -24.0, 3.9, 0, 0.6, 1.0, 0, { top: 'hBlackSteel', h: 0.42, legs: 'pedestal', tag: 'coffee table' });
+  if (B.prop && B.prop('coffee_table_wood', -24.0, 0, 3.9, 0.42 / 0.39, 0, { shadow: true, reach: 0 })) P.addWall(-24.33, -23.67, 3.25, 4.55, 0, 0.42, { kind: 'furniture', tag: 'coffee table' });
+  else K.table(B, -24.0, 3.9, 0, 0.6, 1.0, 0, { top: 'hBlackSteel', h: 0.42, legs: 'pedestal', tag: 'coffee table' });
   B.mesh(G.cyl, 'hCeramic', -23.95, 0.47, 3.6, 0.09, 0.1, 0.09);
   // a coffee counter on the front wall, and a status screen over it
   B.furniture('hBlackSteel', -19, 13.35, 0, 3.0, 0.9, 0.6, 'counter'); B.boxE('hChrome', -20.5, -17.5, 0.9, 0.93, 13.04, 13.66);
@@ -161,7 +162,7 @@ BM.buildHalcyonDetail = function (B, game) {
   B.room = 'garage';
   // a lounge corner to sit and look at the cars, a red tool chest, helmets on a shelf, a wall of tyres
   K.rug(B, -44.6, 9.5, 0.03, 2.2, 3.6, 0, { mat: 'hRugGrey', border: false });
-  K.loungeChair(B, -44.7, 8.2, 0.03, Math.PI / 2 + 0.3, { ottoman: false }); K.loungeChair(B, -44.7, 10.8, 0.03, Math.PI / 2 - 0.3, { ottoman: false }); K.sideTable(B, -45.2, 9.5, 0.03);
+  K.loungeChair(B, -44.7, 8.2, 0.03, Math.PI / 2 + 0.3, { ottoman: false }); K.loungeChair(B, -44.7, 10.8, 0.03, Math.PI / 2 - 0.3, { ottoman: false }); K.sideTable(B, -45.2, 9.5, 0.03, { oak: true, ry: Math.PI / 2 });
   B.furniture('hRed', -44.9, -10.9, 0, 1.4, 1.0, 0.6, 'tool chest'); for (let i = 0; i < 6; i++) B.boxE('hChrome', -45.5, -44.3, 0.15 + i * 0.14, 0.16 + i * 0.14, -10.59, -10.58);
   B.boxE('hBlackSteel', -45.7, -45.4, 1.7, 1.73, -9.5, -6.5);
   for (let i = 0; i < 3; i++) { const c = [0xd8d8d8, 0xc81818, 0x101214][i]; B.mesh(G.lowSphere, BM.Ball(c), -45.55, 1.88, -9.0 + i * 0.9, 0.3, 0.3, 0.32); B.box('hBlackGlass', -45.4, 1.86, -9.0 + i * 0.9, 0.04, 0.1, 0.22); }
@@ -190,7 +191,8 @@ BM.buildHalcyonDetail = function (B, game) {
   K.plant(B, 43.4, -17.4, 0.03, 'fig', 2.2);
   B.room = 'spa';
   // robes on hooks, stacked towels, a stone basin of water, candles, a tall plant
-  for (let i = 0; i < 2; i++) { const x = 42.4 + i * 0.6; B.box('hBrass', x, 1.8, -2.95, 0.03, 0.03, 0.08); B.box('hTowel', x, 1.25, -2.88, 0.45, 1.1, 0.1); }
+  for (let i = 0; i < 2; i++) { const x = 42.4 + i * 0.6; B.box('hBrass', x, 1.8, -2.95, 0.03, 0.03, 0.08);
+    if (BM.robeGeo) B.mesh(BM.robeGeo(), 'hTowel', x, 0.6, -2.895, 0.78, 0.79, 0.2, i ? 0.06 : -0.05); else B.box('hTowel', x, 1.25, -2.88, 0.45, 1.1, 0.1); }   // (a robe hangs in folds from its collar)
   B.solid('hTravertine', 26.5, 27.1, 0, 0.9, -2.6, -1.2, { kind: 'furniture', tag: 'basin' });
   B.box(new THREE.MeshPhongMaterial({ color: 0x9ac8d0, shininess: 140, transparent: true, opacity: 0.75 }), 26.8, 0.88, -1.9, 0.45, 0.01, 1.2);
   for (let i = 0; i < 4; i++) B.box(i % 2 ? 'hTowelGrey' : 'hTowel', 26.8, 0.96 + i * 0.07, -2.4, 0.4, 0.065, 0.3);
@@ -202,13 +204,14 @@ BM.buildHalcyonDetail = function (B, game) {
   // a reading pair by the glass
   K.rug(B, 15.2, -14.9, F1, 2.6, 2.2, 0, { mat: 'hRugGrey', border: false });
   K.armchair(B, 14.3, -14.9, F1, Math.PI - 0.5, { mat: 'hBoucle' }); K.armchair(B, 16.1, -14.9, F1, Math.PI + 0.5, { mat: 'hBoucle' });
-  K.sideTable(B, 15.2, -15.6, F1); K.books(B, 15.2, F1 + 0.52, -15.6, 2, 0.4);
+  K.sideTable(B, 15.2, -15.6, F1, { oak: true }); K.books(B, 15.2, F1 + 0.52, -15.6, 2, 0.4);
   // a writing desk on the bathroom wall: a lamp, a laptop, books
   K.table(B, 17.55, -8, F1, 1.4, 0.6, -Math.PI / 2, { top: 'hWalnut', h: 0.75, legs: 'slab', tag: 'desk' });
   K.diningChair(B, 16.85, -8, F1, Math.PI / 2, { wood: 'hWalnut', mat: 'hLeather' });
   tableLamp('master-desk-lamp', 'master suite', 17.6, F1 + 0.75, -8.5);
   B.box('hChrome', 17.45, F1 + 0.762, -7.8, 0.24, 0.012, 0.34); { const s = B.box('hBlackGlass', 17.62, F1 + 0.88, -7.8, 0.012, 0.22, 0.32); s.rotation.z = -0.25; s.updateMatrix(); }
   K.books(B, 17.6, F1 + 0.75, -7.3, 3, 0.2);
+  if (B.prop) for (const [z, y] of [[-8.42, 1.62], [-7.58, 1.62]]) B.prop('photo_frame_white', 17.883, F1 + y - 0.25, z, 0.9, -Math.PI / 2, { hung: true, reach: 20 });   // two photographs in white frames over the desk
   // on the bed and the nightstands: a tray with cups at the foot, books, slippers
   B.box('hWalnut', 13, F1 + 0.6, -0.2, 0.5, 0.04, 0.34); for (const dx of [-0.1, 0.1]) B.mesh(G.cyl, 'hCeramic', 13 + dx, F1 + 0.66, -0.2, 0.08, 0.08, 0.08);
   K.books(B, 11.5, F1 + 0.51, 1.35, 2, 0.3); K.books(B, 14.5, F1 + 0.51, 1.35, 3, -0.2);
@@ -232,7 +235,7 @@ BM.buildHalcyonDetail = function (B, game) {
   B.mesh(G.lowSphere, 'hWhite', 19.3, F1 + 0.36, 1.45, 0.38, 0.36, 0.56); B.box('hWhite', 19.3, F1 + 0.55, 1.47, 0.38, 0.03, 0.5);
   P.addWall(19.0, 19.6, 1.15, 1.9, F1, F1 + 0.55, { kind: 'furniture', tag: 'wc' });
   for (let i = 0; i < 6; i++) B.box('hBrass', 23.5, F1 + 0.35 + i * 0.22, 1.87, 0.6, 0.025, 0.03); for (const dx of [-0.3, 0.3]) B.box('hBrass', 23.5 + dx, F1 + 0.9, 1.87, 0.03, 1.2, 0.03);
-  B.box('hTowel', 23.5, F1 + 1.05, 1.82, 0.5, 0.7, 0.06); B.box('hTowelGrey', 23.4, F1 + 0.6, 1.8, 0.42, 0.4, 0.05);
+  BM.towel(B, 'hTowel', 23.5, F1 + 1.23, 1.87, 0.5, 0.56, { back: 0.5, r: 0.021, ry: Math.PI }); BM.towel(B, 'hTowelGrey', 23.42, F1 + 0.79, 1.87, 0.42, 0.34, { back: 0.3, r: 0.021, ry: Math.PI });   // (hung over two of its bars: 31f-linen)
   B.box('hTeak', 22, F1 + 0.575, -15.4, 0.3, 0.02, 0.9); candle(22, F1 + 0.585, -15.2, 0.1); K.books(B, 22, F1 + 0.585, -15.6, 1, 0);
   B.box('hTowelGrey', 22, F1 + 0.015, -14.6, 1.0, 0.012, 0.6); B.box('hTowelGrey', 19.1, F1 + 0.015, -10, 0.6, 0.012, 1.4);
   B.solid('hMarble', 25.4, 25.9, F1, F1 + 0.45, -4.1, -3.1, { kind: 'furniture', tag: 'shower bench' }); for (let i = 0; i < 3; i++) B.mesh(G.cyl, ['hWhite', 'hBottleAmber', 'hCeramicDark'][i], 25.7, F1 + 0.55, -3.9 + i * 0.25, 0.07, 0.2, 0.07);
@@ -273,7 +276,7 @@ BM.buildHalcyonDetail = function (B, game) {
   { const x = -22.6, z = 1.2; for (const dx of [-0.3, 0.3]) for (const dz of [-0.2, 0.2]) B.box('hBrass', x + dx, F1 + 0.25, z + dz, 0.02, 0.5, 0.02); for (let i = 0; i < 4; i++) B.box('hLeather', x, F1 + 0.5, z - 0.15 + i * 0.1, 0.7, 0.02, 0.04);
     B.box('hLeather', x, F1 + 0.65, z, 0.7, 0.25, 0.45); B.box('hBrass', x, F1 + 0.79, z, 0.2, 0.03, 0.03); P.addWall(x - 0.36, x + 0.36, z - 0.24, z + 0.24, F1, F1 + 0.8, { kind: 'furniture', tag: 'luggage' }); }
   K.books(B, -18.6, F1 + 0.51, 1.35, 2, 0.4);
-  B.box('hFabricOlive', -17, F1 + 0.42, -0.9, 1.3, 0.1, 0.42); for (const s of [-1, 1]) B.box('hOak', -17 + s * 0.6, F1 + 0.18, -0.9, 0.05, 0.36, 0.38);
+  if (!(B.prop && B.prop('ottoman', -17, F1, -0.9, 0.78, 0, { shadow: true }))) { B.box('hFabricOlive', -17, F1 + 0.42, -0.9, 1.3, 0.1, 0.42); for (const s of [-1, 1]) B.box('hOak', -17 + s * 0.6, F1 + 0.18, -0.9, 0.05, 0.36, 0.38); }
   K.plant(B, -9.0, -16.8, F1, 'fig', 2.3);
 
   /* ================= THE LANDING ================= */
@@ -282,11 +285,13 @@ BM.buildHalcyonDetail = function (B, game) {
   { const x = -4.6, z = -15.8; K.table(B, x, z, F1, 0.7, 0.7, 0, { top: 'hWalnut', h: 0.72, legs: 'pedestal', tag: 'chess table' });
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext && cv.getContext('2d');
     if (g) for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#3a2a1c' : '#e0d0b0'; g.fillRect(i * 8, j * 8, 8, 8); }
-    { const b = B.mesh(G.plane, new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(cv), shininess: 40 }), x, F1 + 0.722, z, 0.45, 0.45, 1); b.rotation.x = -Math.PI / 2; b.updateMatrix(); }
-    for (let i = 0; i < 16; i++) { const side = i < 8 ? -1 : 1, px = x - 0.197 + (i % 8) * 0.056, pz = z + side * 0.17 + (i % 3 === 0 ? -side * 0.056 : 0); B.mesh(G.cyl, side < 0 ? 'hWhite' : 'hPianoBlack', px, F1 + 0.745, pz, 0.03, 0.045, 0.03); B.mesh(G.sphere, side < 0 ? 'hWhite' : 'hPianoBlack', px, F1 + 0.775, pz, 0.025, 0.025, 0.025); }
+    const realSet = B.prop && B.prop('chess_set', x, F1 + 0.72, z, 0.8, Math.PI / 2, { reach: 16 });
+    if (!realSet) { const b = B.mesh(G.plane, new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(cv), shininess: 40 }), x, F1 + 0.722, z, 0.45, 0.45, 1); b.rotation.x = -Math.PI / 2; b.updateMatrix(); }
+    if (!realSet) for (let i = 0; i < 16; i++) { const side = i < 8 ? -1 : 1, px = x - 0.197 + (i % 8) * 0.056, pz = z + side * 0.17 + (i % 3 === 0 ? -side * 0.056 : 0); B.mesh(G.cyl, side < 0 ? 'hWhite' : 'hPianoBlack', px, F1 + 0.745, pz, 0.03, 0.045, 0.03); B.mesh(G.sphere, side < 0 ? 'hWhite' : 'hPianoBlack', px, F1 + 0.775, pz, 0.025, 0.025, 0.025); }
     K.diningChair(B, x, z - 0.65, F1, 0, { wood: 'hWalnut', mat: 'hLeather' }); K.diningChair(B, x, z + 0.65, F1, Math.PI, { wood: 'hWalnut', mat: 'hLeather' }); }
   B.mesh(G.cyl, 'hWalnut', -6.6, F1 + 0.02, -16.6, 0.4, 0.04, 0.4); B.mesh(G.post, 'hBrass', -6.6, F1 + 0.45, -16.6, 0.03, 0.85, 0.03);
-  B.mesh(G.sphere, 'hFabricBlue', -6.6, F1 + 1.05, -16.6, 0.42); B.mesh(G.ring, 'hBrass', -6.6, F1 + 1.05, -16.6, 0.5, 0.5, 0.5);
+  { const ball = B.mesh(G.sphere, BM.globeMat ? BM.globeMat() : 'hFabricBlue', -6.6, F1 + 1.05, -16.6, 0.42); ball.rotation.set(0, 0.9, 0.41); ball.updateMatrix(); }   // (a real map on it, and it leans as the Earth does)
+  B.mesh(G.ring, 'hBrass', -6.6, F1 + 1.05, -16.6, 0.5, 0.5, 0.5);
 
   /* ================= THE GAMES ROOM ================= */
   B.room = 'games room';
@@ -330,6 +335,30 @@ BM.buildHalcyonDetail = function (B, game) {
   K.art(B, 53.98, 1.8, 72.5, 1.4, 1.0, -Math.PI / 2, 5);
   tableLamp('gh-lamp', 'guest house', 48.6, 0.53, 77.0);
   for (let i = 0; i < 3; i++) B.box(i % 2 ? 'hTowelGrey' : 'hTowel', 51.2, 0.65 + i * 0.07, 75.5, 0.4, 0.065, 0.3);
+  K.sideTable(B, 45.75, 68.2, 0.02, { oak: true });
+  if (B.prop) { B.prop('wooden_bowl', 45.68, 0.54, 68.12, 1.6, 0.3, { reach: 12 }); B.prop('wooden_candlestick', 45.86, 0.54, 68.3, 1, 0, { reach: 12 }); }
+  B.zone = 'exterior'; B.room = 'grounds';
+  if (B.prop && BM.hasModel && BM.hasModel('bistro_table')) {
+    // a place to take coffee in the morning sun: a folding table and two slatted chairs on a square of flags
+    const tx = 37.9, tz = 75.6;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) B.box('hSlab', tx - 0.62 + i * 1.24, 0.011, tz - 0.62 + j * 1.24, 1.22, 0.022, 1.22);
+    B.prop('bistro_table', tx, 0.022, tz, 1, 0.3, { shadow: true, reach: 60 });
+    for (const [dx, dz] of [[-0.78, 0.12], [0.72, -0.2]]) B.prop('bistro_chair', tx + dx, 0.022, tz + dz, 1, Math.atan2(dx, dz), { shadow: true, reach: 60 });   // (their backs are on their own +z: turned outward, they face the table)
+    P.addWall(tx - 0.36, tx + 0.36, tz - 0.36, tz + 0.36, 0, 0.74, { kind: 'furniture', tag: 'cafe table' });
+  }
+  // the heat pumps: two outdoor units side by side on a concrete pad against the cinema's blind wall
+  if (B.prop && BM.hasModel && BM.hasModel('aircon_unit')) {
+    B.box('hConcrete', 26.62, 0.05, 7.0, 0.7, 0.1, 2.5);
+    // (the scan is a unit off a wall bracket, its drain pipe hanging a foot below it: stood here on two rubber-footed rails, the
+    //  pipe down into the pad, and so left where it is put; a run of lagged pipe from each back into the wall)
+    for (const z of [6.4, 7.6]) {
+      B.prop('aircon_unit', 26.6, 0.1 + 0.05 - 0.3, z, 1, Math.PI / 2, { hung: true, shadow: true, reach: 70 });
+      for (const s of [-1, 1]) B.box('hBlackSteel', 26.6, 0.125, z + s * 0.27, 0.36, 0.05, 0.07);
+      B.box('hBlackSteel', 26.2, 0.42, z - 0.31, 0.42, 0.05, 0.05);
+    }
+    P.addWall(26.3, 26.95, 5.85, 8.15, 0, 1.05, { kind: 'furniture', tag: 'heat pump' });
+  }
+  B.zone = 'mansion'; B.levelName = 'ground'; B.room = 'guest house';
 
   /* ================= OUTSIDE: DINING FOR EIGHT BY THE PAVILION; TOWELS ON THE LOUNGERS ================= */
   B.zone = 'exterior'; B.room = 'grounds';

@@ -68,7 +68,7 @@ BM.buildProps = function (B, game) {
   put('brass_urn', -17.5, 0.9, 9.0, 1.4, 0.3);                                                       // at the end of the sideboard
 
   at('drawing');
-  put('chess_set', 11.95, 0.45, 8.0, 0.75, 0.12);                                                    // a game left on the tea table
+  put('chess_set', 12.07, 0.45, 8.3, 0.75, 0.12);                                                    // a game left on the tea table
   put('desk_photo_a', 16.52, 0.8, 10.92, 0.8, PI);                                                   // a photograph on the writing desk
   hang('painting_town', 12.0, 2.3, 11.6, 0, -1, 1.25, { reach: 26 });                                // an old town in its carved frame, over the sofa
 

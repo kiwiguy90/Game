@@ -1751,12 +1751,21 @@ suite('real pieces', () => {
   const N = build('manor', true).run();
   // (the few big real things that have a collision box of their own, a spinning wheel, a statue, are simply not there)
   const own = P.furniture.filter(w => w.prop).length;
-  assert(own >= 3 && own <= 12, 'big real things with a box of their own: ' + own);
+  assert(own >= 3 && own <= 16, 'big real things with a box of their own: ' + own);
   assert(!N.pieces.length && N.game.realStats.real === 0 && N.game.phys.furniture.length === P.furniture.length - own && !N.game.phys.furniture.some(w => w.prop), 'without models: ' + N.pieces.length + ' real pieces, ' + N.game.phys.furniture.length + ' solid things for ' + (P.furniture.length - own));
   assert(N.rest.length > S.rest.length, 'the built pieces stand in');
   const M = build('modern').run();
-  assert(M.pieces.length >= 4 && M.pieces.every(m => m.userData.model === 'mid_century_lounge_chair'), 'the modern house: ' + M.pieces.length + ' real pieces');
-  return `${ids.length} models, ${Math.round(tris)} triangles; ${st.real} pieces of furniture real and ${st.built} built instead; ${onTop} things standing on real tops; ${ps.props} small real things, ${ps.moved} of them let down onto what is under them; ${S.pieces.length - st.real - ps.props} barrels, rocks and fittings; ${M.pieces.length} chairs in the modern house`;
+  // the modern house has its own real things, and none of the old house's: lounge chairs, leather armchairs, stools, the
+  // marble table, white vases, pendants over the island, a bowl of fruit, the cameras, a cafe table outside the guest house
+  { const MODERN = /^(mid_century_lounge_chair|leather_armchair|bar_stool|metal_stool|ottoman|coffee_table_round|coffee_table_wood|side_table_oak|sideboard_modern|white_vase|white_jar|globe_pendant|desk_lamp|photo_frame_white|dough_bowl|wooden_bowl|wooden_candlestick|apple|lemon|pears|chess_set|bistro_table|bistro_chair|aircon_unit|cctv_camera|billiard_lamp|throw_pillows_01)$/;
+    const count = id => M.pieces.filter(m => m.userData.model === id).length, odd = M.pieces.filter(m => !MODERN.test(m.userData.model)).map(m => m.userData.model);
+    assert(count('mid_century_lounge_chair') >= 4 && count('leather_armchair') >= 4 && count('bar_stool') >= 5 && count('globe_pendant') === 3 && count('cctv_camera') === 9, 'the modern house: ' + M.pieces.length + ' real pieces');
+    assert(!odd.length, 'nothing from the old house stands in the modern one: ' + odd.slice(0, 4).join(', '));
+    const mp = M.game.propStats; assert(mp.props >= 30 && mp.air.length === 0, 'the modern house: ' + mp.props + ' small real things, standing on air: ' + mp.air.slice(0, 4).join('; ')); }
+  // every model on board stands somewhere, in one house or the other: none is carried for nothing
+  { const used = new Set(S.pieces.concat(M.pieces).map(m => m.userData.model)), idle = ids.filter(id => !used.has(id));
+    assert(idle.length === 0, 'models on board that stand nowhere: ' + idle.join(', ')); }
+  return `${ids.length} models, ${Math.round(tris)} triangles; ${st.real} pieces of furniture real and ${st.built} built instead; ${onTop} things standing on real tops; ${ps.props} small real things, ${ps.moved} of them let down onto what is under them; ${S.pieces.length - st.real - ps.props} barrels, rocks and fittings; ${M.pieces.length} real things in the modern house`;
 });
 
 suite('windows', () => {

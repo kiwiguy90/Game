@@ -152,6 +152,7 @@ BM.buildCoachHouse = function (B, game) {
 
   // the back wall: a bench, a battery on charge, shelves, a pegboard of tools
   B.furniture('wood', 36.8, -5.42, 0, 3.0, 0.9, 0.7, 'workbench');
+  if (B.prop && B.prop('metal_stool', 38.72, 0.04, -5.42, 0.86, 0.7, { shadow: true })) P.addWall(38.55, 38.89, -5.59, -5.25, 0, 0.8, { kind: 'furniture', tag: 'stool' }).prop = true;   // (an iron stool pushed back at the end of it, out of the way of the bench: a real one)
   B.box('wood', 36.8, 1.55, -5.8, 2.4, 0.9, 0.04);                                                        // the pegboard
   for (let i = 0; i < 9; i++) B.box(i % 3 ? 'metalDark' : 'iron', 35.8 + i * 0.25, 1.5 + (i % 2) * 0.15, -5.76, 0.04, 0.32 + (i % 3) * 0.08, 0.02);
   // the store shelves: real steel racking where there is some (assets/models: its shelves at 0.14, 0.64, 1.14 and 1.66), else boards
@@ -255,6 +256,11 @@ BM.buildCoachHouse = function (B, game) {
   B.furniture('wood', 39.55, -4.3, U, 0.45, 0.9, 0.45, 'kitchen chair');
   B.furniture('wood', 34.45, -2.4, U, 0.5, 2.0, 2.0, 'dresser');
   B.furniture('darkWood', 43.6, 1.6, U, 0.4, 1.9, 1.4, 'bookcase');
+  // a portable television on a little table in the corner, turned to the sofa: real ones (32-models)
+  if (B.prop && B.prop('small_wooden_table_01', 34.72, U, -0.62, 0.85, 0.953, { shadow: true, reach: 0 })) {
+    B.prop('old_tv', 34.72, U + 0.46, -0.62, 1, 0.953, { reach: 20 });
+    P.addWall(34.3, 35.12, -0.98, -0.26, U, U + 0.87, { kind: 'furniture', tag: 'television' }).prop = true;
+  }
   B.readable('annexe-guestbook', "The visitors' book", 'A fat book bound in green cloth. "THE COACH HOUSE — VISITORS". Fifty years of names: shooting parties, a bishop, a cousin from Kenya who stayed a whole summer.\n\nThe last entry is October 1974, and it is not a visitor\'s:\n\n"E.B. — a week. Would not sleep in the house. Would not say why. Left the light on every night." \n\nUnder it, in another hand: "Not to be let again."', [38.0, U + 0.78, -4.1], [0, 1], { book: true });
   B.fixture({ id: 'annexe-flat-1', name: 'Annexe sitting room light', circuit: 'lodge', on: false, kind: 'incandescent', style: 'pendant', pos: [39.2, CH.top - 0.5, 0.6], ceiling: CH.top, colour: 0xffc27a, target: 1.1, range: 8 });
   B.fixture({ id: 'annexe-flat-2', name: 'Annexe table light', circuit: 'lodge', on: false, kind: 'incandescent', style: 'pendant', pos: [38.4, CH.top - 0.6, -4.3], ceiling: CH.top, colour: 0xffc27a, target: 0.8, range: 6 });

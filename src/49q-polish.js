@@ -56,8 +56,17 @@ BM.buildPolish = function (B, game) {
   // fishing rods leaning in the corner, a creel on a nail
   for (let i = 0; i < 3; i++) tiltPost(i === 1 ? 'wood' : 'darkWood', 10.35 + i * 0.08, 1.35, -11.45, 2.6, 0.03, 0, -0.12 - i * 0.03);
   B.box('wood', 10.2, 1.5, -10.6, 0.25, 0.3, 0.4);
-  // wellingtons in pairs along the north wall
-  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const x = 14.3 + i * 0.5 + s * 0.08; B.mesh(G.cyl, i === 2 ? 'garageGreen' : 'black', x, 0.2, -4.32, 0.12, 0.4, 0.15); B.box(i === 2 ? 'garageGreen' : 'black', x, 0.05, -4.42, 0.11, 0.08, 0.2); }
+  // wellingtons in pairs along the south wall, heels to the skirting: real ones (32-models), no two pairs set down quite alike
+  { const real = !!(B.prop && BM.hasModel && BM.hasModel('rubber_boots'));
+    for (let i = 0; i < 5; i++) {
+      if (real) B.prop('rubber_boots', 14.3 + i * 0.5, 0, -4.37 - (i % 2) * 0.03, i === 2 ? 0.9 : 1, Math.PI + ((i * 0.37) % 1 - 0.5) * 0.36, { shadow: true });
+      else for (const s of [-1, 1]) { const x = 14.3 + i * 0.5 + s * 0.08; B.mesh(G.cyl, i === 2 ? 'garageGreen' : 'black', x, 0.2, -4.32, 0.12, 0.4, 0.15); B.box(i === 2 ? 'garageGreen' : 'black', x, 0.05, -4.42, 0.11, 0.08, 0.2); }
+    } }
+  // a long low rack of pigeonholes against the west wall, for shoes and brushes, with the things that get put down on such a rack: real ones
+  if (B.prop && B.prop('sideboard_modern', 10.39, 0, -5.55, 1, Math.PI / 2, { shadow: true, reach: 0 })) {
+    solid(10.12, 10.66, -6.78, -4.32, 0, 0.55, 'boot rack').prop = true;   // (there only with the real piece: marked, as 49zo-props marks its own)
+    B.prop('wicker_basket', 10.4, 0.56, -4.85, 1, 1.45); B.prop('sun_hat', 10.38, 0.56, -5.5, 1, 0.4); B.prop('watering_can', 10.4, 0.56, -6.25, 1, 0.25);
+  }
   // the dog's basket, an old blanket, a lead on the floor, a bowl
   B.mesh(G.cyl, 'wood', 11.2, 0.12, -10.6, 1.0, 0.24, 0.75); B.mesh(G.cyl, 'fabricRed', 11.2, 0.2, -10.6, 0.86, 0.06, 0.62);
   B.mesh(G.cyl, 'metal', 12.05, 0.04, -10.25, 0.24, 0.07, 0.24); B.box('leather', 11.7, 0.02, -9.9, 0.5, 0.01, 0.03, 0.4);
@@ -77,7 +86,7 @@ BM.buildPolish = function (B, game) {
   /* ======================= THE BATHROOM ======================= */
   B.room = 'bathroom';
   B.box('chrome', 9.86, 1.1, -9.5, 0.04, 0.04, 0.9); for (const z of [-9.9, -9.1]) B.box('chrome', 9.88, 1.1, z, 0.04, 0.04, 0.04);
-  B.box('linen', 9.83, 0.88, -9.5, 0.03, 0.45, 0.7);                                         // a towel over the rail
+  BM.towel(B, 'linen', 9.86, 1.1, -9.5, 0.7, 0.45, { back: 0.38, r: 0.03, ry: -Math.PI / 2 });   // a towel over the rail (31f-linen)
   B.box('fabricCream', 8.6, 0.012, -10.0, 0.9, 0.012, 0.55);                                 // the bath mat
   // (the shelf over the basin, with its bottles and the candle, is under the looking-glass: 46b-furnish)
   B.mesh(G.cyl, 'wood', 6.5, 0.3, -10.4, 0.42, 0.6, 0.42); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
@@ -97,7 +106,19 @@ BM.buildPolish = function (B, game) {
   B.mesh(G.sphere, 'leather', -15.9, U + 0.86, -11.3, 0.28, 0.3, 0.22); B.mesh(G.sphere, 'leather', -15.9, U + 1.1, -11.32, 0.2, 0.19, 0.18);
   for (const s of [-1, 1]) B.mesh(G.sphere, 'leather', -15.9 + s * 0.08, U + 1.19, -11.32, 0.07, 0.07, 0.05);
   // a Pony Club rosette pinned over the bed
-  { const r = B.mesh(G.disc, BM.Basic(0x2040a0), -15.5, U + 2.05, -11.77, 0.24, 0.24, 1); void r; B.box(BM.Basic(0x2040a0), -15.5, U + 1.82, -11.77, 0.07, 0.26, 0.01); }
+  // (a ring of pleated ribbon round a card centre with a gilt stud, and two tails hanging from behind it)
+  { const ring = BM.statuaryGeo('rosette', () => {
+      const N = 28, pos = [0, 0, 0.014], idx = [];
+      for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = i % 2 ? 0.5 : 0.43; pos.push(Math.cos(a) * r, Math.sin(a) * r, i % 2 ? 0 : 0.03); }
+      for (let i = 0; i < N; i++) idx.push(0, 1 + i, 1 + (i + 1) % N);
+      let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      g = g.toNonIndexed(); g.computeVertexNormals();                                                  // (each pleat its own facet)
+      const p = g.attributes.position, uv = []; for (let i = 0; i < p.count; i++) uv.push(0.5 + p.getX(i), 0.5 + p.getY(i)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      return g; });
+    const blue = BM.matte({ color: 0x27469e }), x = -15.5, y = U + 2.05, z = -11.792; blue.name = 'rosetteRibbon';
+    for (const s of [-1, 1]) { const t = B.mesh(G.box, blue, x + s * 0.035, y - 0.17, z, 0.055, 0.3, 0.004); t.rotation.z = s * 0.17; t.updateMatrix(); }
+    B.mesh(ring, blue, x, y, z + 0.004, 0.24, 0.24, 0.5);
+    B.mesh(G.disc, 'cream', x, y, z + 0.022, 0.105, 0.105, 1); B.mesh(G.disc, 'brass', x, y, z + 0.024, 0.026, 0.026, 1); }
   // her height, pencilled on the wall by the door, year by year — until 1961
   B.mesh(G.plane, BM.labelMat('— E. 1961\n\n— E. 1960\n\n— E. 1959\n— E. 1958\n\n— E. 1957\n— E. 1956\n\n— E. 1955\n\n— E. 1953', { w: 128, h: 320, size: 16, bg: 'rgba(0,0,0,0)', fg: '#3a3430' }), -6.13, U + 1.05, -5.0, 0.22, 0.55, 1, -Math.PI / 2);
   B.readable('height-marks', 'Pencil marks by the door', 'Pencil lines on the wallpaper by the door, each with a date beside it in a grown-up hand: E. 1953, E. 1955, E. 1956 ... a little higher every year.\n\nThe last one says E. 1961.\n\nAfter that, nobody measured.', [-6.14, U + 1.1, -5.0], [1, 0], { visual: false });

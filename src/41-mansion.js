@@ -129,7 +129,7 @@ BM.buildMansion = function (B, game) {
   B.boxE('carpet', 7.5, 16.5, 0, 0.02, 6, 11);
   B.furniture('fabricGreen', 12, 10.6, 0, 3.0, 0.9, 1.0, 'sofa');
   B.furniture('fabricGreen', 8.0, 7.4, 0, 1.0, 0.9, 1.0, 'armchair');
-  B.furniture('darkWood', 12.4, 8.0, 0, 1.6, 0.45, 0.8, 'tea table');
+  B.furniture('darkWood', 12.4, 8.0, 0, 1.2, 0.45, 1.2, 'tea table');   // (square: the real one, 32-models, is a square carved table)
   B.furniture('darkWood', 16.9, 10.8, 0, 1.2, 0.8, 0.6, 'writing desk');
   // (the fireplace is built with the other hearths)
   B.fixture({ id: 'drawing-pendant', name: 'Drawing room light', circuit: 'east', style: 'chandelier', pos: [12, 3.0, 8], colour: 0xffc786, target: 1.6, range: 11 });

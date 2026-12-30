@@ -184,6 +184,13 @@ BM.buildHalcyonAmenities = function (B, game) {
   { const rail = B.mesh(G.cyl, 'hBrass', -20.5, F1 + 0.22, 11.95, 0.05, 5.8, 0.05); rail.rotation.z = Math.PI / 2; rail.updateMatrix(); } for (let x = -23; x <= -18; x += 1.25) B.box('hBrass', x, F1 + 0.12, 12.02, 0.03, 0.2, 0.1);
   led({ id: 'bar-groove', name: 'Bar edge light', room: 'games room', pos: [-20.5, F1 + 0.9, 11.8], colour: 0xffc890, target: 0.3, range: 2, corona: 0, glow: [-20.5, F1 + 1.012, 11.9, 5.9, 0.008, 0.015] });
   for (let i = 0; i < 6; i++) K_.barStool(B, -23 + i * 0.95, 11.45, F1, 0, { mat: 'hLeatherBlack', h: 0.75 });
+  // three black enamel pendants in a row over the counter, low over the marble: real ones (32-models), each on a long flex
+  { const xs = [-22.4, -20.5, -18.6], k = 1.2, yb = F1 + 1.85, top = yb + 0.7146 * k, zc = 12.24;
+    if (B.prop && BM.hasModel && BM.hasModel('globe_pendant')) {
+      for (const x of xs) { B.prop('globe_pendant', x, yb, zc, k, x, { hung: true, shadow: false, reach: 40 }); B.box(M.steel, x, (top + ROOF_()) / 2, zc, 0.008, ROOF_() - top, 0.008); }
+      led({ id: 'bar-pendants', name: 'Bar pendants', room: 'games room', pos: [-20.5, F1 + 1.7, zc], colour: 0xffc890, target: 0.6, range: 5, corona: 0.25,
+        glow: [xs[0], yb + 0.035, zc, 0.11, 0.03, 0.11], glowGeo: 'cyl', glowMore: [['cyl', xs[1], yb + 0.035, zc, 0.11, 0.03, 0.11], ['cyl', xs[2], yb + 0.035, zc, 0.11, 0.03, 0.11]] });
+    } }
   // the back bar: a bronze mirror, four glass shelves of bottles, each lit from under
   B.boxE('hBronze', -23.4, -17.6, F1 + 1.15, F1 + 2.75, 13.6, 13.62);
   B.boxE('hWalnut', -23.4, -17.6, F1, F1 + 0.9, 13.0, 13.6); B.boxE('hNero', -23.4, -17.6, F1 + 0.9, F1 + 0.94, 12.98, 13.6);

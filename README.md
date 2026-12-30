@@ -110,7 +110,7 @@ domain (CC0); the list is under *Credits* below. They are packed inside the game
 file, so it still runs offline from one file.
 
 ### Real objects
-The furniture is no longer put together from boxes. A hundred and one pieces in the
+The furniture is no longer put together from boxes. A hundred and two pieces in the
 manor are real objects, modelled or scanned from real furniture, each with its
 own photographed colour, relief and gloss: the sofas and armchairs, the dining
 chairs and the two tall carved ones at the ends of the long table, the beds,
@@ -132,7 +132,7 @@ and the lounge chairs in Halcyon House.
   stood so that its top is exactly where the old top was, so the lamp, the
   candle and the letter left on it are still on it. Where a real piece would
   not do (a kettle that would hang in the air past the end of a shorter top, a
-  shape under a dust sheet) the old built piece is kept: four in the manor. A
+  shape under a dust sheet) the old built piece is kept: three in the manor. A
   letter left on a sofa now lies on the real sofa's seat.
 
 The models are from [Poly Haven](https://polyhaven.com), in the public domain
@@ -149,13 +149,23 @@ chandeliers and the hall lantern, candelabra, brass candlesticks and oil lamps
 mantel clocks, a marble bust, china vases and jugs, the gilt frames round the
 paintings and two whole old paintings, looking-glasses, the copper pans over the
 range and the pots on it, stoneware crocks and milk churns in the pantry and
-the dairy cellar, the tea set left on the trolley, suitcases, a spinning wheel
+the dairy cellar, the tea set left on the trolley (full size, with that week's
+television paper on the table by the armchair), suitcases, a spinning wheel
 and a wheelchair in the attic, a chess set, the stone cat, the statue in the
 chapel. In the coach house: the Rover under its real cover, steel racking, a
 vice, a tool box, jerry cans, a sack truck, old tyres, a step ladder, a
 dartboard, the enamelled lamp over the bench and a hose reel by the side door.
 Over the front door, inside, hangs a trophy of arms: two real swords crossed
-behind a shield. The boathouse has a real lifebuoy on its wall.
+behind a shield. The boathouse has a real lifebuoy on its wall, and a long
+green-shaded lamp hangs on its chains over the billiard table in the cellar,
+with two iron stools drawn up to the drinks cabinet. In the boot room real
+wellingtons stand in pairs along the skirting, beside a long rack of
+pigeonholes with a basket, a sun hat and a watering can put down on it. A
+second longcase clock, long stopped, stands in the upstairs corridor (the one
+that still goes is in the hall); there is a portable television on a little
+table in the flat over the coach house; and the tea table in the drawing room
+is a carved one. Every one of the hundred and fifty models is used somewhere,
+and the tests check that none is carried for nothing.
 
 - **Each one comes to rest.** After the house is furnished, every small real
   thing is let down (or lifted) onto whatever is actually under it: the real
@@ -191,7 +201,38 @@ rather than boxes:
 - **Eleanor's shooting brake**: a shaped body with wheel arches, a raked screen
   and tailgate, twin lamps, chrome and number plates, in place of a red box;
 - the **television** (surround, speaker cloth, knobs, an aerial), the silver
-  **centrepiece** on the dining table, and the **dress form** in the attic.
+  **centrepiece** on the dining table, and the **dress form** in the attic;
+- the **garden floodlights** (on the pond's cascade and on the front of the
+  house): a black lamp head with cooling fins and a lens, tilted in a yoke on
+  a short stem, in place of a grey block;
+- **Eleanor's rosette** from the Pony Club: pleated blue ribbon round a cream
+  card centre, with two tails;
+- the **towels**: in both houses a towel now goes up the back of its rail,
+  over it and down the front, a finger thick, creased and with an uneven hem,
+  where it used to be a flat board; the brass rail in the manor's bathroom
+  stands on brackets; and the two robes in Halcyon's spa hang in folds from
+  their hooks.
+
+**Halcyon House has its own real things**, modern ones, and none of the old
+house's: leather armchairs in oak frames beside the lounge chairs, turned
+wooden bar stools at the kitchen island, the wine room, the bar upstairs and
+the pool pavilion, a round marble table on bent black steel in front of the
+curved sofa, white bottle vases with a few bare twigs in each, a wooden bowl
+of apples, pears and lemons on the island, three black enamel pendants low
+over the bar, a concrete-topped coffee table and an architect's lamp in the
+security room, oak side tables, a leather ottoman at the foot of the guest
+bed, a chess set on the landing (beside a globe that now has a map on it),
+two photographs over the writing desk, a folding café table and two slatted
+chairs on a square of flags outside the guest house, and two heat-pump units
+on a pad against the cinema's blind wall. The nine security cameras are real
+ones, white bullet cameras under their hoods, each still looking where its
+picture in the security room is taken from, and each fixed to something: a
+steel post at the gate, by the drive and at the jetty, a short mast on the
+roof, an arm out from the garage wall, a rod down from the atrium roof. The
+infinity pool has the same water as the old house's pool (see *The pool
+garden*): clear to the tiles, moving, mirroring the sky, and lit from under by
+the colour chosen on the panel. Its far edge is tiled like the rest and lies
+just under the surface, so the water runs out over it into the trough.
 
 With all of this the game file is now about 44 MB.
 
@@ -255,9 +296,11 @@ Not everything has a free scan to be had. There is none of a willow, a rose,
 a clipped hedge, a reed or a water lily, so: the hedges are the game's own
 clipped shapes covered in real scanned leaves; the sedge at the water's edge is
 real scanned grass drawn tall; the old tree by the pond stands in for the
-willow; and the water lilies are still built by hand. The plants are listed
-under *Credits*. With the gate, the lodge and the lane (below) the game file
-is now about 34 MB.
+willow; and the water lilies are built by hand, but as lilies: round pads with
+the V cut where the stalk joins, veined, in rafts of three or four, bright
+when young and bronzed when old, and blooms of three rings of pointed petals,
+white or pink, round a yellow heart. The bigger stones on the pond's bank are
+real ones, scanned, green with moss. The plants are listed under *Credits*.
 
 ### The pool garden
 The sunken garden west of the avenue is now a real swimming-pool garden, built
@@ -648,7 +691,7 @@ draw-call counts are what the renderer actually issues.
 | windows | Every window can be seen out of |
 | readables | No readable item is shadowed by a nearby control |
 | budgets | Draw calls under 2,200 from every interactable and key viewpoint, at most 150 more for real pieces and 130 for plants; no more than 160 models, 330,000 triangles of them, 125 hand-shaped pieces and 70,000 triangles of built shapes; canonical geometry only; no tree is a plain cone or built tiers; every leaf piece throws a cut-out shadow; only the plants in view are drawn, the distant trees in their far form, fewer at a lower graphics level, the young trees under the wood not at all from across the estate, and never more than 900,000 triangles of them in a frame |
-| real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; every small real thing has come to rest on something and none is left in the air; nothing in the world has a broken position or size; without the models the house is furnished as before |
+| real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; every small real thing has come to rest on something and none is left in the air; nothing in the world has a broken position or size; without the models the house is furnished as before; the modern house has its own real things and none of the old house's; every model on board is used somewhere |
 | random | 10,000 random interactions with no exceptions |
 | quality | Adaptive quality steps on the median frame time and never above High by itself; Ultra is a fourth level chosen in the menu, and stays; one bad frame cannot stop the loop |
 | wet and body | Rain soaks the open ground and dries after; grass, moss, hedges, ivy and leaves soak it up while stone, gravel, slate and brick take a shining film; the torch, lamp and feet appear when they should |

@@ -67,7 +67,10 @@ BM.buildPond = function (B, game) {
     const [x, z] = at(s), a = angAt(x, z);
     // mostly small and flat, a few big ones; dark and wet, some green with moss
     const big = rnd() < 0.12, w = big ? 0.65 + rnd() * 0.35 : 0.28 + rnd() * 0.3, ox2 = (rnd() - 0.5) * 0.25;
-    const st = B.mesh(G.lowSphere, k % 4 === 0 ? 'moss' : 'stone', x + ox2, 0.04 + w * 0.1, z - ox2, w, w * (0.3 + rnd() * 0.35), w * (0.6 + rnd() * 0.4)); st.rotation.y = rnd() * 3; st.updateMatrix();
+    // (the big ones are real stones, scanned, green with moss: 32-models; the small ones between them are the bank's own pebbles)
+    const hh = w * (0.3 + rnd() * 0.35), dd = w * (0.6 + rnd() * 0.4), ry = rnd() * 3;
+    const boulder = big && B.prop && B.prop(['mossy_rock_a', 'mossy_rock_b', 'mossy_rock_c'][k % 3], x + ox2, -0.07, z - ox2, w * 1.5 / 2.1, ry * 2, { shadow: true, reach: 70 });
+    if (!boulder) { const st = B.mesh(G.lowSphere, k % 4 === 0 ? 'moss' : 'stone', x + ox2, 0.04 + w * 0.1, z - ox2, w, hh, dd); st.rotation.y = ry; st.updateMatrix(); }
     if (rnd() < 0.5) { const w2 = 0.2 + rnd() * 0.2, s2 = B.mesh(G.lowSphere, 'stone', x - ox2 * 2, 0.03, z + ox2 * 2, w2, w2 * 0.35, w2); s2.rotation.y = rnd() * 3; s2.updateMatrix(); }
     if (!nearAng(a, TERRACE, 0.28)) P.addWall(x - 0.35, x + 0.35, z - 0.35, z + 0.35, 0, 0.9, { kind: 'wall', occludes: false, structural: false, tag: 'the pond\'s edge' });
     else P.addWall(x - 0.35, x + 0.35, z - 0.35, z + 0.35, 0, 0.9, { kind: 'rail', occludes: false, tag: 'the pond\'s edge' });
@@ -83,12 +86,47 @@ BM.buildPond = function (B, game) {
     else { for (let r = 0; r < 12; r++) rnd(); B.plant('grass_clump', px, pz, 0.45, s, { tall: 4.0, soft: true, y: -0.05 }); B.plant('fern_clump', bx, bz, 0.6, s + 3, { soft: true }); }
   }
   // lily pads, some in flower, in drifts on the open water
-  const padMat = BM.matte({ color: 0x2c4a22 });
+  // A pad is a round leaf with a V cut to the middle where the stalk joins, lying flat on the water, veined from that
+  // point, its rim a little wavy; the young ones are bright, the old ones bronzed. A bloom is three rings of pointed
+  // petals, the outer ones lying nearly flat, the inner ones cupped round a yellow heart.
+  const padGeo = BM.statuaryGeo('lily-pad', () => {
+    const n = 22, a0 = 0.17, pos = [0, 0, 0], uv = [0.5, 0.5], idx = [];
+    for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI * 2 - a0 * 2) * i / n, r = 0.5 * (1 + 0.035 * Math.sin(a * 5 + 1)); pos.push(Math.sin(a) * r, 0, Math.cos(a) * r); uv.push(0.5 + Math.sin(a) * 0.5, 0.5 + Math.cos(a) * 0.5); }
+    for (let i = 1; i <= n; i++) idx.push(0, i, i + 1);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  });
+  const bloomGeo = BM.statuaryGeo('lily-bloom', () => {
+    const pos = [], idx = []; let v = 0;
+    const ring = (n, r0, r1, lift, tip, a0) => { for (let i = 0; i < n; i++) {
+      const a = a0 + i / n * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a), rm = r0 + (r1 - r0) * 0.5, w = (r1 - r0) * 0.3;
+      pos.push(sn * r0, lift, cs * r0, sn * rm + cs * w, lift + tip * 0.4, cs * rm - sn * w, sn * r1, lift + tip, cs * r1, sn * rm - cs * w, lift + tip * 0.4, cs * rm + sn * w);
+      idx.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4; } };
+    ring(9, 0.07, 0.5, 0.0, 0.1, 0); ring(8, 0.05, 0.38, 0.03, 0.2, 0.35); ring(6, 0.03, 0.25, 0.06, 0.27, 0.1);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  });
+  const padTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext && c.getContext('2d'); if (!g) return null;
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, '#6f9a4a'); gr.addColorStop(0.55, '#4f7d38'); gr.addColorStop(1, '#3c6630'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = 'rgba(190,215,140,0.55)'; g.lineWidth = 1;
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.beginPath(); g.moveTo(32, 32); g.lineTo(32 + Math.sin(a) * 31, 32 + Math.cos(a) * 31); g.stroke(); }
+    g.fillStyle = 'rgba(30,50,20,0.25)'; for (let i = 0; i < 40; i++) g.fillRect((i * 37) % 64, (i * 53) % 64, 2, 2);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  })();
+  const padMats = [BM.matte({ color: 0xffffff, map: padTex }), BM.matte({ color: 0xd6c69a, map: padTex }), BM.matte({ color: 0xb9d0a0, map: padTex })];
+  const petal = [new THREE.MeshPhongMaterial({ color: 0xf6f2e8, specular: 0x222222, shininess: 12, side: THREE.DoubleSide }), new THREE.MeshPhongMaterial({ color: 0xe9a4bc, specular: 0x222222, shininess: 12, side: THREE.DoubleSide })];
+  const heart = BM.matte({ color: 0xe6b422 });
+  const lay = (x, z, s, turn, mat) => { const pad = B.mesh(padGeo, mat, x, PD.y + 0.008, z, s, 1, s, turn); return pad; };
+  const rl = BM.mulberry32(9191);   // (the pads' own dice: the planting round the bank keeps the throws it always had)
   for (let i = 0; i < 46; i++) {
     const a = rnd() * Math.PI * 2, r = 0.3 + rnd() * 0.55, [x, z] = shore(a, r);
     if (Math.hypot(x - PD.cx, z - PD.cz) < 2.2 && rnd() < 0.7) continue;
-    const s = 0.25 + rnd() * 0.25, pad = B.mesh(G.disc, padMat, x, PD.y + 0.008, z, s, s, 1); pad.rotation.set(-Math.PI / 2, 0, rnd() * 6); pad.updateMatrix();
-    if (rnd() < 0.22) { const f = rnd() < 0.5 ? 'flowersWhite' : 'flowersRed'; B.mesh(G.cone, f, x, PD.y + 0.06, z, 0.12, 0.1, 0.12); B.mesh(G.sphere, BM.Basic(0xe8c020), x, PD.y + 0.08, z, 0.03, 0.03, 0.03); }
+    const s = 0.3 + rnd() * 0.3, turn = rnd() * 6;
+    lay(x, z, s, turn, padMats[i % 5 === 0 ? 1 : i % 3 === 0 ? 2 : 0]);
+    // (pads grow in rafts: two or three lesser ones crowd each big one)
+    for (let j = 0, n = 1 + Math.floor(rl() * 3); j < n; j++) { const b = rl() * 6.283, d = s * (0.55 + rl() * 0.35), s2 = s * (0.5 + rl() * 0.35); lay(x + Math.sin(b) * d, z + Math.cos(b) * d, s2, rl() * 6, padMats[(i + j) % 4 === 0 ? 1 : 0]); }
+    const ch = rnd(), white = ch < 0.22 ? rnd() < 0.5 : rl() < 0.6;
+    if (ch < 0.27) { const k = 0.2 + rl() * 0.08, bx = x + Math.sin(turn) * s * 0.3, bz = z + Math.cos(turn) * s * 0.3;
+      B.mesh(bloomGeo, petal[white ? 0 : 1], bx, PD.y + 0.012, bz, k, k, k, rl() * 6); B.mesh(G.lowSphere, heart, bx, PD.y + 0.012 + k * 0.12, bz, k * 0.2, k * 0.14, k * 0.2); }
   }
 
   /* ---- the cascade: rocks stepping down from a small upper pool, water falling in two steps ---- */

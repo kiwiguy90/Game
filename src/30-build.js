@@ -991,11 +991,21 @@ class Builder {
         this.mesh(G.cone, 'fabricCream', x, y + 0.04, z, 0.38, 0.3, 0.38);
         bulbSize = 0.08;
         break;
-      case 'flood':
-        this.box('iron', x, 0.12, z, 0.3, 0.24, 0.3);
-        this.box('metalDark', x, y, z + 0.08, 0.5, 0.36, 0.22);
-        bulbSize = 0.14;
-        break;
+      case 'flood': {
+        // a garden floodlight: a ground plate and a stem, a yoke, and a small finned lamp head turned and tilted the way
+        // it throws its light (o.dir), its lens to the front
+        const d = o.dir || [0, 0.4, 1], hl = Math.hypot(d[0], d[2]) || 1, ry = Math.atan2(d[0], d[2]), tilt = Math.atan2(d[1], hl);
+        const f = [Math.sin(ry) * Math.cos(tilt), Math.sin(tilt), Math.cos(ry) * Math.cos(tilt)], u = [-Math.sin(ry) * Math.sin(tilt), Math.cos(tilt), -Math.cos(ry) * Math.sin(tilt)], r = [Math.cos(ry), 0, -Math.sin(ry)];
+        const part = (mat, af, au, ar, sx, sy, sz) => { const m = this.mesh(G.box, mat, x + f[0] * af + u[0] * au + r[0] * ar, y + f[1] * af + u[1] * au + r[1] * ar, z + f[2] * af + u[2] * au + r[2] * ar, sx, sy, sz); m.rotation.order = 'YXZ'; m.rotation.set(-tilt, ry, 0); m.updateMatrix(); return m; };
+        this.mesh(G.cyl, 'iron', x, 0.012, z, 0.2, 0.024, 0.2);
+        this.mesh(G.post, 'iron', x, (y - 0.1) / 2, z, 0.034, y - 0.1, 0.034);
+        this.box('iron', x, y - 0.105, z, 0.27, 0.016, 0.034, ry);                                        // the yoke: a bar under the head and a cheek each side
+        for (const sd of [-1, 1]) this.box('iron', x + r[0] * sd * 0.127, y - 0.05, z + r[2] * sd * 0.127, 0.012, 0.11, 0.034, ry);
+        part('black', -0.01, 0, 0, 0.23, 0.15, 0.09);                                                      // the head
+        for (let k = 0; k < 4; k++) part('iron', -0.066, (k - 1.5) * 0.034, 0, 0.2, 0.01, 0.024);         // cooling fins on its back
+        part('iron', 0.036, 0, 0, 0.245, 0.165, 0.012);                                                    // the rim round the lens
+        bulbSize = 0.11;
+        break; }
       case 'bollard':
         this.mesh(G.post, 'iron', x, (y - 0.12) / 2, z, 0.14, y - 0.12, 0.14);
         this.mesh(G.cone, 'iron', x, y + 0.16, z, 0.26, 0.14, 0.26);

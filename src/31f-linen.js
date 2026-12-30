@@ -94,6 +94,22 @@ BM.TEX_EXTRA.wicker = { size: 128, draw(g, s, r) {
 } };
 BM.MAT_EXTRA = BM.MAT_EXTRA || {};
 BM.MAT_EXTRA.wicker = [0xffffff, 'wicker', 5, 10, { bump: 2 }];
+/* Hay, and the straw of a stable's bedding: dry stalks lying every way over one another, gold where the light catches one and
+   dark in between. (They had been a plain fawn colour: a rack of hay was a smooth block, a bale a box.) */
+BM.TEX_EXTRA.hay = { size: 128, draw(g, s, r) {
+  g.fillStyle = '#6f5c32'; g.fillRect(0, 0, s, s);
+  const tones = ['#c9b370', '#b39a58', '#dcc888', '#a48c4e', '#8f7a45', '#e6d59a'];
+  for (let i = 0; i < 1500; i++) {
+    const x = r() * s, y = r() * s, a = r() * Math.PI, l = 8 + r() * 30, dx = Math.cos(a) * l, dy = Math.sin(a) * l;
+    g.strokeStyle = i < 500 ? 'rgba(40,30,12,0.5)' : tones[Math.floor(r() * tones.length)]; g.lineWidth = i < 500 ? 2 : 0.8 + r() * 1.2;
+    // (drawn again a tile away where a stalk runs off an edge, so the sheet repeats without a seam)
+    const wx = x + dx > s ? -s : x + dx < 0 ? s : 0, wy = y + dy > s ? -s : y + dy < 0 ? s : 0;
+    const line = (ox, oy) => { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + dx + ox, y + dy + oy); g.stroke(); };
+    line(0, 0); if (wx) line(wx, 0); if (wy) line(0, wy); if (wx && wy) line(wx, wy);
+  }
+} };
+BM.MAT_EXTRA.hay = [0xd9c88f, 'hay', 2.4, 3, { bump: 2 }];
+BM.MAT_EXTRA.straw = [0xf0e3b0, 'hay', 1.8, 4, { bump: 2 }];
 /* Perforated zinc: the dull grey sheet, pricked all over with small holes, that fills the doors of a meat safe. */
 BM.TEX_EXTRA.zinc = { size: 64, draw(g, s, r) {
   g.fillStyle = '#aeb3ae'; g.fillRect(0, 0, s, s);

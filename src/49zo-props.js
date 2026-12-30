@@ -65,7 +65,7 @@ BM.buildProps = function (B, game) {
   /* ---------------------------------------------------------------- THE HOUSE: GROUND FLOOR ---- */
   at('dining');
   put('goblet', -6.92, 0.85, 11.4, 0.7, 0.4); put('goblet', -6.74, 0.85, 11.46, 0.7, 1.9);        // on the serving table, by the plates
-  put('brass_urn', -17.5, 0.9, 9.0, 1.4, 0.3);                                                       // at the end of the sideboard
+  put('brass_urn', -17.35, 0.9, 9.0, 1.4, 0.3);                                                       // at the end of the sideboard
 
   at('drawing');
   put('chess_set', 12.07, 0.45, 8.3, 0.75, 0.12);                                                    // a game left on the tea table

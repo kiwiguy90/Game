@@ -150,7 +150,7 @@ class EstateMap {
       if (lit && g.createRadialGradient) { const r = 46, gr = g.createRadialGradient(X(cx), Y(cz), 2, X(cx), Y(cz), r); gr.addColorStop(0, 'rgba(255,200,80,0.55)'); gr.addColorStop(1, 'rgba(255,200,80,0)'); g.fillStyle = gr; g.fillRect(X(cx) - r, Y(cz) - r, r * 2, r * 2); }
       const ly = pl.rect && !pl.outline && !pl.maze ? Y(pl.rect[2]) - 7 : (pl.lake ? Y(cz - 7) : Y(cz)) + (pl.lake ? 0 : pl.circle ? pl.circle[2] * S + 15 : 5);
       g.font = pl.big ? '18px Georgia, serif' : 'italic 14px Georgia, serif';
-      g.fillStyle = v[pl.id] ? '#2a1e0e' : 'rgba(58,44,26,0.55)';
+      g.fillStyle = pl.big ? (v[pl.id] ? '#f0e4c0' : 'rgba(240,228,192,0.7)') : v[pl.id] ? '#2a1e0e' : 'rgba(58,44,26,0.55)';   // (the house's name in pale ink: its block is dark)
       g.fillText((v[pl.id] ? '✓ ' : '') + pl.name + (lit ? ' ●' : ''), pl.big ? X(cx) : X(cx), pl.big ? Y(cz) + 6 : ly);
     }
     // Eleanor's things, where you found them
@@ -173,6 +173,35 @@ class EstateMap {
   close() { if (this.el) this.el.style.display = 'none'; }
 }
 BM.EstateMap = EstateMap;
+
+/* The same plan framed on a wall (the lodge, the stair hall): the paper and the ink, and every place's name. It is drawn once the
+   whole estate has been built (the paths are on it), so the material is handed out first and its sheet filled in afterwards. */
+let wallPlan = null;
+BM.estatePlanMat = function () {
+  if (wallPlan) return wallPlan.mat;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d'); if (g && g.fillRect) { g.fillStyle = '#d8c69c'; g.fillRect(0, 0, 1024, 1024); }
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  const mat = new THREE.MeshPhongMaterial({ map: tex, shininess: 6, specular: 0x111111 }); mat.userData.unique = true;
+  wallPlan = { c, tex, mat }; return mat;
+};
+BM.drawWallPlan = function (game) {
+  if (!wallPlan) return;
+  const g = wallPlan.c.getContext('2d'); if (!g || !g.drawImage) return;
+  const sheet = document.createElement('canvas'); sheet.width = W; sheet.height = H;
+  const s = sheet.getContext('2d'); if (!s || !s.drawImage) return;
+  s.drawImage(drawBase(game), 0, 0);
+  s.textAlign = 'center';
+  for (const pl of PLACES) {
+    const [cx, cz] = centre(pl);
+    const ly = pl.rect && !pl.outline && !pl.maze ? Y(pl.rect[2]) - 7 : (pl.lake ? Y(cz - 7) : Y(cz)) + (pl.lake ? 0 : pl.circle ? pl.circle[2] * S + 15 : 5);
+    s.font = pl.big ? '18px Georgia, serif' : 'italic 14px Georgia, serif';
+    s.fillStyle = pl.big ? '#f0e4c0' : '#2a1e0e';
+    s.fillText(pl.name, X(cx), pl.big ? Y(cz) + 6 : ly);
+  }
+  g.drawImage(sheet, 0, 0, 1024, 1024);                 // (a square sheet for the graphics card; the frame it hangs in gives it its shape back)
+  wallPlan.tex.needsUpdate = true;
+};
 
 BM.updateMap = function (game, dt) {
   const m = game.map; if (!m) return;

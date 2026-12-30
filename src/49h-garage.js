@@ -246,7 +246,7 @@ BM.buildCoachHouse = function (B, game) {
   P.rect(x0 - 0.3, x1 + 0.3, z0 - 0.3, z1 + 0.3, CH.top + 0.2, CH.top, 'coach-house-roof');
 
   // the sitting room over the garage: a sofa and chairs round a rug, a table by the back window, a kitchen corner
-  B.box('carpet', 39.2, U + 0.01, 0.6, 4.4, 0.01, 3.0);
+  B.box('carpet', 39.2, U + 0.01, 0.6, 4.4, 0.01, 3.0); BM.layRug(B, 39.2, 0.6, 4.4, 3.0, U + 0.0175, 'blue');
   B.furniture('fabricGreen', 39.2, 2.6, U, 2.4, 0.9, 0.9, 'sofa');
   B.furniture('fabricCream', 36.3, 0.3, U, 0.85, 0.9, 0.85, 'armchair');
   B.furniture('fabricCream', 42.2, 0.3, U, 0.85, 0.9, 0.85, 'armchair');

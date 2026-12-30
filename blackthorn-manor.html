@@ -927,8 +927,12 @@ function tex(name) {
     }); break;
     case 'carpet': t = canvasTex(128, (g, s, r) => {
       speckle(g, s, r, '#5a1a1e', 0.15, 2500, 1.5);
-      g.strokeStyle = 'rgba(200,150,60,0.35)'; g.lineWidth = 3; g.strokeRect(8, 8, s - 16, s - 16);
-      g.beginPath(); g.moveTo(s / 2, 20); g.lineTo(s - 20, s / 2); g.lineTo(s / 2, s - 20); g.lineTo(20, s / 2); g.closePath(); g.stroke();
+      // a small all-over figure, as a Wilton has: a trellis of dull gold with a flower at each crossing. (It had been one square and
+      // one diamond of thin line, two and a half metres across, repeated over every carpet in the house.)
+      g.strokeStyle = 'rgba(200,150,60,0.2)'; g.lineWidth = 1.4;
+      for (let i = -s; i < s * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + s, s); g.moveTo(i, s); g.lineTo(i + s, 0); g.stroke(); }
+      g.fillStyle = 'rgba(214,170,84,0.42)';
+      for (let y = 0; y <= s; y += 16) for (let x = (y / 16 % 2) * 16; x <= s; x += 32) { g.beginPath(); g.arc(x, y, 2.8, 0, Math.PI * 2); g.fill(); }
     }); break;
     case 'stone': t = canvasTex(128, (g, s, r) => {
       speckle(g, s, r, '#8d8678', 0.18, 1500, 2);
@@ -1318,7 +1322,7 @@ const MAT_DEFS = {
   wallpaperBlue: [0x6a7896, 'wallpaper', 0.6, 6],
   panel: [0xb09080, 'panel', 0.8, 18, { bump: 2 }],
   floor: [0xb8a890, 'floorboards', 0.5, 20, { bump: 1.5 }],
-  carpet: [0xb09090, 'carpet', 0.4, 2],
+  carpet: [0xb09090, 'carpet', 1.0, 2],
   stone: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5, weather: true }],
   flag: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5 }],   // stone flags underfoot: the cellar, the porch
   limestone: [0xffffff, 'limestone', 0.25, 3],
@@ -1418,7 +1422,7 @@ const MAT_DEFS = {
   chrome: [0xcfd4d8, null, 0, 150],
   frame: [0x3a2618, null, 0, 30],
   gilt: [0x8c6a2c, null, 0, 70],
-  canvas: [0x3a3028, null, 0, 6],
+  canvas: [0x3a3028, null, 0, 6], hessian: [0xb39868, null, 0, 2],
   podGlass: [0x6fdc8a, null, 0, 100, { transparent: true, opacity: 0.28, depthWrite: false }],
   glass: [0x9fb6c2, null, 0, 120, { transparent: true, opacity: 0.16, depthWrite: false }],
   scorch: [0x050403, null, 0, 0, { transparent: true, opacity: 0.85, depthWrite: false }],
@@ -1464,7 +1468,7 @@ const PBR = {   // and by name, where a material wants something of its own
   // what was plain colour: now timber, cloth and hide
   wood: { p: 'walnut', local: true, r: 0.62, macro: 0.1 }, darkWood: { p: 'mahogany', local: true, r: 0.55, s: 0.9, macro: 0.1 }, frame: { p: 'mahogany', local: true, r: 0.5, s: 0.9, macro: 0.1 },
   fabricRed: { p: 'velvet', local: true, s: 0.4, r: 1.25, macro: 0.1 }, fabricGreen: { p: 'velvet', local: true, s: 0.4, r: 1.25, macro: 0.1 }, fabricCream: { p: 'linen', local: true, s: 0.35, r: 1.4, macro: 0.1 },
-  leather: { p: 'leather', local: true, r: 0.75, s: 0.6, macro: 0.1 }, dollDress: { p: 'linen', local: true, s: 0.15, r: 1.4 }, canvas: { p: 'linen', local: true, s: 0.3, r: 1.4 },
+  leather: { p: 'leather', local: true, r: 0.75, s: 0.6, macro: 0.1 }, dollDress: { p: 'linen', local: true, s: 0.15, r: 1.4 }, canvas: { p: 'linen', local: true, s: 0.3, r: 1.4 }, hessian: { p: 'linen', local: true, s: 0.5, r: 1.5 },
   // metals
   brass: { m: 1, r: 0.36 }, gilt: { m: 1, r: 0.34 }, iron: { m: 0.7, r: 0.52 }, castIron: { m: 0.75, r: 0.6 }, wire: { m: 0.6, r: 0.5 },
   alloy: { m: 1, r: 0.3 }, chrome: { m: 1, r: 0.08 }, carPaint: { m: 0.45, r: 0.24 }, suvPaint: { m: 0.5, r: 0.2 }, carTrim: { r: 0.4 },
@@ -2001,7 +2005,7 @@ class Builder {
     }
     const ry = Math.atan2(n.x, n.z);
     // a brass dolly switch on a varnished wooden pattress, 1960s wiring on 1860s walls
-    this.box('frame', fx + n.x * 0.007, p.y, fz + n.z * 0.007, 0.088, 0.088, 0.014, ry);
+    this.box('frame', fx + n.x * 0.009, p.y, fz + n.z * 0.009, 0.088, 0.088, 0.018, ry);   // (18 mm: proud of a tiled wall, whose tiles are 14)
     const base = this.mesh(G.cyl, 'brass', fx + n.x * 0.019, p.y, fz + n.z * 0.019, 0.064, 0.01, 0.064);
     base.rotation.set(Math.PI / 2, ry, 0, 'YXZ'); base.updateMatrix();
     this.mesh(G.cyl, 'black', fx + n.x * 0.025, p.y, fz + n.z * 0.025, 0.026, 0.004, 0.026).rotation.set(Math.PI / 2, ry, 0, 'YXZ');
@@ -2016,7 +2020,7 @@ class Builder {
     lever.traverse(m => { m.userData.dynamic = true; });
     // an engraved strip above the switch says what it works
     const text = (typeof it.label === 'function' ? it.label() : it.label || '').replace(/ lights?$/i, '').toUpperCase();
-    if (text) this.mesh(G.plane, BM.labelMat(text, { w: 256, h: 48, size: 22, bg: '#8a6a2c', fg: '#241808', border: '#5a4418' }), fx + n.x * 0.012, p.y + 0.072, fz + n.z * 0.012, 0.17, 0.032, 1, ry);
+    if (text) this.mesh(G.plane, BM.labelMat(text, { w: 256, h: 48, size: 22, bg: '#8a6a2c', fg: '#241808', border: '#5a4418' }), fx + n.x * 0.0165, p.y + 0.072, fz + n.z * 0.0165, 0.17, 0.032, 1, ry);   // (in front of the tiles of a kitchen or bathroom wall: it had been 2 mm behind them)
     it.switchVisual = { lever, ids, ry };
     it.controls = ids;
     it.leverOn = ids.some(id => { const l = this.grid.light(id); return l && l.on && !l.dead; });
@@ -2410,6 +2414,47 @@ const PIECES = {
     }
     at('brass', w / 2 - 0.06, y0 + sy - 0.045, 0.014, 0.02, 0.02, 0.006);   // the lock
   },
+  /* A dining-room sideboard: a pedestal at each end with a panelled cupboard door, the middle set back between them with
+     a pair of doors of its own, a drawer over each, brass knobs, a plinth below and a moulded top. (It had been a plain
+     brown block with a board on it: three drawers of its own wood drawn on its own wood, which did not show.) The top is
+     level with its height, so that what stands on it stands on it. */
+  sideboard(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, dep = fx ? sx : sz;
+    // (u along its length, v up from the floor, t out from its back)
+    const pc = (m, u0, u1, v0, v1, t0, t1) => { const u = (u0 + u1) / 2, t = (t0 + t1) / 2 - dep / 2; return b.box(m, cx + fz * u + fx * t, y0 + (v0 + v1) / 2, cz - fx * u + fz * t, fx ? t1 - t0 : u1 - u0, v1 - v0, fx ? u1 - u0 : t1 - t0); };
+    const knob = (u, v, t) => { const pl = b.mesh(G.cyl, 'brass', cx + fz * u + fx * (t - dep / 2 + 0.002), y0 + v, cz - fx * u + fz * (t - dep / 2 + 0.002), 0.03, 0.004, 0.03); pl.rotation.set(Math.PI / 2, Math.atan2(fx, fz), 0, 'YXZ'); pl.updateMatrix();
+      b.mesh(G.lowSphere, 'brass', cx + fz * u + fx * (t - dep / 2 + 0.016), y0 + v, cz - fx * u + fz * (t - dep / 2 + 0.016), 0.026); };
+    const pw = Math.min(0.64, w * 0.27), set = 0.055, P = 0.09, fr = sy - 0.05, dr = 0.15;   // a pedestal's width; how far the middle sits back; the plinth; under the top; a drawer's height
+    const bays = [[-w / 2, -w / 2 + pw, dep - 0.014], [-w / 2 + pw, w / 2 - pw, dep - 0.014 - set], [w / 2 - pw, w / 2, dep - 0.014]];
+    for (let i = 0; i < 3; i++) {
+      const [u0, u1, face] = bays[i];
+      pc(mat, u0 + (i === 0 ? 0.015 : 0), u1 - (i === 2 ? 0.015 : 0), 0, P, 0.02, face - 0.02);                       // the plinth, a little in from the case
+      pc(mat, u0, u1, P, sy - 0.035, 0, face);                                                                        // the case
+      // the drawer under the top: a dark line round it, its front, two knobs (one on a pedestal's)
+      const d0 = fr - dr, d1 = fr - 0.012;
+      pc('black', u0 + 0.014, u1 - 0.014, d0, d1, face, face + 0.0015);
+      pc('frame', u0 + 0.02, u1 - 0.02, d0 + 0.006, d1 - 0.006, face, face + 0.014);
+      if (i === 1) { knob(u0 + (u1 - u0) * 0.22, (d0 + d1) / 2, face + 0.014); knob(u1 - (u1 - u0) * 0.22, (d0 + d1) / 2, face + 0.014); } else knob((u0 + u1) / 2, (d0 + d1) / 2, face + 0.014);
+      // the doors below: one to a pedestal, a pair in the middle, each a frame with a raised panel in it
+      const n = i === 1 ? 2 : 1, dw = (u1 - u0 - 0.028) / n, v0 = P + 0.022, v1 = d0 - 0.02;
+      for (let k = 0; k < n; k++) {
+        const a = u0 + 0.014 + dw * k, z = a + dw;
+        pc('black', a, z, v0, v1, face, face + 0.0015);
+        pc(mat, a + 0.005, z - 0.005, v0 + 0.005, v1 - 0.005, face, face + 0.012);
+        pc('frame', a + 0.07, z - 0.07, v0 + 0.07, v1 - 0.07, face + 0.012, face + 0.02);                               // the raised panel
+        pc(mat, a + 0.1, z - 0.1, v0 + 0.1, v1 - 0.1, face + 0.02, face + 0.0235);                                      // and its field
+        // the knob at the edge the door opens by: the inner edge on a pedestal, the meeting edges in the middle
+        const ku = i === 0 ? z - 0.04 : i === 2 ? a + 0.04 : k === 0 ? z - 0.04 : a + 0.04;
+        knob(ku, (v0 + v1) / 2 + 0.06, face + 0.012);
+        pc('brass', ku - 0.006, ku + 0.006, (v0 + v1) / 2 - 0.03, (v0 + v1) / 2 + 0.005, face + 0.012, face + 0.0135);   // the keyhole's plate
+      }
+    }
+    pc(mat, -w / 2 - 0.008, w / 2 + 0.008, sy - 0.05, sy - 0.03, 0, dep - 0.004);            // the moulding under the top
+    pc(mat, -w / 2 - 0.022, w / 2 + 0.022, sy - 0.03, sy, 0, dep + 0.014);                   // the top
+    // a low gallery along the back of it, a brass rail on little posts, to keep a plate from the wall
+    for (let k = 0; k <= 6; k++) { const u = -w / 2 + 0.05 + (w - 0.1) * k / 6; pc('brass', u - 0.006, u + 0.006, sy, sy + 0.07, 0.014, 0.026); }
+    pc('brass', -w / 2 + 0.03, w / 2 - 0.03, sy + 0.07, sy + 0.082, 0.014, 0.026);
+  },
   drawers(b, mat, cx, cz, y0, sx, sy, sz, front) {
     b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
     const fx = front[0], fz = front[1], w = fx ? sz : sx;
@@ -2633,6 +2678,7 @@ function pieceOf(name) {
   if (/meat safe/.test(n)) return 'meatsafe';
   if (/dresser/.test(n)) return 'dresser';
   if (/wardrobe|press|cabinet/.test(n)) return 'cupboard';
+  if (/^sideboard$/.test(n)) return 'sideboard';
   if (/sideboard|chest of drawers|dressing table/.test(n)) return 'drawers';
   if (/wine rack/.test(n)) return 'winerack';
   if (/bookcase/.test(n)) return 'bookcase';
@@ -2658,11 +2704,20 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   const built = () => {
     // which way a case piece faces: away from the nearest wall
     let front = [0, 1];
-    if (piece === 'cupboard' || piece === 'dresser' || piece === 'filing' || piece === 'meatsafe' || piece === 'chest' || piece === 'drawers' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
+    if (piece === 'cupboard' || piece === 'dresser' || piece === 'filing' || piece === 'meatsafe' || piece === 'chest' || piece === 'drawers' || piece === 'sideboard' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
       let best = Infinity;
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));
         if (hit && hit.kind === 'wall') { const d = nx ? Math.abs((nx > 0 ? hit.x0 : hit.x1) - cx) : Math.abs((nz > 0 ? hit.z0 : hit.z1) - cz); if (d < best) { best = d; front = [-nx, -nz]; } }
+      }
+      // (a sideboard stands with its back to a wall along its length: and under a window, where the wall is only breast high
+      // and the look-out above finds none, it had turned its doors to the end of the room)
+      if (piece === 'sideboard') {
+        const across = sx < sz ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]; let near = Infinity; front = across[0].map(v => -v);
+        for (const [nx, nz] of across) for (const h of [0.3, 1.0]) {
+          const hit = this.phys.occluded(cx + nx * (sx / 2 - 0.05), y0 + h, cz + nz * (sz / 2 - 0.05), cx + nx * (sx / 2 + 1.2), y0 + h, cz + nz * (sz / 2 + 1.2));
+          if (hit && hit.kind === 'wall') { const d = nx ? Math.abs((nx > 0 ? hit.x0 : hit.x1) - cx) : Math.abs((nz > 0 ? hit.z0 : hit.z1) - cz); if (d < near) { near = d; front = [-nx, -nz]; } }
+        }
       }
     }
     if (piece && PIECES[piece]) {
@@ -3862,6 +3917,22 @@ BM.TEX_EXTRA.wicker = { size: 128, draw(g, s, r) {
 } };
 BM.MAT_EXTRA = BM.MAT_EXTRA || {};
 BM.MAT_EXTRA.wicker = [0xffffff, 'wicker', 5, 10, { bump: 2 }];
+/* Hay, and the straw of a stable's bedding: dry stalks lying every way over one another, gold where the light catches one and
+   dark in between. (They had been a plain fawn colour: a rack of hay was a smooth block, a bale a box.) */
+BM.TEX_EXTRA.hay = { size: 128, draw(g, s, r) {
+  g.fillStyle = '#6f5c32'; g.fillRect(0, 0, s, s);
+  const tones = ['#c9b370', '#b39a58', '#dcc888', '#a48c4e', '#8f7a45', '#e6d59a'];
+  for (let i = 0; i < 1500; i++) {
+    const x = r() * s, y = r() * s, a = r() * Math.PI, l = 8 + r() * 30, dx = Math.cos(a) * l, dy = Math.sin(a) * l;
+    g.strokeStyle = i < 500 ? 'rgba(40,30,12,0.5)' : tones[Math.floor(r() * tones.length)]; g.lineWidth = i < 500 ? 2 : 0.8 + r() * 1.2;
+    // (drawn again a tile away where a stalk runs off an edge, so the sheet repeats without a seam)
+    const wx = x + dx > s ? -s : x + dx < 0 ? s : 0, wy = y + dy > s ? -s : y + dy < 0 ? s : 0;
+    const line = (ox, oy) => { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + dx + ox, y + dy + oy); g.stroke(); };
+    line(0, 0); if (wx) line(wx, 0); if (wy) line(0, wy); if (wx && wy) line(wx, wy);
+  }
+} };
+BM.MAT_EXTRA.hay = [0xd9c88f, 'hay', 2.4, 3, { bump: 2 }];
+BM.MAT_EXTRA.straw = [0xf0e3b0, 'hay', 1.8, 4, { bump: 2 }];
 /* Perforated zinc: the dull grey sheet, pricked all over with small holes, that fills the doors of a meat safe. */
 BM.TEX_EXTRA.zinc = { size: 64, draw(g, s, r) {
   g.fillStyle = '#aeb3ae'; g.fillRect(0, 0, s, s);
@@ -3892,6 +3963,148 @@ BM.towel = function (B, mat, x, y, z, w, front, o) {
   o = o || {};
   const back = o.back === undefined ? Math.round(front * 80) / 100 : o.back, r = o.r || 0.03;
   return B.mesh(towelGeo(w, front, back, r), mat, x, y, z, 1, 1, 1, o.ry || 0);
+};
+})();
+</script>
+<script id="bm-31g-rugs">
+/* ==========================================================================
+   BLACKTHORN MANOR — 3g. THE CARPETS
+   The carpets of the big rooms had been plain red with thin orange lines
+   across them, the same square of pattern repeated to the edge. A house
+   like this had Turkey carpets and, in the drawing room, something paler
+   from Axminster: a wide border between guard stripes, a field covered
+   with small flowers, a medallion in the middle with a pendant at each
+   end, quarter-medallions in the corners, and a fringe at the two ends.
+
+   Each colouring is drawn once, on one sheet, and laid whole over a
+   carpet (not repeated): BM.layRug(B, cx, cz, w, d, y, style).
+   ========================================================================== */
+(function () {
+'use strict';
+const BM = window.BM, G = BM.G;
+
+const WAYS = {
+  // field, border, dark outline, cream, gold, a second colour, a third
+  red:   { field: '#8a2a22', border: '#1b2746', dark: '#121829', cream: '#e3d5ad', gold: '#c2953a', two: '#5f7fa2', three: '#3f5d48' },
+  blue:  { field: '#1e2d52', border: '#84281f', dark: '#10162a', cream: '#e3d5ad', gold: '#c2953a', two: '#a8443a', three: '#6f8fb0' },
+  cream: { field: '#d6c6a0', border: '#9c4f52', dark: '#5a3a34', cream: '#efe5c8', gold: '#b98f45', two: '#6f8a66', three: '#b06a68' },
+};
+// (old vegetable dyes, fifty years in a shut house: each colour is drawn a third of the way to grey and a little darker. As
+// first drawn they were the colours of a new toy, and the carpets shouted over the photographed boards and walls round them.)
+for (const w in WAYS) for (const k in WAYS[w]) {
+  const h = WAYS[w][k], r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16), l = 0.3 * r + 0.59 * g + 0.11 * b;
+  const f = v => Math.max(0, Math.min(255, Math.round((v + (l - v) * 0.34) * 0.9))).toString(16).padStart(2, '0');
+  WAYS[w][k] = '#' + f(r) + f(g) + f(b);
+}
+const made = {};
+
+/* one small flower: four petals round a dot */
+function flower(g, x, y, r, petal, heart) {
+  g.fillStyle = petal;
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.arc(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.46, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = heart; g.beginPath(); g.arc(x, y, r * 0.34, 0, Math.PI * 2); g.fill();
+}
+/* a lozenge with a scalloped edge: the shape of a medallion */
+function lozenge(g, cx, cy, rx, ry, n) {
+  g.beginPath();
+  for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, k = 1 + 0.07 * Math.cos(a * n), c = Math.cos(a), s = Math.sin(a);
+    // (between an ellipse and a diamond)
+    const d = 1 / (Math.abs(c) + Math.abs(s)), e = 0.55 + 0.45 * d, x = cx + c * rx * e * k, y = cy + s * ry * e * k; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.closePath();
+}
+
+function draw(way) {
+  const C = WAYS[way], W = 870, H = 512;                      // drawn 870 by 512, the shape of a carpet; the sheet itself is 1024 by 512
+  const K = BM.photoHalf ? 1 : 2;                               // (a sheet 2048 by 1024: a carpet nine metres long shows its small flowers; half that on a telephone)
+  const c = document.createElement('canvas'); c.width = 1024 * K; c.height = 512 * K;
+  const g = c.getContext('2d'); if (!g || !g.fillRect) return c;
+  const rnd = BM.mulberry32(way.length * 131 + 7);
+  g.scale(1024 * K / W, K);
+  // the ground of the whole thing, and the fringe at the two ends
+  g.fillStyle = C.cream; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(70,55,35,0.55)'; g.lineWidth = 1;
+  for (let y = 2; y < H; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(9, y + (rnd() - 0.5) * 2); g.moveTo(W - 9, y + (rnd() - 0.5) * 2); g.lineTo(W, y); g.stroke(); }
+  const F = 9;                                                  // the fringe's length
+  g.fillStyle = C.dark; g.fillRect(F, 0, W - F * 2, H);
+  // guard stripe, the main border, guard stripe
+  const band = (inset, colour) => { g.fillStyle = colour; g.fillRect(F + inset, inset, W - F * 2 - inset * 2, H - inset * 2); };
+  band(4, C.cream); band(9, C.dark); band(11, C.border);
+  const B0 = 11, BW = 44;                                       // where the main border starts, and its width
+  // the border's flowers and leaves, all the way round
+  const along = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+    if (i % 2) { flower(g, x, y, 11, C.cream, C.gold); }
+    else { g.fillStyle = C.gold; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 9, y); g.lineTo(x, y + 12); g.lineTo(x - 9, y); g.closePath(); g.fill();
+      g.fillStyle = C.two; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 5, y); g.lineTo(x, y + 7); g.lineTo(x - 5, y); g.closePath(); g.fill(); } } };
+  const bx0 = F + B0 + BW / 2, bx1 = W - F - B0 - BW / 2, by0 = B0 + BW / 2, by1 = H - B0 - BW / 2;
+  along(bx0 + 30, by0, bx1 - 30, by0, 18); along(bx0 + 30, by1, bx1 - 30, by1, 18);
+  along(bx0, by0 + 30, bx0, by1 - 30, 10); along(bx1, by0 + 30, bx1, by1 - 30, 10);
+  for (const [x, y] of [[bx0, by0], [bx1, by0], [bx0, by1], [bx1, by1]]) flower(g, x, y, 14, C.cream, C.two);
+  // a running line each side of the flowers
+  g.strokeStyle = C.gold; g.lineWidth = 1.5;
+  for (const k of [5, BW - 5]) g.strokeRect(F + B0 + k, B0 + k, W - F * 2 - (B0 + k) * 2, H - (B0 + k) * 2);
+  band(B0 + BW, C.dark); band(B0 + BW + 2, C.cream); band(B0 + BW + 7, C.dark); band(B0 + BW + 9, C.field);
+  // (dots along the inner guard stripe)
+  g.fillStyle = C.border;
+  for (let x = F + B0 + BW + 14; x < W - F - B0 - BW - 8; x += 12) { g.fillRect(x, B0 + BW + 3.5, 3, 2.5); g.fillRect(x, H - B0 - BW - 6, 3, 2.5); }
+  for (let y = B0 + BW + 14; y < H - B0 - BW - 8; y += 12) { g.fillRect(F + B0 + BW + 3.5, y, 2.5, 3); g.fillRect(W - F - B0 - BW - 6, y, 2.5, 3); }
+  // the field: small flowers on a staggered grid, sprigs between them
+  const fx0 = F + B0 + BW + 9, fx1 = W - fx0, fy0 = B0 + BW + 9, fy1 = H - fy0, cx = W / 2, cy = H / 2;
+  g.save(); g.beginPath(); g.rect(fx0, fy0, fx1 - fx0, fy1 - fy0); g.clip && g.clip();
+  let row = 0;
+  for (let y = fy0 + 11; y < fy1 - 4; y += 17, row++) for (let x = fx0 + 11 + (row % 2) * 11; x < fx1 - 4; x += 22) {
+    flower(g, x, y, 3.9, row % 2 ? C.cream : C.gold, row % 2 ? C.two : C.dark);
+    g.strokeStyle = C.three; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x + 4.5, y + 3); g.lineTo(x + 11, y + 8.5); g.moveTo(x - 4.5, y + 3); g.lineTo(x - 11, y + 8.5); g.stroke();
+    g.fillStyle = C.three; g.beginPath(); g.arc(x + 11, y + 8.5, 1.3, 0, Math.PI * 2); g.fill();   // (a bud where the sprigs meet)
+  }
+  // quarter-medallions in the four corners
+  for (const [qx, qy] of [[fx0, fy0], [fx1, fy0], [fx0, fy1], [fx1, fy1]]) {
+    g.fillStyle = C.dark; lozenge(g, qx, qy, 96, 96, 8); g.fill(); g.fillStyle = C.border; lozenge(g, qx, qy, 90, 90, 8); g.fill();
+    g.fillStyle = C.cream; lozenge(g, qx, qy, 56, 56, 8); g.fill(); g.fillStyle = C.two; lozenge(g, qx, qy, 50, 50, 8); g.fill();
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; flower(g, qx + Math.cos(a) * 72, qy + Math.sin(a) * 72, 6, C.cream, C.gold); }
+  }
+  g.restore();
+  // the medallion, and a pendant at each end of it
+  for (const s of [-1, 1]) { g.fillStyle = C.dark; lozenge(g, cx + s * 168, cy, 34, 26, 4); g.fill(); g.fillStyle = C.gold; lozenge(g, cx + s * 168, cy, 29, 21, 4); g.fill(); flower(g, cx + s * 168, cy, 9, C.cream, C.border);
+    g.fillStyle = C.dark; g.fillRect(Math.min(cx + s * 122, cx + s * 138), cy - 3, 16, 6); }
+  g.fillStyle = C.dark; lozenge(g, cx, cy, 138, 112, 12); g.fill();
+  g.fillStyle = C.border; lozenge(g, cx, cy, 131, 105, 12); g.fill();
+  g.fillStyle = C.cream; lozenge(g, cx, cy, 104, 82, 12); g.fill();
+  g.fillStyle = C.two; lozenge(g, cx, cy, 98, 76, 12); g.fill();
+  g.fillStyle = C.dark; lozenge(g, cx, cy, 62, 48, 8); g.fill();
+  g.fillStyle = C.field; lozenge(g, cx, cy, 57, 43, 8); g.fill();
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; flower(g, cx + Math.cos(a) * 116, cy + Math.sin(a) * 92, 6.5, C.cream, C.gold); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; flower(g, cx + Math.cos(a) * 78, cy + Math.sin(a) * 60, 5.5, C.gold, C.dark); }
+  flower(g, cx, cy, 20, C.cream, C.gold);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.39; flower(g, cx + Math.cos(a) * 36, cy + Math.sin(a) * 27, 4.5, C.gold, C.cream); }
+  // fifty years of feet: the pile's weave, a paler path worn across it, a few stains
+  for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,240,210,0.05)'; g.fillRect(F + rnd() * (W - F * 2), rnd() * H, 1 + rnd() * 2.5, 1); }
+  if (g.createRadialGradient) for (let i = 0; i < 7; i++) { const x = W * (0.2 + rnd() * 0.6), y = H * (0.25 + rnd() * 0.5), r = 50 + rnd() * 90, gr = g.createRadialGradient(x, y, 4, x, y, r);
+    gr.addColorStop(0, 'rgba(226,210,176,0.13)'); gr.addColorStop(1, 'rgba(226,210,176,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // the knots themselves: every dot of the sheet a little lighter or darker than the next, and row under row of them, so
+  // that close to it is wool and not paint
+  const id = g.getImageData ? g.getImageData(0, 0, c.width, c.height) : null, d = id && id.data;
+  if (d && d.length === c.width * c.height * 4) {
+    for (let i = 0, n = 0; i < d.length; i += 4, n++) {
+      const row = (n / c.width) | 0, col = n - row * c.width, k = 0.86 + rnd() * 0.2 - (row & 1) * 0.045 - (col & 1) * 0.025;
+      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k;
+    }
+    g.putImageData(id, 0, 0);
+  }
+  return c;
+}
+
+BM.rugSheet = draw;                                           // (for looking at a sheet by itself)
+BM.rugMat = function (way) {
+  way = WAYS[way] ? way : 'red';
+  if (made[way]) return made[way];
+  const t = new THREE.CanvasTexture(draw(way)); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;   // (its colours as they were drawn: read as they stood, they came out pale and chalky)
+  const m = new THREE.MeshPhongMaterial({ map: t, color: 0xd8d2cc, shininess: 1, specular: 0x000000 }); m.userData.unique = true;   // (a little under its drawn brightness: wool, in a shut house)
+  return made[way] = m;
+};
+/* laid whole over a carpet w by d, its top at y; turn: its long side along z */
+BM.layRug = function (B, cx, cz, w, d, y, way, turn) {
+  const m = B.mesh(G.ground, BM.rugMat(way), cx, y, cz, turn ? d : w, 1, turn ? w : d, turn ? Math.PI / 2 : 0);
+  m.receiveShadow = true; return m;
 };
 })();
 </script>
@@ -5211,23 +5424,28 @@ BM.buildGrounds = function (B, game) {
   });
   /* ---- the gate control box: a steel box on the wall; open its door, then pull the lever ---- */
   {
-    const bx = -6.22, by = 1.45, bz = 83.2;
-    B.box('metalDark', bx + 0.08, by, bz, 0.16, 0.62, 0.42);                       // the box
-    B.box('black', bx - 0.005, by, bz, 0.01, 0.5, 0.32);                           // its dark inside
-    const door = new THREE.Group(); door.position.set(bx - 0.01, by, bz - 0.21); B.root.add(door);
-    B.box('metalDark', -0.01, 0, 0.21, 0.02, 0.62, 0.42, 0, door);
-    B.mesh(G.sphere, 'brass', -0.03, -0.05, 0.36, 0.025, 0.025, 0.025, 0, door);
+    const bx = -6.22, by = 1.45, bz = 83.2, wallX = -6.2, front = -6.32;       // (the wall's face; the front of the box, 12 cm off it)
+    // a steel box standing off the wall: a back plate, four sides, the levers inside it and the door shut across its front. (It had been
+    // a block sunk in the wall with a door 1 cm in front of a black sheet, and the levers stood through the shut door.)
+    B.box('metalDark', wallX - 0.006, by, bz, 0.012, 0.62, 0.42);                                   // the back plate
+    B.box('black', wallX - 0.0135, by, bz, 0.003, 0.59, 0.39);                                      // (dark inside)
+    for (const s of [-1, 1]) { B.box('metalDark', (wallX + front) / 2, by + s * 0.3025, bz, 0.12, 0.015, 0.42);   // top and bottom
+      B.box('metalDark', (wallX + front) / 2, by, bz + s * 0.2025, 0.12, 0.59, 0.015); }                            // the two sides
+    const door = new THREE.Group(); door.position.set(front, by, bz - 0.21); B.root.add(door);
+    B.box('metalDark', -0.008, 0, 0.21, 0.016, 0.62, 0.42, 0, door);
+    B.mesh(G.sphere, 'brass', -0.026, -0.05, 0.36, 0.025, 0.025, 0.025, 0, door);
+    for (const hy of [-0.2, 0.2]) B.mesh(G.post, 'iron', -0.008, hy, 0, 0.018, 0.07, 0.018, 0, door);   // its hinges
     door.traverse(o => { o.userData.dynamic = true; });
     const mkLever = (dz, knob) => {
-      const lever = new THREE.Group(); lever.position.set(bx - 0.03, by - 0.04, bz + dz); lever.rotation.order = 'YXZ'; B.root.add(lever);
-      B.mesh(G.post, 'iron', 0, 0.11, 0, 0.022, 0.22, 0.022, 0, lever); B.mesh(G.sphere, BM.M(knob), 0, 0.23, 0, 0.035, 0.035, 0.035, 0, lever);
-      const hub = B.mesh(G.cyl, 'brass', 0, 0, 0, 0.06, 0.03, 0.06, 0, lever); hub.rotation.x = Math.PI / 2; hub.updateMatrix();
+      const lever = new THREE.Group(); lever.position.set(wallX - 0.035, by - 0.04, bz + dz); lever.rotation.order = 'YXZ'; B.root.add(lever);
+      B.mesh(G.post, 'iron', 0, 0.085, 0, 0.022, 0.17, 0.022, 0, lever); B.mesh(G.sphere, BM.M(knob), 0, 0.18, 0, 0.035, 0.035, 0.035, 0, lever);
+      const hub = B.mesh(G.cyl, 'brass', 0, 0, 0, 0.06, 0.04, 0.06, 0, lever); hub.rotation.z = Math.PI / 2; hub.updateMatrix();   // (its spindle comes out of the back plate)
       lever.traverse(o => { o.userData.dynamic = true; }); return lever;
     };
     const lever = mkLever(-0.08, 'fabricRed'), sideLever = mkLever(0.09, 'garageGreen');
     game.gateBox = { door, lever, sideLever, open: false, t: 0, leverT: 0, sideT: 0 };
     B.interactable({
-      id: 'gate-box', label: () => game.gateBox.open ? 'Close the gate control box' : 'Open the gate control box', pos: [bx - 0.04, by + 0.27, bz + 0.17], n: [-1, 0], approachDist: 0.85,
+      id: 'gate-box', label: () => game.gateBox.open ? 'Close the gate control box' : 'Open the gate control box', pos: [front - 0.03, by - 0.05, bz + 0.15], n: [-1, 0], approachDist: 0.85,
       act: g => { g.gateBox.open = !g.gateBox.open; g.audio.latch(0.6); g.ui.say(g.gateBox.open ? 'The steel door swings open on a lever marked GATES: UP locked, DOWN released.' : 'You shut the box.', 3); },
     });
     B.interactable({
@@ -5676,12 +5894,12 @@ BM.buildMansion = function (B, game) {
   const hallIds = [];
   const hall = (o) => { const l = B.fixture(Object.assign({ circuit: 'hall', on: false, colour: 0xffc786 }, o)); hallIds.push(l.id); return l; };
   hall({ id: 'hall-chandelier', name: 'Hall chandelier', kind: 'incandescent', style: 'chandelier', pos: [0, 6.2, 6], target: 2.4, range: 16 });
-  hall({ id: 'hall-sconce-w1', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.85, 2.5, 4.3], nx: 1, target: 0.9, range: 7 });
-  hall({ id: 'hall-sconce-w2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.85, 2.5, 7.5], nx: 1, target: 0.9, range: 7 });
-  hall({ id: 'hall-sconce-e1', name: 'Hall sconce', kind: 'bang', style: 'sconce', pos: [5.85, 2.5, 4.3], nx: -1, target: 0.9, range: 7, scorch: true });
-  hall({ id: 'hall-sconce-e2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [5.85, 2.5, 7.5], nx: -1, target: 0.9, range: 7 });
-  hall({ id: 'hall-sconce-b1', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [-2.6, 6.6, 0.15], nz: 1, target: 0.8, range: 7 });
-  hall({ id: 'hall-sconce-b2', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [2.6, 6.6, 0.15], nz: 1, target: 0.8, range: 7, dead: true });
+  hall({ id: 'hall-sconce-w1', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.8, 2.5, 4.3], nx: 1, target: 0.9, range: 7 });
+  hall({ id: 'hall-sconce-w2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.8, 2.5, 7.5], nx: 1, target: 0.9, range: 7 });
+  hall({ id: 'hall-sconce-e1', name: 'Hall sconce', kind: 'bang', style: 'sconce', pos: [5.8, 2.5, 4.3], nx: -1, target: 0.9, range: 7, scorch: true });
+  hall({ id: 'hall-sconce-e2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [5.8, 2.5, 7.5], nx: -1, target: 0.9, range: 7 });
+  hall({ id: 'hall-sconce-b1', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [-2.6, 6.6, 0.2], nz: 1, target: 0.8, range: 7 });
+  hall({ id: 'hall-sconce-b2', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [2.6, 6.6, 0.2], nz: 1, target: 0.8, range: 7, dead: true });
   game.hallLights = hallIds;
   // three switches on one board by the front door: the porch lanterns, the wall lights, the chandelier
   const sconces = hallIds.filter(id => id !== 'hall-chandelier');
@@ -5699,7 +5917,7 @@ BM.buildMansion = function (B, game) {
   B.room = 'dining';
   B.furniture('darkWood', -12, 8, 0, 5.0, 0.78, 1.4, 'dining table');
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) B.furniture('wood', -13.8 + i * 1.2, 8 + s * 1.05, 0, 0.5, 0.95, 0.5, 'dining chair');
-  B.furniture('darkWood', -17.5, 8.0, 0, 0.5, 0.9, 2.4, 'sideboard');
+  B.furniture('darkWood', -17.35, 8.0, 0, 0.5, 0.9, 2.4, 'sideboard');   // (out from the wall far enough for the window's curtains to hang behind it: they had come down through its top)
   B.fixture({ id: 'dining-pendant', name: 'Dining chandelier', circuit: 'west', style: 'chandelier', pos: [-12, 3.0, 8.3], colour: 0xffc786, target: 1.8, range: 11 });
   B.fixture({ id: 'dining-sconce', name: 'Dining sconce', circuit: 'west', style: 'sconce', pos: [-17.7, 2.4, 5.0], nx: 1, colour: 0xffc786, target: 0.7, range: 6, dead: true });
   roomSwitch('sw-dining', 'Dining room lights', [-6.25, 1.4, 10.8], [-1, 0], ['dining-pendant', 'dining-sconce']);
@@ -5713,7 +5931,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- DRAWING ROOM (east circuit), with a fire that needs no power ---- */
   B.room = 'drawing';
-  B.boxE('carpet', 7.5, 16.5, 0, 0.02, 6, 11);
+  B.boxE('carpet', 7.5, 16.5, 0, 0.02, 6, 11); BM.layRug(B, 12, 8.5, 9, 5, 0.0225, 'cream');   // (the carpets of the big rooms: 31g)
   B.furniture('fabricGreen', 12, 10.6, 0, 3.0, 0.9, 1.0, 'sofa');
   B.furniture('fabricGreen', 8.0, 7.4, 0, 1.0, 0.9, 1.0, 'armchair');
   B.furniture('darkWood', 12.4, 8.0, 0, 1.2, 0.45, 1.2, 'tea table');   // (square: the real one, 32-models, is a square carved table)
@@ -5738,7 +5956,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- LIBRARY OF MIRRORS (east) ---- */
   B.room = 'library';
-  B.boxE('carpet', 7, 17, 0, 0.02, -3, 3);
+  B.boxE('carpet', 7, 17, 0, 0.02, -3, 3); BM.layRug(B, 12, 0, 10, 6, 0.0225, 'red');
   // shelves on the east wall either side of the window; pier glasses face each other N and S
   B.furniture('darkWood', 17.55, -2.6, 0, 0.5, 3.4, 2.2, 'bookcase');
   B.furniture('darkWood', 17.55, 2.6, 0, 0.5, 3.4, 2.2, 'bookcase');
@@ -5765,7 +5983,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- BACK SITTING ROOM (west), with the television ---- */
   B.room = 'back sitting';
-  B.boxE('carpet', -16.5, -7.5, 0, 0.02, -2.5, 2.8);
+  B.boxE('carpet', -16.5, -7.5, 0, 0.02, -2.5, 2.8); BM.layRug(B, -12, 0.15, 9, 5.3, 0.0225, 'blue');
   B.furniture('fabricCream', -15.5, -3.3, 0, 2.6, 0.85, 0.9, 'settee');
   B.furniture('wood', -16.7, 2.7, 0, 1.2, 0.7, 0.7, 'tv cabinet');
   // the television: a veneered set of the sixties, the tube behind an ivory surround, the speaker cloth and two
@@ -5924,7 +6142,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- Bedroom 1 (Charles & Margaret) (west) ---- */
   B.room = 'bedroom1';
-  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, 5.2, 11.2);
+  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, 5.2, 11.2); BM.layRug(B, -12, 8.2, 9.6, 6, 4.2225, 'cream');
   B.furniture('fabricCream', -12, 9.6, 4.2, 2.0, 0.7, 2.2, 'bed');
   B.furniture('darkWood', -12, 11.55, 4.2, 2.2, 1.4, 0.3, 'headboard');
   B.furniture('darkWood', -17.45, 6.0, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
@@ -5937,7 +6155,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- Bedroom 2 (guest) (east) ---- */
   B.room = 'bedroom2';
-  B.boxE('carpet', 7.2, 16.8, 4.2, 4.22, 5.2, 11.2);
+  B.boxE('carpet', 7.2, 16.8, 4.2, 4.22, 5.2, 11.2); BM.layRug(B, 12, 8.2, 9.6, 6, 4.2225, 'blue');
   B.furniture('fabricRed', 12, 9.6, 4.2, 1.6, 0.7, 2.2, 'bed');
   B.furniture('darkWood', 17.45, 6.0, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
   B.furniture('darkWood', 9.0, 4.5, 4.2, 1.2, 0.8, 0.5, 'chest of drawers');
@@ -5952,7 +6170,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- Eleanor's sitting room (west) ---- */
   B.room = "eleanor's sitting room";
-  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, -3, 3);
+  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, -3, 3); BM.layRug(B, -12, 0, 9.6, 6, 4.2225, 'red');
   B.furniture('fabricCream', -15.8, -3.3, 4.2, 2.2, 0.85, 0.8, 'chaise');
   B.furniture('wood', -9.0, 0.5, 4.2, 1.4, 0.76, 0.8, 'writing table');
   B.furniture('darkWood', -17.5, -2.6, 4.2, 0.5, 2.6, 2.0, 'bookcase');
@@ -6248,15 +6466,17 @@ BM.buildAppliances = function (B, game) {
   /* ======================= THE LODGE ======================= */
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'lodge';
   // furniture: armchair, TV cabinet, side cabinet, filing cabinet, coat stand, rug
-  B.boxE('carpet', -12.6, -8.6, 0.04, 0.05, 83.6, 87.0);
+  B.boxE('carpet', -12.6, -8.6, 0.04, 0.05, 84.1, 86.5); BM.layRug(B, -10.6, 85.3, 4.0, 2.4, 0.0525, 'red');   // (a hearth rug of the right shape: it had been nearly square)
   B.furniture('fabricGreen', -11.3, 85.6, 0, 0.8, 0.9, 0.8, 'lodge armchair');
   B.furniture('darkWood', -13.4, 86.9, 0, 0.6, 0.7, 0.8, 'tv cabinet');
   B.furniture('darkWood', -7.1, 80.4, 0, 1.4, 1.0, 0.4, 'lodge cabinet');
   B.furniture('metalDark', -13.5, 82.1, 0, 0.5, 1.3, 0.6, 'filing cabinet');
   B.furniture('darkWood', -6.5, 87.4, 0, 0.3, 1.8, 0.3, 'coat stand');
   B.box('fabricCream', -6.5, 1.55, 87.4, 0.45, 0.5, 0.3);
-  B.box('frame', -6.22, 1.9, 81.2, 0.04, 0.6, 0.9);
-  B.box('paper', -6.19, 1.9, 81.2, 0.01, 0.5, 0.8); // estate map on the wall
+  // the estate plan on the wall, framed: the surveyor's sheet (49p), every building and path on it. (It had been a sheet of blank
+  // paper, and that was behind its own frame, inside the plaster.)
+  B.box('frame', -6.215, 1.9, 81.2, 0.03, 1.0, 0.84);
+  B.mesh(G.plane, BM.estatePlanMat(), -6.2315, 1.9, 81.2, 0.74, 0.9, 1, -Math.PI / 2);
   // appliances on the lodge supply
   const lTv = tv('lodge-tv', 'Television', 'lodge', -13.4, 0.7, 86.9, 1, 0);
   control(lTv, [-13.05, 0.95, 86.9], [1, 0]);
@@ -6450,8 +6670,11 @@ BM.buildHauntedGarden = function (B, game) {
   for (const sx of [-1, 1]) {
     B.box('soil', sx * 10.6, 0.03, 13.4, 14.0, 0.06, 1.9);
     clumps += B.plantBed(sx * 10.6 - 7.0, sx * 10.6 + 7.0, 12.45, 14.35, 0.05, { back: 'z-', seed: 3 + sx, low: underWindow('z+'), phase: sx > 0 ? 1.7 : 0 });
-    B.box('soil', sx * 19.4, 0.03, 0, 1.9, 0.06, 21);
-    clumps += B.plantBed(sx * 19.4 - 0.95, sx * 19.4 + 0.95, -10.5, 10.5, 0.05, { back: sx < 0 ? 'x+' : 'x-', seed: 7 + sx, low: underWindow(sx < 0 ? 'x-' : 'x+'), phase: sx > 0 ? 0 : 1.7 });
+    // (the east border stops at the conservatory, which stands over the south end of that side: its soil and its foxgloves had run
+    //  on under the glass, over the tiled floor and the iron grating)
+    const bz1 = sx > 0 ? 4.3 : 10.5;
+    B.box('soil', sx * 19.4, 0.03, (-10.5 + bz1) / 2, 1.9, 0.06, bz1 + 10.5);
+    clumps += B.plantBed(sx * 19.4 - 0.95, sx * 19.4 + 0.95, -10.5, bz1, 0.05, { back: sx < 0 ? 'x+' : 'x-', seed: 7 + sx, low: underWindow(sx < 0 ? 'x-' : 'x+'), phase: sx > 0 ? 0 : 1.7 });
   }
 
   /* ---- shrubbery inside the boundary wall: blackthorn and its neighbours, in loose groups ---- */
@@ -7068,6 +7291,32 @@ BM.updateShutters = function (game, dt, t) {
 const BM = window.BM;
 const G = BM.G;
 
+/* Plaster that has come down lies on the floor: and the floor, once the house is finished, is the hall's tiles, a carpet, a
+   rug or the parquet round one, each standing a little over the boards. Every piece was laid at the level of the boards and
+   lay half sunk in whatever covered them. So, when everything is built, each is let down onto (lifted up to) what is under it. */
+const fallen = [];
+BM.settleFallen = function (B) {
+  if (!fallen.length) return;
+  const slabs = [], box = new THREE.Box3();
+  B.root.updateMatrixWorld(true);
+  B.root.traverse(o => {
+    if (!o.isMesh || (o.geometry !== G.box && o.geometry !== G.ground) || o.userData.dynamic || !o.visible) return;
+    if (!o.material || o.material.transparent || o.material.isShaderMaterial) return;                                          // (not a stain or a puddle)
+    const e = o.matrixWorld.elements;
+    if (Math.abs(e[1]) + Math.abs(e[2]) + Math.abs(e[4]) + Math.abs(e[6]) + Math.abs(e[8]) + Math.abs(e[9]) > 1e-6) return;   // (lying square)
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (box.max.y - box.min.y > 0.06 || (box.max.x - box.min.x) * (box.max.z - box.min.z) < 0.4) return;   // (thin, and wide: a floor's covering)
+    slabs.push([box.min.x, box.max.x, box.min.z, box.max.z, box.max.y]);
+  });
+  for (const [m, py] of fallen) {
+    const x = m.position.x, z = m.position.z; let top = py;
+    for (const s of slabs) if (x > s[0] && x < s[1] && z > s[2] && z < s[3] && s[4] > top && s[4] < py + 0.07) top = s[4];
+    if (top > py) { m.position.y += top - py; m.updateMatrix(); }
+  }
+  fallen.length = 0;
+};
+
 BM.buildDressing = function (B, game) {
   BM.softenDamp();
   const P = B.phys, rnd = BM.mulberry32(1974);
@@ -7136,7 +7385,8 @@ BM.buildDressing = function (B, game) {
       }
       const st = B.mesh(G.plane, 'damp', x, y, z, w, h, 1, ry); st.userData.instanceOK = true;
       // the stain on the ceiling above it
-      B.mesh(G.ground, 'damp', x + Math.sin(ry) * 0.5, c - 0.012, z + Math.cos(ry) * 0.5, w * 1.2, 1, 1.1, ry).userData.instanceOK = true;
+      // (the ceiling's plaster is 2 cm thick and its face is at c - 0.02: the stains had been laid 1.2 cm under c, inside the plaster, and not one of them showed)
+      B.mesh(G.ground, 'damp', x + Math.sin(ry) * 0.5, c - 0.026, z + Math.cos(ry) * 0.5, w * 1.2, 1, 1.1, ry).userData.instanceOK = true;
       // a strip of wallpaper hanging away from the wall
       if (name !== 'kitchen' && name !== 'pantry' && name !== 'bathroom' && name !== 'service') {
         const len = 0.6 + rnd() * 0.5, peel = B.box('peel', x + Math.sin(ry) * 0.025 + Math.cos(ry) * (w * 0.3), c - 0.15 - len / 2, z + Math.cos(ry) * 0.025 - Math.sin(ry) * (w * 0.3), 0.22, len, 0.004, ry);
@@ -7153,8 +7403,8 @@ BM.buildDressing = function (B, game) {
         }
         // (broken pieces, thin, lying as they fell with their crumbs round them: they had been neat white tiles laid flat)
         { const pc = B.box('plaster', px, py + 0.022, pz, 0.1 + rnd() * 0.15, 0.03, 0.08 + rnd() * 0.12, rnd() * 3), q = BM.mulberry32((Math.round(px * 977 + pz * 613 + py * 131) >>> 0) + 7);
-          pc.rotation.set((q() - 0.5) * 0.34, pc.rotation.y, (q() - 0.5) * 0.34, 'YXZ'); pc.updateMatrix();
-          for (let j = 0; j < 3; j++) { const cr = B.box('plaster', px + (q() - 0.5) * 0.36, py + 0.011, pz + (q() - 0.5) * 0.36, 0.02 + q() * 0.045, 0.018, 0.02 + q() * 0.04, q() * 3); cr.rotation.set((q() - 0.5) * 0.5, cr.rotation.y, (q() - 0.5) * 0.5, 'YXZ'); cr.updateMatrix(); } }
+          pc.rotation.set((q() - 0.5) * 0.34, pc.rotation.y, (q() - 0.5) * 0.34, 'YXZ'); pc.updateMatrix(); fallen.push([pc, py]);
+          for (let j = 0; j < 3; j++) { const cr = B.box('plaster', px + (q() - 0.5) * 0.36, py + 0.011, pz + (q() - 0.5) * 0.36, 0.02 + q() * 0.045, 0.018, 0.02 + q() * 0.04, q() * 3); cr.rotation.set((q() - 0.5) * 0.5, cr.rotation.y, (q() - 0.5) * 0.5, 'YXZ'); cr.updateMatrix(); fallen.push([cr, py]); } }
       }
     }
   }
@@ -7380,7 +7630,8 @@ BM.buildFurnishings = function (B, game) {
   const F = (y) => y; // floor heights read better as numbers below
 
   /* ---- small props ---- */
-  const rug = (x, y, z, w, d, ry, mat) => B.box(mat || 'carpet', x, y + 0.012, z, w, 0.012, d, ry || 0);
+  // (a rug named for a colouring is an oriental one, its whole design laid over it: 31g)
+  const rug = (x, y, z, w, d, ry, mat) => { const way = /^(red|blue|cream)$/.test(mat) ? mat : null, m = B.box(way ? 'carpet' : mat || 'carpet', x, y + 0.012, z, w, 0.012, d, ry || 0); if (way) BM.layRug(B, x, z, w, d, y + 0.0205, way); return m; };
   const runner = (x0, x1, z0, z1, y) => B.boxE('carpet', x0, x1, y + 0.006, y + 0.018, z0, z1);
   // (a real thing where there is one, assets/models: B.prop and B.frame give null where there is none, and the built one is drawn)
   const mirror = (x, y, z, ry, w, h, plain) => {
@@ -7405,7 +7656,7 @@ BM.buildFurnishings = function (B, game) {
     for (const [a, l] of [[2.1, r * 0.55], [5.4, r * 0.8]]) { const h = B.box('black', x + s * 0.07 + c * Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, z + c * 0.07 - s * Math.sin(a) * l / 2, 0.012, l, 0.004, ry); h.rotation.set(0, ry, -a, 'YXZ'); h.updateMatrix(); }
   };
   const bottle = (x, y, z, mat) => { B.mesh(G.cyl, mat || 'darkGlass', x, y + 0.13, z, 0.08, 0.26, 0.08); B.mesh(G.cyl, mat || 'darkGlass', x, y + 0.3, z, 0.03, 0.09, 0.03); };
-  const decanter = (x, y, z) => { B.mesh(G.sphere, 'glass', x, y + 0.1, z, 0.13, 0.18, 0.13); B.mesh(G.cyl, 'glass', x, y + 0.23, z, 0.04, 0.1, 0.04); B.mesh(G.sphere, 'glass', x, y + 0.3, z, 0.05); B.mesh(G.cyl, 'fabricRed', x, y + 0.06, z, 0.11, 0.08, 0.11); };
+  const decanter = (x, y, z) => { B.mesh(G.sphere, 'glass', x, y + 0.09, z, 0.13, 0.18, 0.13); B.mesh(G.cyl, 'glass', x, y + 0.23, z, 0.04, 0.1, 0.04); B.mesh(G.sphere, 'glass', x, y + 0.3, z, 0.05); B.mesh(G.cyl, 'fabricRed', x, y + 0.06, z, 0.11, 0.08, 0.11); };
   const books = (x, y, z, n, ry) => { for (let i = 0; i < n; i++) B.box(['fabricRed', 'fabricGreen', 'leather', 'darkWood'][i % 4], x, y + 0.025 + i * 0.05, z, 0.24 - (i % 2) * 0.03, 0.045, 0.17, (ry || 0) + (rnd() - 0.5) * 0.4); };
   const VASES = [['china_vase', 0.62], ['white_vase', 0.7], ['brass_vase_tall', 0.5], ['white_jar', 0.75]];
   const vase = (x, y, z, dead, which) => {
@@ -7444,7 +7695,7 @@ BM.buildFurnishings = function (B, game) {
   B.mesh(G.disc, 'brass', -3.0, 0.865, 10.9, 0.28);                                                // the salver, letters on it
   for (let i = 0; i < 4; i++) B.box('paper', -3.0 + (rnd() - 0.5) * 0.06, 0.875 + i * 0.004, 10.9 + (rnd() - 0.5) * 0.06, 0.16, 0.003, 0.11, rnd() * 0.6);
   B.box('cream', -4.3, 0.9, 11.05, 0.2, 0.09, 0.2); B.box('cream', -4.3, 0.97, 11.05, 0.18, 0.04, 0.06);   // the telephone
-  rug(0, 0, 9.6, 2.6, 1.7, 0, 'carpet');
+  rug(0, 0.024, 9.6, 2.6, 1.7, 0, 'red');   // (on the tiles: it had been laid under the floor)
   // the barometer by the door; the keys board's empty hooks
   B.box('darkWood', 5.88, 1.55, 11.0, 0.05, 0.9, 0.22); { const d = B.mesh(G.disc, 'paper', 5.85, 1.75, 11.0, 0.18); d.rotation.y = -Math.PI / 2; d.updateMatrix(); }
   /* ================= THE STAIR HALL BEHIND THE ENTRANCE HALL ================= */
@@ -7455,7 +7706,30 @@ BM.buildFurnishings = function (B, game) {
   for (let i = 0; i < 12; i++) { const kz = -10.8 + (i % 6) * 0.08, ky = 1.6 - Math.floor(i / 6) * 0.16; B.box('brass', -5.84, ky, kz, 0.03, 0.01, 0.01); if (rnd() < 0.4) B.box('brass', -5.84, ky - 0.05, kz, 0.004, 0.06, 0.015); }
   for (const x of [-3.2, -2.9]) B.box('brass', x, 1.75, -11.77, 0.02, 0.02, 0.06);   // (the hooks out of the wall they had been sunk in)
   coat(-3.05, 1.72, -11.8, 0, 'fabricCream');
-  label('OCTOBER 1974', -5.88, 1.7, -3.3, Math.PI / 2, 0.3, 0.38, { w: 128, h: 160, size: 18, bg: '#e8e0c8' });
+  // a tradesman's calendar by the kitchen door: the clockmaker's card, and under it the month's sheet with the days struck off to the
+  // 21st, the day the house was shut. (It had been a card that said OCTOBER 1974, and that was behind the frame of the estate plan.)
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');
+    g.scale(1, 512 / 384);                                                      // (drawn on a sheet 256 by 384, as it hangs)
+    g.fillStyle = '#e9e0c6'; g.fillRect(0, 0, 256, 384);
+    g.fillStyle = '#7d2a20'; g.fillRect(8, 8, 240, 150);
+    g.fillStyle = '#efe6cc'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 24px Georgia, serif'; g.fillText('PARDOE & SON', 128, 36);
+    g.font = 'italic 15px Georgia, serif'; g.fillText('Electrical & Horological', 128, 60);
+    g.strokeStyle = '#efe6cc'; g.lineWidth = 2.5; g.beginPath(); g.arc(128, 100, 20, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(128, 100); g.lineTo(128, 86); g.moveTo(128, 100); g.lineTo(138, 106); g.stroke();
+    g.font = '13px Georgia, serif'; g.fillText('Clocks wound · Wiring · Wireless', 128, 140);
+    g.fillStyle = '#1a1410'; g.font = 'bold 24px Georgia, serif'; g.fillText('OCTOBER 1974', 128, 184);
+    g.fillStyle = '#7d2a20'; g.fillRect(14, 202, 228, 2);
+    g.font = 'bold 14px Georgia, serif';
+    'SMTWTFS'.split('').forEach((d, i) => { g.fillStyle = i ? '#1a1410' : '#a01818'; g.fillText(d, 30 + i * 32.6, 220); });
+    g.font = '16px Georgia, serif'; g.strokeStyle = '#a01818'; g.lineWidth = 1.8;
+    for (let d = 1; d <= 31; d++) { const k = d + 1, x = 30 + (k % 7) * 32.6, y = 246 + Math.floor(k / 7) * 28;      // (the 1st was a Tuesday)
+      g.fillStyle = k % 7 ? '#1a1410' : '#a01818'; g.fillText(String(d), x, y);
+      if (d <= 21) { g.beginPath(); g.moveTo(x - 9, y + 8); g.lineTo(x + 9, y - 9); g.stroke(); } }
+    const ct = new THREE.CanvasTexture(c); ct.encoding = THREE.sRGBEncoding; ct.anisotropy = 4;
+    const m = new THREE.MeshPhongMaterial({ map: ct, shininess: 8, specular: 0x222222 }); m.userData.unique = true;
+    B.mesh(G.plane, m, -5.889, 1.72, -4.7, 0.3, 0.45, 1, Math.PI / 2);
+    B.box('brass', -5.888, 1.955, -4.7, 0.008, 0.012, 0.012); }
   // a long-case barometer and an umbrella stand by the arch, a settle against the west wall
   B.furniture('darkWood', -5.55, -3.65, 0, 0.5, 0.95, 1.3, 'settle');
   B.mesh(G.cyl, 'brass', -1.9, 0.3, -0.5, 0.32, 0.6, 0.32); for (const dx of [-0.06, 0.07]) B.mesh(G.post, 'black', -1.9 + dx, 0.75, -0.5, 0.025, 0.9, 0.025);
@@ -7466,8 +7740,8 @@ BM.buildFurnishings = function (B, game) {
   at('dining');
   B.furniture('wood', -15.05, 8.0, 0, 0.55, 1.05, 0.55, 'dining chair');   // the carvers at each end
   B.furniture('wood', -8.95, 8.0, 0, 0.55, 1.05, 0.55, 'dining chair');
-  for (const [i, z] of [[0, 7.4], [1, 8.0], [2, 8.6]]) decanter(-17.5, 0.9, z);
-  B.box('brass', -17.5, 0.92, 7.0, 0.3, 0.03, 0.4); bottle(-17.45, 0.94, 6.95, 'darkGlass');
+  for (const [i, z] of [[0, 7.4], [1, 8.0], [2, 8.6]]) decanter(-17.35, 0.9, z);
+  B.box('brass', -17.35, 0.915, 7.0, 0.3, 0.03, 0.4); bottle(-17.3, 0.93, 6.95, 'darkGlass');
   B.furniture('darkWood', -7.25, 11.4, 0, 1.3, 0.85, 0.45, 'serving table');
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'porcelain', -7.35, 0.86 + i * 0.015, 11.42, 0.24, 0.012, 0.24);
   // the epergne in the middle, one place laid at the head, a folded newspaper by it
@@ -7480,7 +7754,7 @@ BM.buildFurnishings = function (B, game) {
   B.picture(-12, 2.2, 11.78, Math.PI, 1.1, 0.75, 'landscape', 21);
   B.picture(-9.0, 2.0, 4.12, 0, 0.8, 0.6, 'stilllife', 22);
   B.box('fabricRed', -14.1, 1.8, 4.13, 0.06, 1.2, 0.02); B.box('brass', -14.1, 1.18, 4.14, 0.08, 0.1, 0.03);   // the bell pull
-  rug(-12, 0, 8.0, 6.0, 3.0, 0, 'carpet');
+  rug(-12, 0, 8.0, 6.0, 3.0, 0, 'blue');
 
   /* ================= THE DRAWING ROOM ================= */
   at('drawing');
@@ -7494,7 +7768,6 @@ BM.buildFurnishings = function (B, game) {
   for (const x of [15.02, 15.98]) { if (B.prop('china_vase', x, 1.42, 4.46, 0.55, x)) continue; B.box('porcelain', x, 1.5, 4.35, 0.1, 0.14, 0.06); B.mesh(G.sphere, 'porcelain', x, 1.62, 4.35, 0.08); }
   books(12.4, 0.45, 8.0, 3); B.box('paper', 12.7, 0.46, 7.85, 0.28, 0.01, 0.2, 0.2);
   B.picture(18 - 0.21, 2.3, 10.4, -Math.PI / 2, 0.7, 0.9, 'portrait', 31);
-  rug(12, 0, 8.4, 5.4, 4.0, 0, 'carpet');
 
   /* ================= THE LIBRARY ================= */
   at('library');
@@ -7533,7 +7806,6 @@ BM.buildFurnishings = function (B, game) {
     for (const e of [-1, 1]) B.mesh(G.cyl, 'brass', gx - Math.sin(tilt) * 0.245 * e, gy + Math.cos(tilt) * 0.245 * e, gz, 0.022, 0.03, 0.022);   // the pins at the poles
   }
   P.addWall(13.8, 14.2, -1.8, -1.4, 0, 1.3, { kind: 'furniture', tag: 'globe' });
-  rug(11, 0, 0.3, 4.0, 3.0, 0, 'carpet');
 
   /* ================= THE BACK SITTING ROOM ================= */
   at('back sitting');
@@ -7549,7 +7821,6 @@ BM.buildFurnishings = function (B, game) {
   { const tv = label('TV TIMES', -12.42, 0.456, -1.54, 0, 0.16, 0.2, { w: 96, h: 128, size: 16, bg: '#d8402c', fg: '#fff' }); tv.rotation.set(-Math.PI / 2, 0, 0.3); tv.updateMatrix(); }   // (lying on the table by the armchair)
   B.picture(-9.0, 1.9, -3.89, 0, 0.9, 0.6, 'portrait', 41);
   wallClock(-6.11, 2.2, 0.7, -Math.PI / 2, 0.16);
-  rug(-12.5, 0, 0.4, 3.6, 2.6, 0, 'carpet');
 
   /* ================= THE KITCHEN ================= */
   at('kitchen');
@@ -7569,7 +7840,7 @@ BM.buildFurnishings = function (B, game) {
     const p = B.mesh(G.cyl, 'brass', -13.84, 1.75, z, r, 0.07, r); p.rotation.z = Math.PI / 2; p.updateMatrix(); B.box('brass', -13.84, 1.75 + r / 2 + 0.08, z, 0.02, 0.18, 0.025); }
   B.box('iron', -13.86, 2.0, -9.6, 0.02, 0.02, 3.4);
   // the north wall: a run of base cupboards with a cream worktop, wall cupboards over, the calendar, the bread bin and the scales
-  B.furniture('white', -10.6, -4.43, 0, 3.4, 0.88, 0.62, 'kitchen cabinet');
+  B.furniture('white', -10.6, -4.43, 0, 3.4, 0.82, 0.62, 'kitchen cabinet');   // (its own top comes to 0.88: the worktop lies on that, and what stands on the worktop stands on it)
   B.boxE('linen', -12.32, -8.88, 0.88, 0.92, -4.76, -4.1);                                                    // the worktop
   for (let i = 0; i < 4; i++) { const x = -11.9 + i * 0.86;
     B.boxE('white', x - 0.38, x + 0.38, 2.0, 2.72, -4.46, -4.1);                                             // wall cupboards
@@ -7598,7 +7869,12 @@ BM.buildFurnishings = function (B, game) {
   if (!(B.prop && B.prop('wooden_bucket', -16.1, 0, -11.45, 0.9, 1.1, { shadow: true }))) B.mesh(G.cyl, 'metalDark', -16.1, 0.18, -11.45, 0.3, 0.36, 0.3);
   if (B.prop) B.prop('rubber_boots', -15.78, 0, -11.52, 0.94, 0.18, { shadow: true });
   // sacks and crocks under the shelves, onions on a nail, a slate keeping-shelf over the meat safe
-  for (const [x, z, h] of [[-15.2, -11.25, 0.62], [-14.65, -11.3, 0.5], [-15.0, -10.65, 0.55]]) { B.mesh(G.lowSphere, 'linen', x, h / 2, z, 0.5, h, 0.42); B.mesh(G.cyl, 'linen', x, h + 0.02, z, 0.2, 0.1, 0.2); }
+  // (sacks of hessian, slumped on their bottoms and tied at the neck: they had been smooth white balls with a lid on, and read as jars)
+  { const sack = BM.statuaryGeo('sack', () => { const q = new THREE.LatheGeometry([[0.001, 0], [0.3, 0], [0.43, 0.05], [0.49, 0.18], [0.5, 0.36], [0.47, 0.55], [0.38, 0.71], [0.23, 0.81], [0.12, 0.855], [0.1, 0.875], [0.125, 0.895], [0.2, 0.96], [0.235, 1.0], [0.19, 0.99], [0.06, 0.93], [0.001, 0.92]].map(p => new THREE.Vector2(p[0], p[1])), 14); q.computeVertexNormals(); return q; });
+    [[-15.2, -11.25, 0.66, 0.4], [-14.65, -11.3, 0.54, 2.1], [-15.0, -10.65, 0.6, 4.0]].forEach(([x, z, h, ry], i) => {
+      const s = B.mesh(sack, 'hessian', x, 0, z, 0.56, h, 0.5, ry); s.rotation.set((i - 1) * 0.07, ry, 0, 'YXZ'); s.updateMatrix();
+      B.mesh(G.cyl, 'darkWood', x + Math.sin(ry) * (i - 1) * 0.07 * h * 0.87, h * 0.874, z + Math.cos(ry) * (i - 1) * 0.07 * h * 0.87, 0.125, 0.014, 0.115);   // the string round its neck
+    }); }
   P.addWall(-15.5, -14.35, -11.55, -10.4, 0, 0.6, { kind: 'furniture', tag: 'sacks' });
   for (let i = 0; i < 4; i++) { if (i % 2 && B.prop('milk_churn', -17.5 + i * 0.42, 0, -5.05, 1.6, i * 1.3)) continue; B.mesh(G.cyl, 'porcelain', -17.5 + i * 0.42, 0.2, -5.05, 0.3, 0.4, 0.3); B.mesh(G.cyl, 'leather', -17.5 + i * 0.42, 0.42, -5.05, 0.31, 0.04, 0.31); }
   // (the slate shelf: into the corner on two iron brackets, and stopping short of the lamp, whose chimney had come up through it)
@@ -7618,7 +7894,7 @@ BM.buildFurnishings = function (B, game) {
   B.box('marble', 9.82, 1.2, -7.6, 0.16, 0.02, 0.62); for (const z of [-7.84, -7.36]) B.box('brass', 9.83, 1.18, z, 0.14, 0.02, 0.02);
   bottle(9.83, 1.21, -7.4, 'glass'); B.mesh(G.cyl, 'porcelain', 9.83, 1.26, -7.57, 0.07, 0.1, 0.07); B.mesh(G.cyl, 'darkGlass', 9.83, 1.28, -7.48, 0.045, 0.14, 0.045);
   B.furniture('wood', 6.55, -11.4, 0, 0.5, 0.85, 0.5, 'chair');
-  rug(8.4, 0, -9.0, 1.0, 0.7, 0, 'linen');
+  rug(8.4, 0.016, -9.0, 1.0, 0.7, 0, 'linen');   // (on the tiles, not under them)
 
   /* ================= THE BOOT ROOM ================= */
   at('service');
@@ -7666,7 +7942,6 @@ BM.buildFurnishings = function (B, game) {
   B.picture(-12.0, 6.2, 11.78, Math.PI, 0.5, 0.65, 'portrait', 51);
   label('THOU GOD\nSEEST ME', -17.79, 5.9, 10.5, Math.PI / 2, 0.36, 0.3, { w: 192, h: 160, size: 24, bg: '#e2d6b4', fg: '#6a1018' });
   B.mesh(G.cyl, 'porcelain', -13.4, 4.27, 9.0, 0.24, 0.14, 0.24);                                     // under the bed
-  rug(-12.0, 4.2, 7.9, 2.2, 0.9, 0, 'carpet');
 
   /* ================= BEDROOM 2 (the guest room) ================= */
   at('bedroom2', 'upper');
@@ -7676,7 +7951,6 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('darkWood', 17.3, 11.0, 4.2, 0.45, 0.45, 0.6, 'luggage stand');
   if (!B.prop('suitcase', 17.3, 4.65, 11.0, 0.82, Math.PI / 2, { lay: true })) { B.box('leather', 17.3, 4.82, 11.0, 0.42, 0.24, 0.62); B.box('brass', 17.08, 4.86, 11.0, 0.02, 0.04, 0.12); }   // a suitcase, still packed
   B.picture(12.0, 6.2, 11.78, Math.PI, 0.6, 0.45, 'landscape', 61);
-  rug(12.0, 4.2, 7.9, 1.8, 0.9, 0, 'carpet');
 
   /* ================= ELEANOR'S SITTING ROOM ================= */
   at("eleanor's sitting room", 'upper');
@@ -7686,7 +7960,6 @@ BM.buildFurnishings = function (B, game) {
   P.addWall(-17.5, -17.1, 1.7, 2.1, 4.2, 6.2, { kind: 'furniture', tag: 'birdcage stand' });
   books(-9.15, 4.96, 0.72, 3, 0.4); B.box('paper', -9.3, 4.97, 0.3, 0.3, 0.004, 0.22, -0.2); B.mesh(G.cyl, 'black', -8.9, 5.0, 0.75, 0.05, 0.07, 0.05);
   for (let i = 0; i < 5; i++) { const d = B.mesh(G.plane, BM.crayonMat(i), -16.5 + i * 0.36, 5.78 + (i % 2) * 0.18, -3.887, 0.28, 0.21, 1, 0); d.rotation.z = (rnd() - 0.5) * 0.15; d.updateMatrix(); }   // her drawings, in crayon, pinned to the wall over the day bed (31-furniture)
-  rug(-12.5, 4.2, 0.6, 3.2, 2.2, 0, 'carpet');
 
   /* ================= THE GALLERY ================= */
   at('gallery', 'upper');
@@ -7700,7 +7973,7 @@ BM.buildFurnishings = function (B, game) {
     if (B.prop(x < 10 ? 'marble_bust' : 'lion_head', x, 5.3, -3.35, x < 10 ? 0.95 : 0.9, 0, { reach: 24 })) continue;      // a marble head, and a lion's in bronze
     B.mesh(G.sphere, 'statue', x, 5.55, -3.35, 0.26, 0.32, 0.24); B.mesh(G.cyl, 'statue', x, 5.38, -3.35, 0.36, 0.14, 0.24);
   }
-  runner(7, 17, -0.45, 0.45, 4.2);
+  runner(7, 17, -0.45, 0.45, 4.216);   // (on the boards: it had been laid under them)
 
   /* ================= THE LANDING AND UPPER CORRIDORS ================= */
   at('upper corridor', 'upper');
@@ -7740,7 +8013,7 @@ BM.buildFurnishings = function (B, game) {
   B.box('iron', -5.86, 5.5, -7.25, 0.05, 0.05, 0.3); B.box('iron', -5.84, 5.5, -7.35, 0.08, 0.12, 0.04);
   label('Thou God\nseest me\nE.B. aged 9', -17.79, 5.8, -8.0, Math.PI / 2, 0.32, 0.28, { w: 192, h: 160, size: 22, bg: '#e2d6b4', fg: '#2a3a6a' });
   for (let i = 0; i < 6; i++) B.box('black', -6.111, 4.5 + i * 0.18, -7.24 + (i % 2) * 0.01, 0.004, 0.004, 0.11 - (i % 3) * 0.015); // a height chart: pencil marks on the wall by the door
-  rug(-13.0, 4.2, -9.0, 1.4, 1.0, 0, 'carpet');
+  rug(-13.0, 4.2, -9.0, 1.4, 1.0, 0, 'red');
 
   /* ================= THE LINEN ROOM ================= */
   at('upper corridor', 'upper'); // the linen presses along the back of the landing
@@ -7759,7 +8032,7 @@ BM.buildFurnishings = function (B, game) {
   for (let i = 0; i < 3; i++) doll(15.0 + i * 0.3, 4.72, -10.5, 0, ['dollDress', 'fabricCream', 'flowersPurple'][i]);   // (lying on the cot's mattress)
   B.box('wood', 16.8, 4.81, -7.0, 0.34, 0.12, 0.16); B.mesh(G.wedge, 'darkWood', 16.8, 4.87, -7.0, 0.36, 0.14, 0.17); // Noah's ark on the toy chest
   label('A was an Apple\nB was a Bear', 15.4, 5.7, -11.79, 0, 0.6, 0.4, { w: 256, h: 160, size: 22, bg: '#e8e0c8' });
-  rug(12.0, 4.2, -9.4, 2.2, 1.6, 0, 'carpet');
+  rug(12.0, 4.2, -9.4, 2.2, 1.6, 0, 'blue');
 
   /* ================= THE ATTIC ================= */
   at('attic', 'attic');
@@ -8369,8 +8642,13 @@ BM.buildSwitchboards = function (B, game) {
     },
   });
   // the gate release gets a proper label too
-  B.mesh(G.plane, labelMat('GATES', { w: 192, h: 64, size: 34 }), -6.36, 1.86, 83.2, 0.26, 0.09, 1, -Math.PI / 2);
-  B.mesh(G.plane, labelMat('UP · LOCK\nDOWN · RELEASE', { w: 256, h: 96, size: 22, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.235, 1.65, 83.2, 0.2, 0.075, 1, -Math.PI / 2);
+  // (a plate screwed to the wall over the box, and three cards inside it: the first had hung in the air 16 cm off the wall, and the
+  //  other was inside the thickness of the door)
+  B.box('black', -6.206, 1.86, 83.2, 0.012, 0.11, 0.3);
+  B.mesh(G.plane, labelMat('GATES', { w: 192, h: 64, size: 34 }), -6.2135, 1.86, 83.2, 0.26, 0.09, 1, -Math.PI / 2);
+  B.mesh(G.plane, labelMat('UP · LOCK\nDOWN · RELEASE', { w: 256, h: 96, size: 22, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.2165, 1.69, 83.2, 0.2, 0.075, 1, -Math.PI / 2);
+  B.mesh(G.plane, labelMat('GATES', { w: 160, h: 48, size: 24, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.2165, 1.2, 83.12, 0.11, 0.033, 1, -Math.PI / 2);
+  B.mesh(G.plane, labelMat('SIDE GATE', { w: 160, h: 48, size: 24, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.2165, 1.2, 83.29, 0.11, 0.033, 1, -Math.PI / 2);
 
   /* ---- the estate lighting panel ---- */
   board({
@@ -9137,7 +9415,7 @@ BM.buildInterior = function (B, game) {
       if (l) { B.mesh(G.disc, 'cream', l.pos.x, c - 0.015, l.pos.z, S.rose).rotation.x = Math.PI / 2; B.mesh(G.disc, 'anaglypta', l.pos.x, c - 0.03, l.pos.z, S.rose * 0.7).rotation.x = Math.PI / 2; B.mesh(G.disc, 'cream', l.pos.x, c - 0.045, l.pos.z, S.rose * 0.35).rotation.x = Math.PI / 2; }
     }
     // floors: Minton tiles in the hall; a parquet border round the carpet in the reception rooms
-    if (S.floor === 'minton') B.boxE('minton', x0 + 0.1, x1 - 0.1, f + 0.012, f + 0.022, z0 + 0.1, z1 - 0.1);
+    if (S.floor === 'minton') B.boxE('minton', x0 + 0.1, x1 - 0.1, f + 0.012, f + 0.033, z0 + 0.1, z1 - 0.1);   // (a hair over the stone slab the hall is built on: the tiles had been laid under it, and the hall floor showed blank)
     if (S.floor === 'parquet') {
       B.boxE('parquet', x0 + 0.1, x1 - 0.1, f + 0.008, f + 0.016, z0 + 0.1, z0 + 0.6); B.boxE('parquet', x0 + 0.1, x1 - 0.1, f + 0.008, f + 0.016, z1 - 0.6, z1 - 0.1);
       B.boxE('parquet', x0 + 0.1, x0 + 0.6, f + 0.008, f + 0.016, z0 + 0.1, z1 - 0.1); B.boxE('parquet', x1 - 0.6, x1 - 0.1, f + 0.008, f + 0.016, z0 + 0.1, z1 - 0.1);
@@ -11627,7 +11905,7 @@ BM.buildCoachHouse = function (B, game) {
   P.rect(x0 - 0.3, x1 + 0.3, z0 - 0.3, z1 + 0.3, CH.top + 0.2, CH.top, 'coach-house-roof');
 
   // the sitting room over the garage: a sofa and chairs round a rug, a table by the back window, a kitchen corner
-  B.box('carpet', 39.2, U + 0.01, 0.6, 4.4, 0.01, 3.0);
+  B.box('carpet', 39.2, U + 0.01, 0.6, 4.4, 0.01, 3.0); BM.layRug(B, 39.2, 0.6, 4.4, 3.0, U + 0.0175, 'blue');
   B.furniture('fabricGreen', 39.2, 2.6, U, 2.4, 0.9, 0.9, 'sofa');
   B.furniture('fabricCream', 36.3, 0.3, U, 0.85, 0.9, 0.85, 'armchair');
   B.furniture('fabricCream', 42.2, 0.3, U, 0.85, 0.9, 0.85, 'armchair');
@@ -11755,7 +12033,7 @@ BM.buildEstatePlaces = function (B, game) {
     if (glowR) glow(l, x, LK.y + 0.02, z, glowR);
     return l;
   };
-  const hay = BM.matte({ color: 0xb09a62 });
+  const hay = BM.M('hay'), hay2 = BM.matte({ color: 0x8c7846 }), hay3 = BM.matte({ color: 0xcdb873 }), straw = BM.M('straw');   // (hay and straw: stalks, not a plain fawn: 31f)
   const white = 'white';
 
   /* ======================= THE GLASS HOUSE ======================= */
@@ -11866,12 +12144,20 @@ BM.buildEstatePlaces = function (B, game) {
       B.boxE('shutter', x - 1.85, x - 0.65, 1.2, 2.2, z1 + 0.16, z1 + 0.21);                        // the top leaf, back against the wall
       B.boxE('iron', x - 0.7, x - 0.62, 1.65, 1.68, z1 + 0.16, z1 + 0.24);
       B.mesh(G.plane, BM.labelMat(names[i], { w: 256, h: 64, size: 36, bg: '#3a2e1a', fg: '#d8b860', border: '#7a6a3a' }), x, 2.45, z1 + 0.16, 0.7, 0.18, 1);
-      B.boxE(hay, x - 1.35, x + 1.35, 0, 0.04, z0 + 0.2, z1 - 0.2);
+      B.boxE(straw, x - 1.35, x + 1.35, 0, 0.04, z0 + 0.2, z1 - 0.2);
       // (a hay rack of iron bars leaning out from the wall, the hay standing out of the top of it: it was a shut wooden box with the hay inside)
       B.boxE('iron', x - 0.6, x + 0.6, 1.34, 1.37, z0 + 0.16, z0 + 0.2); B.boxE('iron', x - 0.6, x + 0.6, 1.94, 1.97, z0 + 0.5, z0 + 0.53);
       for (const e of [-1, 1]) B.boxE('iron', x + e * 0.6 - 0.012, x + e * 0.6 + 0.012, 1.94, 1.97, z0 + 0.16, z0 + 0.5);
       for (let k = 0; k <= 10; k++) { const b = B.mesh(G.post, 'iron', x - 0.59 + k * 0.118, 1.655, z0 + 0.348, 0.018, 0.68, 0.018); b.rotation.x = 0.49; b.updateMatrix(); }
       B.boxE(hay, x - 0.55, x + 0.55, 1.42, 1.72, z0 + 0.17, z0 + 0.3); B.boxE(hay, x - 0.56, x + 0.56, 1.7, 2.04, z0 + 0.17, z0 + 0.46);
+      // (stalks of it sticking out through the bars and over the top, and loose over the straw of the floor: the hay had been two
+      //  smooth blocks, the bedding a flat sheet)
+      { const q = BM.mulberry32(700 + i * 31), wisp = (wx, wy, wz, len, flat, up) => { const w = B.box(q() < 0.5 ? hay3 : hay2, wx, wy, wz, len, 0.008, 0.008, q() * Math.PI);
+          w.rotation.set(0, w.rotation.y, flat ? (q() - 0.5) * 0.25 : up ? (q() < 0.5 ? -1 : 1) * (0.7 + q() * 0.7) : (q() - 0.5) * 1.5, 'YXZ'); w.updateMatrix(); };
+        for (let k = 0; k < 40; k++) wisp(x - 0.52 + q() * 1.04, 1.46 + q() * 0.56, z0 + 0.24 + q() * 0.26, 0.18 + q() * 0.24, false);        // out between the bars
+        for (let k = 0; k < 26; k++) wisp(x - 0.54 + q() * 1.08, 2.03 + q() * 0.05, z0 + 0.2 + q() * 0.26, 0.14 + q() * 0.2, false, true);   // a ragged top to it
+        for (let k = 0; k < 8; k++) wisp(x - 0.5 + q() * 1.0, 1.3 - q() * 0.12, z0 + 0.2 + q() * 0.1, 0.12 + q() * 0.14, false, true);         // and a few hanging out below
+        for (let k = 0; k < 22; k++) wisp(x - 1.2 + q() * 2.4, 0.046 + q() * 0.01, z0 + 0.4 + q() * (z1 - z0 - 0.9), 0.2 + q() * 0.3, true); }
       B.mesh(G.cyl, 'metal', x + 0.9, 0.18, z0 + 0.5, 0.32, 0.36, 0.32);
       glow(estate('stables', { id: 'stable-lantern' + i, name: 'Stable lantern', kind: 'incandescent', style: 'lantern', pos: [x + 0.98, 2.35, z1 + 0.32], nz: 1, colour: 0xffbe70, target: 1.0, range: 7 }), x + 0.4, 0.05, z1 + 1.3, 1.7);
     });
@@ -11941,7 +12227,8 @@ BM.buildEstatePlaces = function (B, game) {
     B.mesh(G.post, 'iron', -48.47, 0.95, 9.4, 0.035, 0.5, 0.035); { const sp = B.mesh(G.post, 'iron', -48.56, 1.18, 9.4, 0.03, 0.2, 0.03); sp.rotation.z = Math.PI / 2; sp.updateMatrix(); }   // the stand pipe and its spout over the end
     B.solid('stone', -42.6, -41.6, 0, 0.3, 5.6, 6.4, { kind: 'furniture', tag: 'mounting block' });
     B.boxE('stone', -42.6, -42.1, 0.3, 0.6, 5.6, 6.4);
-    for (const [x, z, y] of [[-57.3, 6.2, 0], [-56.2, 6.2, 0], [-56.75, 6.2, 0.5]]) B.solid(hay, x - 0.5, x + 0.5, y, y + 0.5, z - 0.4, z + 0.4, { kind: 'furniture', tag: 'hay bale' });
+    for (const [x, z, y] of [[-57.3, 6.2, 0], [-56.2, 6.2, 0], [-56.75, 6.2, 0.5]]) { B.solid(hay, x - 0.5, x + 0.5, y, y + 0.5, z - 0.4, z + 0.4, { kind: 'furniture', tag: 'hay bale' });
+      for (const e of [-0.24, 0.24]) B.box(hay2, x + e, y + 0.25, z, 0.012, 0.508, 0.808); }   // (two strings of twine round each bale)
     post('stables', 'stable-yard-lamp-w', 'Stable yard lamp', -57.4, 11.3, 2.7);
     post('stables', 'stable-yard-lamp-e', 'Stable yard lamp', -41.0, 11.3, 2.7);
   }
@@ -13064,7 +13351,7 @@ class EstateMap {
       if (lit && g.createRadialGradient) { const r = 46, gr = g.createRadialGradient(X(cx), Y(cz), 2, X(cx), Y(cz), r); gr.addColorStop(0, 'rgba(255,200,80,0.55)'); gr.addColorStop(1, 'rgba(255,200,80,0)'); g.fillStyle = gr; g.fillRect(X(cx) - r, Y(cz) - r, r * 2, r * 2); }
       const ly = pl.rect && !pl.outline && !pl.maze ? Y(pl.rect[2]) - 7 : (pl.lake ? Y(cz - 7) : Y(cz)) + (pl.lake ? 0 : pl.circle ? pl.circle[2] * S + 15 : 5);
       g.font = pl.big ? '18px Georgia, serif' : 'italic 14px Georgia, serif';
-      g.fillStyle = v[pl.id] ? '#2a1e0e' : 'rgba(58,44,26,0.55)';
+      g.fillStyle = pl.big ? (v[pl.id] ? '#f0e4c0' : 'rgba(240,228,192,0.7)') : v[pl.id] ? '#2a1e0e' : 'rgba(58,44,26,0.55)';   // (the house's name in pale ink: its block is dark)
       g.fillText((v[pl.id] ? '✓ ' : '') + pl.name + (lit ? ' ●' : ''), pl.big ? X(cx) : X(cx), pl.big ? Y(cz) + 6 : ly);
     }
     // Eleanor's things, where you found them
@@ -13087,6 +13374,35 @@ class EstateMap {
   close() { if (this.el) this.el.style.display = 'none'; }
 }
 BM.EstateMap = EstateMap;
+
+/* The same plan framed on a wall (the lodge, the stair hall): the paper and the ink, and every place's name. It is drawn once the
+   whole estate has been built (the paths are on it), so the material is handed out first and its sheet filled in afterwards. */
+let wallPlan = null;
+BM.estatePlanMat = function () {
+  if (wallPlan) return wallPlan.mat;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d'); if (g && g.fillRect) { g.fillStyle = '#d8c69c'; g.fillRect(0, 0, 1024, 1024); }
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  const mat = new THREE.MeshPhongMaterial({ map: tex, shininess: 6, specular: 0x111111 }); mat.userData.unique = true;
+  wallPlan = { c, tex, mat }; return mat;
+};
+BM.drawWallPlan = function (game) {
+  if (!wallPlan) return;
+  const g = wallPlan.c.getContext('2d'); if (!g || !g.drawImage) return;
+  const sheet = document.createElement('canvas'); sheet.width = W; sheet.height = H;
+  const s = sheet.getContext('2d'); if (!s || !s.drawImage) return;
+  s.drawImage(drawBase(game), 0, 0);
+  s.textAlign = 'center';
+  for (const pl of PLACES) {
+    const [cx, cz] = centre(pl);
+    const ly = pl.rect && !pl.outline && !pl.maze ? Y(pl.rect[2]) - 7 : (pl.lake ? Y(cz - 7) : Y(cz)) + (pl.lake ? 0 : pl.circle ? pl.circle[2] * S + 15 : 5);
+    s.font = pl.big ? '18px Georgia, serif' : 'italic 14px Georgia, serif';
+    s.fillStyle = pl.big ? '#f0e4c0' : '#2a1e0e';
+    s.fillText(pl.name, X(cx), pl.big ? Y(cz) + 6 : ly);
+  }
+  g.drawImage(sheet, 0, 0, 1024, 1024);                 // (a square sheet for the graphics card; the frame it hangs in gives it its shape back)
+  wallPlan.tex.needsUpdate = true;
+};
 
 BM.updateMap = function (game, dt) {
   const m = game.map; if (!m) return;
@@ -13138,8 +13454,9 @@ BM.buildPolish = function (B, game) {
   B.picture(3.88, 1.95, -3.62, -Math.PI / 2, 0.55, 0.42, 'landscape', 91);
   B.picture(3.88, 1.95, -0.98, -Math.PI / 2, 0.55, 0.42, 'landscape', 92);
   B.picture(5.88, 1.95, -8.5, -Math.PI / 2, 0.6, 0.45, 'landscape', 93);
-  B.box('gilt', -5.87, 1.95, -3.65, 0.03, 0.72, 1.1);
-  B.mesh(G.plane, BM.labelMat('PLAN OF THE\nBLACKTHORN ESTATE\n1961', { w: 256, h: 160, size: 22, bg: '#d8c69c', fg: '#3a2c1a', border: '#8a7044' }), -5.85, 1.95, -3.65, 1.0, 0.62, 1, Math.PI / 2);
+  // (the plan itself, the surveyor's sheet of 1961 (49p), in a tall gilt frame over the settle: it had been a card with a title on it)
+  B.box('gilt', -5.87, 1.95, -3.65, 0.03, 1.1, 0.92);
+  B.mesh(G.plane, BM.estatePlanMat(), -5.853, 1.95, -3.65, 0.82, 1.0, 1, Math.PI / 2);
   // a long-case barometer and a brass dinner gong by the arch
   B.box('darkWood', -0.95, 1.6, -0.14, 0.18, 1.0, 0.04); B.mesh(G.cyl, 'brass', -0.95, 1.95, -0.17, 0.14, 0.02, 0.14).rotation.x = Math.PI / 2;
   B.box('darkWood', 1.6, 0.6, -0.5, 0.06, 1.2, 0.06); B.box('darkWood', 2.4, 0.6, -0.5, 0.06, 1.2, 0.06); B.box('darkWood', 2.0, 1.18, -0.5, 0.86, 0.05, 0.06);
@@ -13191,7 +13508,7 @@ BM.buildPolish = function (B, game) {
   B.room = 'bathroom';
   B.box('chrome', 9.86, 1.1, -9.5, 0.04, 0.04, 0.9); for (const z of [-9.9, -9.1]) B.box('chrome', 9.88, 1.1, z, 0.04, 0.04, 0.04);
   BM.towel(B, 'linen', 9.86, 1.1, -9.5, 0.7, 0.45, { back: 0.38, r: 0.03, ry: -Math.PI / 2 });   // a towel over the rail (31f-linen)
-  B.box('fabricCream', 8.6, 0.012, -10.0, 0.9, 0.012, 0.55);                                 // the bath mat
+  B.box('fabricCream', 8.6, 0.027, -10.0, 0.9, 0.014, 0.55);                                 // the bath mat (on the tiles: it had been under them)
   // (the shelf over the basin, with its bottles and the candle, is under the looking-glass: 46b-furnish)
   B.mesh(G.cyl, 'wicker', 6.5, 0.29, -10.4, 0.42, 0.58, 0.42); B.mesh(G.cyl, 'wicker', 6.5, 0.588, -10.4, 0.46, 0.036, 0.46); B.mesh(G.cyl, 'wicker', 6.5, 0.016, -10.4, 0.44, 0.032, 0.44); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
   B.box('linen', 6.47, 0.63, -10.4, 0.32, 0.05, 0.27, 0.3);
@@ -15536,7 +15853,7 @@ BM.buildLamps = function (B, game) {
     game.fires.push(f); L.candelabra.push(f);
     return f;
   };
-  candelabrum('candelabrum-dining', 'dining', -17.5, 0.9, 8.3, 5, Math.PI / 2, 'ground', [1, 0]);   // on the sideboard, between two of the decanters
+  candelabrum('candelabrum-dining', 'dining', -17.35, 0.9, 8.3, 5, Math.PI / 2, 'ground', [1, 0]);   // on the sideboard, between two of the decanters
   candelabrum('candelabrum-drawing', 'drawing', 14.7, 1.42, 4.45, 3);   // on the mantel shelf, the pair of the one at its other end (46-dressing)
   B.levelName = 'ground'; B.room = null;
 };
@@ -18180,7 +18497,7 @@ BM.buildProps = function (B, game) {
   /* ---------------------------------------------------------------- THE HOUSE: GROUND FLOOR ---- */
   at('dining');
   put('goblet', -6.92, 0.85, 11.4, 0.7, 0.4); put('goblet', -6.74, 0.85, 11.46, 0.7, 1.9);        // on the serving table, by the plates
-  put('brass_urn', -17.5, 0.9, 9.0, 1.4, 0.3);                                                       // at the end of the sideboard
+  put('brass_urn', -17.35, 0.9, 9.0, 1.4, 0.3);                                                       // at the end of the sideboard
 
   at('drawing');
   put('chess_set', 12.07, 0.45, 8.3, 0.75, 0.12);                                                    // a game left on the tea table
@@ -22128,6 +22445,8 @@ class Game {
     BM.buildEndWorld(this.B, this);
     BM.buildFxMax(this.B, this);
     this.map = new BM.EstateMap(this);
+    if (BM.drawWallPlan) BM.drawWallPlan(this);          // the framed plans on the walls (49p): drawn now that every path is laid
+    if (BM.settleFallen) BM.settleFallen(this.B);        // fallen plaster comes to rest on the carpets and tiles (46)
     BM.buildGlimpses(this.B, this);
     if (BM.buildProps) BM.buildProps(this.B, this);     // the small real things, room by room (49zo)
   }
@@ -24045,9 +24364,10 @@ BM.buildHalcyon = function (B, game) {
 
   /* ================= INSIDE: THE SMART LIGHTS ================= */
   B.zone = 'mansion';
-  const room = (name, level, x0, x1, z0, z1, ceil, sw, step) => {
+  const room = (name, level, x0, x1, z0, z1, ceil, sw, step, move) => {
     B.room = name; B.levelName = level; const ids = []; step = step || 3.2;
-    for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) ids.push(downlight(B, game, name.replace(/\W+/g, '-') + '-' + Math.round(x * 10) + '-' + Math.round(z * 10), 'Downlight', x, ceil, z).id);
+    // (move: a row of the grid that would land on a partition is set to one side of it, keeping its name)
+    for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) ids.push(downlight(B, game, name.replace(/\W+/g, '-') + '-' + Math.round(x * 10) + '-' + Math.round(z * 10), 'Downlight', move && move[x] !== undefined ? move[x] : x, ceil, z).id);
     return ids;
   };
   const sw = (name, level, ids, pos, n) => keypad(B, game, 'k-' + name.replace(/\W+/g, '-'), name.charAt(0).toUpperCase() + name.slice(1) + ' lights', pos, n, ids);
@@ -24068,7 +24388,7 @@ BM.buildHalcyon = function (B, game) {
   const gar = room('garage', 'ground', GA.x0, GA.x1, GA.z0, GA.z1, GA.h, 0, 4);
   sw('garage', 'ground', gar, [GA.x1 - 0.32, 1.3, 9.0], [-1, 0]);
   // first floor
-  const master = room('master suite', 'upper', 8, 26, -18, 2, ROOF - 0.3, 0, 4);
+  const master = room('master suite', 'upper', 8, 26, -18, 2, ROOF - 0.3, 0, 4, { 18: 17.3 });   // (the row at x 18 was inside the wall between the bedroom and its bathroom)
   sw('master suite', 'upper', master, [8.12, F1 + 1.3, -2.8], [1, 0]);
   const guest = room('guest room', 'upper', -26, -8, -18, 2, ROOF - 0.3, 0, 4);
   sw('guest room', 'upper', guest, [-8.12, F1 + 1.3, -2.8], [-1, 0]);
@@ -25261,7 +25581,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   const tv = canvasMat(256, 144, (g) => { const gr = g.createLinearGradient(0, 0, 256, 144); gr.addColorStop(0, '#0a1a2a'); gr.addColorStop(1, '#16324a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 144); g.fillStyle = '#5ad0ff'; g.font = 'bold 20px sans-serif'; g.fillText('HIIT · 32:00', 20, 40); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('Heart rate 128', 20, 70); g.fillText('Calories 412', 20, 92); g.fillStyle = '#ff5a8a'; g.fillRect(20, 110, 150, 8); });
   B.box('hBlackSteel', W.x0 + 0.03, 1.8, -10, 0.04, 1.3, 2.26); B.mesh(G.plane, tv, W.x0 + 0.052, 1.8, -10, 2.2, 1.24, 1, Math.PI / 2);
   const gymL = roomLights('gym', 'ground', W.x0, W.x1, W.z0, W.split, W.h, 3.4);
-  keypad('gym', gymL, [30, 1.3, W.split - 0.12], [0, -1]);
+  keypad('gym', gymL, [30, 1.3, W.split - 0.14], [0, -1]);   // (on the face of the mirror: it had been inside the mirror's thickness)
   // the spa
   B.room = 'spa';
   B.boxE('hTravertine', W.x0, W.x1, 0.02, 0.03, W.split, W.z1);
@@ -25723,7 +26043,7 @@ BM.buildHalcyonGrounds = function (B, game) {
   BM.KIT.roundTable(B, 44, 69.6, 0.02, 0.45, 0.4, { top: 'hTravertine' });
   BM.KIT.plant(B, 41.0, 77.1, 0.02, 'fig', 2.0);
   const ghIds = []; for (let x = GH.x0 + 2; x < GH.x1; x += 4) for (let z = GH.z0 + 2; z < GH.z1; z += 4) ghIds.push(led({ group: 'hguest', id: 'gh-' + x + '-' + z, name: 'Guest house light', pos: [x, GH.h - 0.05, z], colour: 0xffe6c8, target: 0.85, range: 7, corona: 0.2, glow: [x, GH.h - 0.015, z, 0.16, 0.02, 0.16] }).id);
-  led({ group: 'hguest', id: 'gh-porch', name: 'Guest house porch', pos: [GH.x0 - 0.6, GH.h - 0.1, 72], colour: 0xfff0dc, target: 0.8, range: 6, corona: 0.3, glow: [GH.x0 - 0.6, GH.h + 0.28, 72, 0.6, 0.02, 3] });
+  led({ group: 'hguest', id: 'gh-porch', name: 'Guest house porch', pos: [GH.x0 - 0.6, GH.h - 0.1, 72], colour: 0xfff0dc, target: 0.8, range: 6, corona: 0.3, glow: [GH.x0 - 0.6, GH.h - 0.012, 72, 0.6, 0.02, 3] });   // (under the canopy: its lit panel had been inside the slab)
   // a path to it from the drive
   B.zone = 'exterior'; B.room = 'grounds';
   for (let i = 0; i < 9; i++) { const x = 12 + i * 3.3, z = 70 + Math.sin(i * 0.6) * 1.2; B.box(M.paver, x, 0.01, z, 1.2, 0.02, 1.2, i * 0.2); }
@@ -26236,7 +26556,7 @@ BM.buildHalcyonDetail = function (B, game) {
   for (let i = 0; i < 3; i++) { B.mesh(G.cyl, 'hTerracotta', 18.1 + i * 0.25, 1.64, 1.8, 0.12, 0.1, 0.12); for (let k = 0; k < 6; k++) B.mesh(G.sphere, 'hHerb', 18.1 + i * 0.25 + Math.cos(k) * 0.03, 1.73 + (k % 2) * 0.03, 1.8 + Math.sin(k) * 0.03, 0.07); }
   B.mesh(G.cyl, 'hKettle', 22.75, 1.0, 1.55, 0.18, 0.2, 0.18); B.box('hKettle', 22.86, 1.06, 1.55, 0.04, 0.12, 0.04);
   // a breakfast table by the glass: a round travertine top, four chairs, a brass drum pendant over it
-  K.rug(B, 21.5, -14.6, 0, 2.6, 2.6, 0, { mat: 'hRugCream', border: 'hRugGrey' });
+  K.rug(B, 21.5, -14.6, 0.026, 2.6, 2.6, 0, { mat: 'hRugCream', border: 'hRugGrey' });   // (on the floor slab, like the rest: it had been laid under it)
   K.roundTable(B, 21.5, -14.6, 0.012, 0.6, 0.75, { top: 'hTravertine', base: 'hBronze' });
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; K.diningChair(B, 21.5 + Math.sin(a) * 0.85, -14.6 + Math.cos(a) * 0.85, 0.012, a + Math.PI, { wood: 'hOak', mat: 'hBoucle' }); }
   K.vase(B, 21.5, 0.762, -14.6, 0.8);
@@ -26248,7 +26568,7 @@ BM.buildHalcyonDetail = function (B, game) {
 
   /* ================= THE HALLS ================= */
   B.room = 'atrium';
-  K.rug(B, 0, 7.4, 0, 4.2, 5.6, 0, { mat: 'hRugGrey', border: 'hRugCream' });
+  K.rug(B, 0, 7.4, 0.026, 4.2, 5.6, 0, { mat: 'hRugGrey', border: 'hRugCream' });   // (the same)
   // east: a long console against the cinema wall, lamps, a big canvas; a pair of chairs
   K.credenza(B, 13.7, 9.0, 0, 2.8, -Math.PI / 2, { mat: 'hWalnut' });
   K.art(B, 13.93, 2.1, 9.0, 2.6, 1.6, -Math.PI / 2, 6);

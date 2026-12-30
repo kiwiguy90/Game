@@ -104,8 +104,12 @@ function tex(name) {
     }); break;
     case 'carpet': t = canvasTex(128, (g, s, r) => {
       speckle(g, s, r, '#5a1a1e', 0.15, 2500, 1.5);
-      g.strokeStyle = 'rgba(200,150,60,0.35)'; g.lineWidth = 3; g.strokeRect(8, 8, s - 16, s - 16);
-      g.beginPath(); g.moveTo(s / 2, 20); g.lineTo(s - 20, s / 2); g.lineTo(s / 2, s - 20); g.lineTo(20, s / 2); g.closePath(); g.stroke();
+      // a small all-over figure, as a Wilton has: a trellis of dull gold with a flower at each crossing. (It had been one square and
+      // one diamond of thin line, two and a half metres across, repeated over every carpet in the house.)
+      g.strokeStyle = 'rgba(200,150,60,0.2)'; g.lineWidth = 1.4;
+      for (let i = -s; i < s * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + s, s); g.moveTo(i, s); g.lineTo(i + s, 0); g.stroke(); }
+      g.fillStyle = 'rgba(214,170,84,0.42)';
+      for (let y = 0; y <= s; y += 16) for (let x = (y / 16 % 2) * 16; x <= s; x += 32) { g.beginPath(); g.arc(x, y, 2.8, 0, Math.PI * 2); g.fill(); }
     }); break;
     case 'stone': t = canvasTex(128, (g, s, r) => {
       speckle(g, s, r, '#8d8678', 0.18, 1500, 2);
@@ -495,7 +499,7 @@ const MAT_DEFS = {
   wallpaperBlue: [0x6a7896, 'wallpaper', 0.6, 6],
   panel: [0xb09080, 'panel', 0.8, 18, { bump: 2 }],
   floor: [0xb8a890, 'floorboards', 0.5, 20, { bump: 1.5 }],
-  carpet: [0xb09090, 'carpet', 0.4, 2],
+  carpet: [0xb09090, 'carpet', 1.0, 2],
   stone: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5, weather: true }],
   flag: [0xb0aca2, 'stone', 0.35, 4, { bump: 2.5 }],   // stone flags underfoot: the cellar, the porch
   limestone: [0xffffff, 'limestone', 0.25, 3],
@@ -595,7 +599,7 @@ const MAT_DEFS = {
   chrome: [0xcfd4d8, null, 0, 150],
   frame: [0x3a2618, null, 0, 30],
   gilt: [0x8c6a2c, null, 0, 70],
-  canvas: [0x3a3028, null, 0, 6],
+  canvas: [0x3a3028, null, 0, 6], hessian: [0xb39868, null, 0, 2],
   podGlass: [0x6fdc8a, null, 0, 100, { transparent: true, opacity: 0.28, depthWrite: false }],
   glass: [0x9fb6c2, null, 0, 120, { transparent: true, opacity: 0.16, depthWrite: false }],
   scorch: [0x050403, null, 0, 0, { transparent: true, opacity: 0.85, depthWrite: false }],
@@ -641,7 +645,7 @@ const PBR = {   // and by name, where a material wants something of its own
   // what was plain colour: now timber, cloth and hide
   wood: { p: 'walnut', local: true, r: 0.62, macro: 0.1 }, darkWood: { p: 'mahogany', local: true, r: 0.55, s: 0.9, macro: 0.1 }, frame: { p: 'mahogany', local: true, r: 0.5, s: 0.9, macro: 0.1 },
   fabricRed: { p: 'velvet', local: true, s: 0.4, r: 1.25, macro: 0.1 }, fabricGreen: { p: 'velvet', local: true, s: 0.4, r: 1.25, macro: 0.1 }, fabricCream: { p: 'linen', local: true, s: 0.35, r: 1.4, macro: 0.1 },
-  leather: { p: 'leather', local: true, r: 0.75, s: 0.6, macro: 0.1 }, dollDress: { p: 'linen', local: true, s: 0.15, r: 1.4 }, canvas: { p: 'linen', local: true, s: 0.3, r: 1.4 },
+  leather: { p: 'leather', local: true, r: 0.75, s: 0.6, macro: 0.1 }, dollDress: { p: 'linen', local: true, s: 0.15, r: 1.4 }, canvas: { p: 'linen', local: true, s: 0.3, r: 1.4 }, hessian: { p: 'linen', local: true, s: 0.5, r: 1.5 },
   // metals
   brass: { m: 1, r: 0.36 }, gilt: { m: 1, r: 0.34 }, iron: { m: 0.7, r: 0.52 }, castIron: { m: 0.75, r: 0.6 }, wire: { m: 0.6, r: 0.5 },
   alloy: { m: 1, r: 0.3 }, chrome: { m: 1, r: 0.08 }, carPaint: { m: 0.45, r: 0.24 }, suvPaint: { m: 0.5, r: 0.2 }, carTrim: { r: 0.4 },
@@ -1178,7 +1182,7 @@ class Builder {
     }
     const ry = Math.atan2(n.x, n.z);
     // a brass dolly switch on a varnished wooden pattress, 1960s wiring on 1860s walls
-    this.box('frame', fx + n.x * 0.007, p.y, fz + n.z * 0.007, 0.088, 0.088, 0.014, ry);
+    this.box('frame', fx + n.x * 0.009, p.y, fz + n.z * 0.009, 0.088, 0.088, 0.018, ry);   // (18 mm: proud of a tiled wall, whose tiles are 14)
     const base = this.mesh(G.cyl, 'brass', fx + n.x * 0.019, p.y, fz + n.z * 0.019, 0.064, 0.01, 0.064);
     base.rotation.set(Math.PI / 2, ry, 0, 'YXZ'); base.updateMatrix();
     this.mesh(G.cyl, 'black', fx + n.x * 0.025, p.y, fz + n.z * 0.025, 0.026, 0.004, 0.026).rotation.set(Math.PI / 2, ry, 0, 'YXZ');
@@ -1193,7 +1197,7 @@ class Builder {
     lever.traverse(m => { m.userData.dynamic = true; });
     // an engraved strip above the switch says what it works
     const text = (typeof it.label === 'function' ? it.label() : it.label || '').replace(/ lights?$/i, '').toUpperCase();
-    if (text) this.mesh(G.plane, BM.labelMat(text, { w: 256, h: 48, size: 22, bg: '#8a6a2c', fg: '#241808', border: '#5a4418' }), fx + n.x * 0.012, p.y + 0.072, fz + n.z * 0.012, 0.17, 0.032, 1, ry);
+    if (text) this.mesh(G.plane, BM.labelMat(text, { w: 256, h: 48, size: 22, bg: '#8a6a2c', fg: '#241808', border: '#5a4418' }), fx + n.x * 0.0165, p.y + 0.072, fz + n.z * 0.0165, 0.17, 0.032, 1, ry);   // (in front of the tiles of a kitchen or bathroom wall: it had been 2 mm behind them)
     it.switchVisual = { lever, ids, ry };
     it.controls = ids;
     it.leverOn = ids.some(id => { const l = this.grid.light(id); return l && l.on && !l.dead; });

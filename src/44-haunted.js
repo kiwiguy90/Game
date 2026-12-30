@@ -151,8 +151,11 @@ BM.buildHauntedGarden = function (B, game) {
   for (const sx of [-1, 1]) {
     B.box('soil', sx * 10.6, 0.03, 13.4, 14.0, 0.06, 1.9);
     clumps += B.plantBed(sx * 10.6 - 7.0, sx * 10.6 + 7.0, 12.45, 14.35, 0.05, { back: 'z-', seed: 3 + sx, low: underWindow('z+'), phase: sx > 0 ? 1.7 : 0 });
-    B.box('soil', sx * 19.4, 0.03, 0, 1.9, 0.06, 21);
-    clumps += B.plantBed(sx * 19.4 - 0.95, sx * 19.4 + 0.95, -10.5, 10.5, 0.05, { back: sx < 0 ? 'x+' : 'x-', seed: 7 + sx, low: underWindow(sx < 0 ? 'x-' : 'x+'), phase: sx > 0 ? 0 : 1.7 });
+    // (the east border stops at the conservatory, which stands over the south end of that side: its soil and its foxgloves had run
+    //  on under the glass, over the tiled floor and the iron grating)
+    const bz1 = sx > 0 ? 4.3 : 10.5;
+    B.box('soil', sx * 19.4, 0.03, (-10.5 + bz1) / 2, 1.9, 0.06, bz1 + 10.5);
+    clumps += B.plantBed(sx * 19.4 - 0.95, sx * 19.4 + 0.95, -10.5, bz1, 0.05, { back: sx < 0 ? 'x+' : 'x-', seed: 7 + sx, low: underWindow(sx < 0 ? 'x-' : 'x+'), phase: sx > 0 ? 0 : 1.7 });
   }
 
   /* ---- shrubbery inside the boundary wall: blackthorn and its neighbours, in loose groups ---- */

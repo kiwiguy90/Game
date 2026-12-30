@@ -94,7 +94,7 @@ BM.buildHalcyonAmenities = function (B, game) {
   const tv = canvasMat(256, 144, (g) => { const gr = g.createLinearGradient(0, 0, 256, 144); gr.addColorStop(0, '#0a1a2a'); gr.addColorStop(1, '#16324a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 144); g.fillStyle = '#5ad0ff'; g.font = 'bold 20px sans-serif'; g.fillText('HIIT · 32:00', 20, 40); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText('Heart rate 128', 20, 70); g.fillText('Calories 412', 20, 92); g.fillStyle = '#ff5a8a'; g.fillRect(20, 110, 150, 8); });
   B.box('hBlackSteel', W.x0 + 0.03, 1.8, -10, 0.04, 1.3, 2.26); B.mesh(G.plane, tv, W.x0 + 0.052, 1.8, -10, 2.2, 1.24, 1, Math.PI / 2);
   const gymL = roomLights('gym', 'ground', W.x0, W.x1, W.z0, W.split, W.h, 3.4);
-  keypad('gym', gymL, [30, 1.3, W.split - 0.12], [0, -1]);
+  keypad('gym', gymL, [30, 1.3, W.split - 0.14], [0, -1]);   // (on the face of the mirror: it had been inside the mirror's thickness)
   // the spa
   B.room = 'spa';
   B.boxE('hTravertine', W.x0, W.x1, 0.02, 0.03, W.split, W.z1);

@@ -64,7 +64,7 @@ BM.buildLamps = function (B, game) {
     game.fires.push(f); L.candelabra.push(f);
     return f;
   };
-  candelabrum('candelabrum-dining', 'dining', -17.5, 0.9, 8.3, 5, Math.PI / 2, 'ground', [1, 0]);   // on the sideboard, between two of the decanters
+  candelabrum('candelabrum-dining', 'dining', -17.35, 0.9, 8.3, 5, Math.PI / 2, 'ground', [1, 0]);   // on the sideboard, between two of the decanters
   candelabrum('candelabrum-drawing', 'drawing', 14.7, 1.42, 4.45, 3);   // on the mantel shelf, the pair of the one at its other end (46-dressing)
   B.levelName = 'ground'; B.room = null;
 };

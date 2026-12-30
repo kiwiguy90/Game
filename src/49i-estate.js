@@ -59,7 +59,7 @@ BM.buildEstatePlaces = function (B, game) {
     if (glowR) glow(l, x, LK.y + 0.02, z, glowR);
     return l;
   };
-  const hay = BM.matte({ color: 0xb09a62 });
+  const hay = BM.M('hay'), hay2 = BM.matte({ color: 0x8c7846 }), hay3 = BM.matte({ color: 0xcdb873 }), straw = BM.M('straw');   // (hay and straw: stalks, not a plain fawn: 31f)
   const white = 'white';
 
   /* ======================= THE GLASS HOUSE ======================= */
@@ -170,12 +170,20 @@ BM.buildEstatePlaces = function (B, game) {
       B.boxE('shutter', x - 1.85, x - 0.65, 1.2, 2.2, z1 + 0.16, z1 + 0.21);                        // the top leaf, back against the wall
       B.boxE('iron', x - 0.7, x - 0.62, 1.65, 1.68, z1 + 0.16, z1 + 0.24);
       B.mesh(G.plane, BM.labelMat(names[i], { w: 256, h: 64, size: 36, bg: '#3a2e1a', fg: '#d8b860', border: '#7a6a3a' }), x, 2.45, z1 + 0.16, 0.7, 0.18, 1);
-      B.boxE(hay, x - 1.35, x + 1.35, 0, 0.04, z0 + 0.2, z1 - 0.2);
+      B.boxE(straw, x - 1.35, x + 1.35, 0, 0.04, z0 + 0.2, z1 - 0.2);
       // (a hay rack of iron bars leaning out from the wall, the hay standing out of the top of it: it was a shut wooden box with the hay inside)
       B.boxE('iron', x - 0.6, x + 0.6, 1.34, 1.37, z0 + 0.16, z0 + 0.2); B.boxE('iron', x - 0.6, x + 0.6, 1.94, 1.97, z0 + 0.5, z0 + 0.53);
       for (const e of [-1, 1]) B.boxE('iron', x + e * 0.6 - 0.012, x + e * 0.6 + 0.012, 1.94, 1.97, z0 + 0.16, z0 + 0.5);
       for (let k = 0; k <= 10; k++) { const b = B.mesh(G.post, 'iron', x - 0.59 + k * 0.118, 1.655, z0 + 0.348, 0.018, 0.68, 0.018); b.rotation.x = 0.49; b.updateMatrix(); }
       B.boxE(hay, x - 0.55, x + 0.55, 1.42, 1.72, z0 + 0.17, z0 + 0.3); B.boxE(hay, x - 0.56, x + 0.56, 1.7, 2.04, z0 + 0.17, z0 + 0.46);
+      // (stalks of it sticking out through the bars and over the top, and loose over the straw of the floor: the hay had been two
+      //  smooth blocks, the bedding a flat sheet)
+      { const q = BM.mulberry32(700 + i * 31), wisp = (wx, wy, wz, len, flat, up) => { const w = B.box(q() < 0.5 ? hay3 : hay2, wx, wy, wz, len, 0.008, 0.008, q() * Math.PI);
+          w.rotation.set(0, w.rotation.y, flat ? (q() - 0.5) * 0.25 : up ? (q() < 0.5 ? -1 : 1) * (0.7 + q() * 0.7) : (q() - 0.5) * 1.5, 'YXZ'); w.updateMatrix(); };
+        for (let k = 0; k < 40; k++) wisp(x - 0.52 + q() * 1.04, 1.46 + q() * 0.56, z0 + 0.24 + q() * 0.26, 0.18 + q() * 0.24, false);        // out between the bars
+        for (let k = 0; k < 26; k++) wisp(x - 0.54 + q() * 1.08, 2.03 + q() * 0.05, z0 + 0.2 + q() * 0.26, 0.14 + q() * 0.2, false, true);   // a ragged top to it
+        for (let k = 0; k < 8; k++) wisp(x - 0.5 + q() * 1.0, 1.3 - q() * 0.12, z0 + 0.2 + q() * 0.1, 0.12 + q() * 0.14, false, true);         // and a few hanging out below
+        for (let k = 0; k < 22; k++) wisp(x - 1.2 + q() * 2.4, 0.046 + q() * 0.01, z0 + 0.4 + q() * (z1 - z0 - 0.9), 0.2 + q() * 0.3, true); }
       B.mesh(G.cyl, 'metal', x + 0.9, 0.18, z0 + 0.5, 0.32, 0.36, 0.32);
       glow(estate('stables', { id: 'stable-lantern' + i, name: 'Stable lantern', kind: 'incandescent', style: 'lantern', pos: [x + 0.98, 2.35, z1 + 0.32], nz: 1, colour: 0xffbe70, target: 1.0, range: 7 }), x + 0.4, 0.05, z1 + 1.3, 1.7);
     });
@@ -245,7 +253,8 @@ BM.buildEstatePlaces = function (B, game) {
     B.mesh(G.post, 'iron', -48.47, 0.95, 9.4, 0.035, 0.5, 0.035); { const sp = B.mesh(G.post, 'iron', -48.56, 1.18, 9.4, 0.03, 0.2, 0.03); sp.rotation.z = Math.PI / 2; sp.updateMatrix(); }   // the stand pipe and its spout over the end
     B.solid('stone', -42.6, -41.6, 0, 0.3, 5.6, 6.4, { kind: 'furniture', tag: 'mounting block' });
     B.boxE('stone', -42.6, -42.1, 0.3, 0.6, 5.6, 6.4);
-    for (const [x, z, y] of [[-57.3, 6.2, 0], [-56.2, 6.2, 0], [-56.75, 6.2, 0.5]]) B.solid(hay, x - 0.5, x + 0.5, y, y + 0.5, z - 0.4, z + 0.4, { kind: 'furniture', tag: 'hay bale' });
+    for (const [x, z, y] of [[-57.3, 6.2, 0], [-56.2, 6.2, 0], [-56.75, 6.2, 0.5]]) { B.solid(hay, x - 0.5, x + 0.5, y, y + 0.5, z - 0.4, z + 0.4, { kind: 'furniture', tag: 'hay bale' });
+      for (const e of [-0.24, 0.24]) B.box(hay2, x + e, y + 0.25, z, 0.012, 0.508, 0.808); }   // (two strings of twine round each bale)
     post('stables', 'stable-yard-lamp-w', 'Stable yard lamp', -57.4, 11.3, 2.7);
     post('stables', 'stable-yard-lamp-e', 'Stable yard lamp', -41.0, 11.3, 2.7);
   }

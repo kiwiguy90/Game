@@ -355,6 +355,47 @@ const PIECES = {
     }
     at('brass', w / 2 - 0.06, y0 + sy - 0.045, 0.014, 0.02, 0.02, 0.006);   // the lock
   },
+  /* A dining-room sideboard: a pedestal at each end with a panelled cupboard door, the middle set back between them with
+     a pair of doors of its own, a drawer over each, brass knobs, a plinth below and a moulded top. (It had been a plain
+     brown block with a board on it: three drawers of its own wood drawn on its own wood, which did not show.) The top is
+     level with its height, so that what stands on it stands on it. */
+  sideboard(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, dep = fx ? sx : sz;
+    // (u along its length, v up from the floor, t out from its back)
+    const pc = (m, u0, u1, v0, v1, t0, t1) => { const u = (u0 + u1) / 2, t = (t0 + t1) / 2 - dep / 2; return b.box(m, cx + fz * u + fx * t, y0 + (v0 + v1) / 2, cz - fx * u + fz * t, fx ? t1 - t0 : u1 - u0, v1 - v0, fx ? u1 - u0 : t1 - t0); };
+    const knob = (u, v, t) => { const pl = b.mesh(G.cyl, 'brass', cx + fz * u + fx * (t - dep / 2 + 0.002), y0 + v, cz - fx * u + fz * (t - dep / 2 + 0.002), 0.03, 0.004, 0.03); pl.rotation.set(Math.PI / 2, Math.atan2(fx, fz), 0, 'YXZ'); pl.updateMatrix();
+      b.mesh(G.lowSphere, 'brass', cx + fz * u + fx * (t - dep / 2 + 0.016), y0 + v, cz - fx * u + fz * (t - dep / 2 + 0.016), 0.026); };
+    const pw = Math.min(0.64, w * 0.27), set = 0.055, P = 0.09, fr = sy - 0.05, dr = 0.15;   // a pedestal's width; how far the middle sits back; the plinth; under the top; a drawer's height
+    const bays = [[-w / 2, -w / 2 + pw, dep - 0.014], [-w / 2 + pw, w / 2 - pw, dep - 0.014 - set], [w / 2 - pw, w / 2, dep - 0.014]];
+    for (let i = 0; i < 3; i++) {
+      const [u0, u1, face] = bays[i];
+      pc(mat, u0 + (i === 0 ? 0.015 : 0), u1 - (i === 2 ? 0.015 : 0), 0, P, 0.02, face - 0.02);                       // the plinth, a little in from the case
+      pc(mat, u0, u1, P, sy - 0.035, 0, face);                                                                        // the case
+      // the drawer under the top: a dark line round it, its front, two knobs (one on a pedestal's)
+      const d0 = fr - dr, d1 = fr - 0.012;
+      pc('black', u0 + 0.014, u1 - 0.014, d0, d1, face, face + 0.0015);
+      pc('frame', u0 + 0.02, u1 - 0.02, d0 + 0.006, d1 - 0.006, face, face + 0.014);
+      if (i === 1) { knob(u0 + (u1 - u0) * 0.22, (d0 + d1) / 2, face + 0.014); knob(u1 - (u1 - u0) * 0.22, (d0 + d1) / 2, face + 0.014); } else knob((u0 + u1) / 2, (d0 + d1) / 2, face + 0.014);
+      // the doors below: one to a pedestal, a pair in the middle, each a frame with a raised panel in it
+      const n = i === 1 ? 2 : 1, dw = (u1 - u0 - 0.028) / n, v0 = P + 0.022, v1 = d0 - 0.02;
+      for (let k = 0; k < n; k++) {
+        const a = u0 + 0.014 + dw * k, z = a + dw;
+        pc('black', a, z, v0, v1, face, face + 0.0015);
+        pc(mat, a + 0.005, z - 0.005, v0 + 0.005, v1 - 0.005, face, face + 0.012);
+        pc('frame', a + 0.07, z - 0.07, v0 + 0.07, v1 - 0.07, face + 0.012, face + 0.02);                               // the raised panel
+        pc(mat, a + 0.1, z - 0.1, v0 + 0.1, v1 - 0.1, face + 0.02, face + 0.0235);                                      // and its field
+        // the knob at the edge the door opens by: the inner edge on a pedestal, the meeting edges in the middle
+        const ku = i === 0 ? z - 0.04 : i === 2 ? a + 0.04 : k === 0 ? z - 0.04 : a + 0.04;
+        knob(ku, (v0 + v1) / 2 + 0.06, face + 0.012);
+        pc('brass', ku - 0.006, ku + 0.006, (v0 + v1) / 2 - 0.03, (v0 + v1) / 2 + 0.005, face + 0.012, face + 0.0135);   // the keyhole's plate
+      }
+    }
+    pc(mat, -w / 2 - 0.008, w / 2 + 0.008, sy - 0.05, sy - 0.03, 0, dep - 0.004);            // the moulding under the top
+    pc(mat, -w / 2 - 0.022, w / 2 + 0.022, sy - 0.03, sy, 0, dep + 0.014);                   // the top
+    // a low gallery along the back of it, a brass rail on little posts, to keep a plate from the wall
+    for (let k = 0; k <= 6; k++) { const u = -w / 2 + 0.05 + (w - 0.1) * k / 6; pc('brass', u - 0.006, u + 0.006, sy, sy + 0.07, 0.014, 0.026); }
+    pc('brass', -w / 2 + 0.03, w / 2 - 0.03, sy + 0.07, sy + 0.082, 0.014, 0.026);
+  },
   drawers(b, mat, cx, cz, y0, sx, sy, sz, front) {
     b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
     const fx = front[0], fz = front[1], w = fx ? sz : sx;
@@ -578,6 +619,7 @@ function pieceOf(name) {
   if (/meat safe/.test(n)) return 'meatsafe';
   if (/dresser/.test(n)) return 'dresser';
   if (/wardrobe|press|cabinet/.test(n)) return 'cupboard';
+  if (/^sideboard$/.test(n)) return 'sideboard';
   if (/sideboard|chest of drawers|dressing table/.test(n)) return 'drawers';
   if (/wine rack/.test(n)) return 'winerack';
   if (/bookcase/.test(n)) return 'bookcase';
@@ -603,11 +645,20 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   const built = () => {
     // which way a case piece faces: away from the nearest wall
     let front = [0, 1];
-    if (piece === 'cupboard' || piece === 'dresser' || piece === 'filing' || piece === 'meatsafe' || piece === 'chest' || piece === 'drawers' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
+    if (piece === 'cupboard' || piece === 'dresser' || piece === 'filing' || piece === 'meatsafe' || piece === 'chest' || piece === 'drawers' || piece === 'sideboard' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
       let best = Infinity;
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));
         if (hit && hit.kind === 'wall') { const d = nx ? Math.abs((nx > 0 ? hit.x0 : hit.x1) - cx) : Math.abs((nz > 0 ? hit.z0 : hit.z1) - cz); if (d < best) { best = d; front = [-nx, -nz]; } }
+      }
+      // (a sideboard stands with its back to a wall along its length: and under a window, where the wall is only breast high
+      // and the look-out above finds none, it had turned its doors to the end of the room)
+      if (piece === 'sideboard') {
+        const across = sx < sz ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]; let near = Infinity; front = across[0].map(v => -v);
+        for (const [nx, nz] of across) for (const h of [0.3, 1.0]) {
+          const hit = this.phys.occluded(cx + nx * (sx / 2 - 0.05), y0 + h, cz + nz * (sz / 2 - 0.05), cx + nx * (sx / 2 + 1.2), y0 + h, cz + nz * (sz / 2 + 1.2));
+          if (hit && hit.kind === 'wall') { const d = nx ? Math.abs((nx > 0 ? hit.x0 : hit.x1) - cx) : Math.abs((nz > 0 ? hit.z0 : hit.z1) - cz); if (d < near) { near = d; front = [-nx, -nz]; } }
+        }
       }
     }
     if (piece && PIECES[piece]) {

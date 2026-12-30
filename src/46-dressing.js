@@ -12,6 +12,32 @@
 const BM = window.BM;
 const G = BM.G;
 
+/* Plaster that has come down lies on the floor: and the floor, once the house is finished, is the hall's tiles, a carpet, a
+   rug or the parquet round one, each standing a little over the boards. Every piece was laid at the level of the boards and
+   lay half sunk in whatever covered them. So, when everything is built, each is let down onto (lifted up to) what is under it. */
+const fallen = [];
+BM.settleFallen = function (B) {
+  if (!fallen.length) return;
+  const slabs = [], box = new THREE.Box3();
+  B.root.updateMatrixWorld(true);
+  B.root.traverse(o => {
+    if (!o.isMesh || (o.geometry !== G.box && o.geometry !== G.ground) || o.userData.dynamic || !o.visible) return;
+    if (!o.material || o.material.transparent || o.material.isShaderMaterial) return;                                          // (not a stain or a puddle)
+    const e = o.matrixWorld.elements;
+    if (Math.abs(e[1]) + Math.abs(e[2]) + Math.abs(e[4]) + Math.abs(e[6]) + Math.abs(e[8]) + Math.abs(e[9]) > 1e-6) return;   // (lying square)
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (box.max.y - box.min.y > 0.06 || (box.max.x - box.min.x) * (box.max.z - box.min.z) < 0.4) return;   // (thin, and wide: a floor's covering)
+    slabs.push([box.min.x, box.max.x, box.min.z, box.max.z, box.max.y]);
+  });
+  for (const [m, py] of fallen) {
+    const x = m.position.x, z = m.position.z; let top = py;
+    for (const s of slabs) if (x > s[0] && x < s[1] && z > s[2] && z < s[3] && s[4] > top && s[4] < py + 0.07) top = s[4];
+    if (top > py) { m.position.y += top - py; m.updateMatrix(); }
+  }
+  fallen.length = 0;
+};
+
 BM.buildDressing = function (B, game) {
   BM.softenDamp();
   const P = B.phys, rnd = BM.mulberry32(1974);
@@ -80,7 +106,8 @@ BM.buildDressing = function (B, game) {
       }
       const st = B.mesh(G.plane, 'damp', x, y, z, w, h, 1, ry); st.userData.instanceOK = true;
       // the stain on the ceiling above it
-      B.mesh(G.ground, 'damp', x + Math.sin(ry) * 0.5, c - 0.012, z + Math.cos(ry) * 0.5, w * 1.2, 1, 1.1, ry).userData.instanceOK = true;
+      // (the ceiling's plaster is 2 cm thick and its face is at c - 0.02: the stains had been laid 1.2 cm under c, inside the plaster, and not one of them showed)
+      B.mesh(G.ground, 'damp', x + Math.sin(ry) * 0.5, c - 0.026, z + Math.cos(ry) * 0.5, w * 1.2, 1, 1.1, ry).userData.instanceOK = true;
       // a strip of wallpaper hanging away from the wall
       if (name !== 'kitchen' && name !== 'pantry' && name !== 'bathroom' && name !== 'service') {
         const len = 0.6 + rnd() * 0.5, peel = B.box('peel', x + Math.sin(ry) * 0.025 + Math.cos(ry) * (w * 0.3), c - 0.15 - len / 2, z + Math.cos(ry) * 0.025 - Math.sin(ry) * (w * 0.3), 0.22, len, 0.004, ry);
@@ -97,8 +124,8 @@ BM.buildDressing = function (B, game) {
         }
         // (broken pieces, thin, lying as they fell with their crumbs round them: they had been neat white tiles laid flat)
         { const pc = B.box('plaster', px, py + 0.022, pz, 0.1 + rnd() * 0.15, 0.03, 0.08 + rnd() * 0.12, rnd() * 3), q = BM.mulberry32((Math.round(px * 977 + pz * 613 + py * 131) >>> 0) + 7);
-          pc.rotation.set((q() - 0.5) * 0.34, pc.rotation.y, (q() - 0.5) * 0.34, 'YXZ'); pc.updateMatrix();
-          for (let j = 0; j < 3; j++) { const cr = B.box('plaster', px + (q() - 0.5) * 0.36, py + 0.011, pz + (q() - 0.5) * 0.36, 0.02 + q() * 0.045, 0.018, 0.02 + q() * 0.04, q() * 3); cr.rotation.set((q() - 0.5) * 0.5, cr.rotation.y, (q() - 0.5) * 0.5, 'YXZ'); cr.updateMatrix(); } }
+          pc.rotation.set((q() - 0.5) * 0.34, pc.rotation.y, (q() - 0.5) * 0.34, 'YXZ'); pc.updateMatrix(); fallen.push([pc, py]);
+          for (let j = 0; j < 3; j++) { const cr = B.box('plaster', px + (q() - 0.5) * 0.36, py + 0.011, pz + (q() - 0.5) * 0.36, 0.02 + q() * 0.045, 0.018, 0.02 + q() * 0.04, q() * 3); cr.rotation.set((q() - 0.5) * 0.5, cr.rotation.y, (q() - 0.5) * 0.5, 'YXZ'); cr.updateMatrix(); fallen.push([cr, py]); } }
       }
     }
   }

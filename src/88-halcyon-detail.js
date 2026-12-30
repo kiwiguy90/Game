@@ -99,7 +99,7 @@ BM.buildHalcyonDetail = function (B, game) {
   for (let i = 0; i < 3; i++) { B.mesh(G.cyl, 'hTerracotta', 18.1 + i * 0.25, 1.64, 1.8, 0.12, 0.1, 0.12); for (let k = 0; k < 6; k++) B.mesh(G.sphere, 'hHerb', 18.1 + i * 0.25 + Math.cos(k) * 0.03, 1.73 + (k % 2) * 0.03, 1.8 + Math.sin(k) * 0.03, 0.07); }
   B.mesh(G.cyl, 'hKettle', 22.75, 1.0, 1.55, 0.18, 0.2, 0.18); B.box('hKettle', 22.86, 1.06, 1.55, 0.04, 0.12, 0.04);
   // a breakfast table by the glass: a round travertine top, four chairs, a brass drum pendant over it
-  K.rug(B, 21.5, -14.6, 0, 2.6, 2.6, 0, { mat: 'hRugCream', border: 'hRugGrey' });
+  K.rug(B, 21.5, -14.6, 0.026, 2.6, 2.6, 0, { mat: 'hRugCream', border: 'hRugGrey' });   // (on the floor slab, like the rest: it had been laid under it)
   K.roundTable(B, 21.5, -14.6, 0.012, 0.6, 0.75, { top: 'hTravertine', base: 'hBronze' });
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; K.diningChair(B, 21.5 + Math.sin(a) * 0.85, -14.6 + Math.cos(a) * 0.85, 0.012, a + Math.PI, { wood: 'hOak', mat: 'hBoucle' }); }
   K.vase(B, 21.5, 0.762, -14.6, 0.8);
@@ -111,7 +111,7 @@ BM.buildHalcyonDetail = function (B, game) {
 
   /* ================= THE HALLS ================= */
   B.room = 'atrium';
-  K.rug(B, 0, 7.4, 0, 4.2, 5.6, 0, { mat: 'hRugGrey', border: 'hRugCream' });
+  K.rug(B, 0, 7.4, 0.026, 4.2, 5.6, 0, { mat: 'hRugGrey', border: 'hRugCream' });   // (the same)
   // east: a long console against the cinema wall, lamps, a big canvas; a pair of chairs
   K.credenza(B, 13.7, 9.0, 0, 2.8, -Math.PI / 2, { mat: 'hWalnut' });
   K.art(B, 13.93, 2.1, 9.0, 2.6, 1.6, -Math.PI / 2, 6);

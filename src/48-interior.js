@@ -206,7 +206,7 @@ BM.buildInterior = function (B, game) {
       if (l) { B.mesh(G.disc, 'cream', l.pos.x, c - 0.015, l.pos.z, S.rose).rotation.x = Math.PI / 2; B.mesh(G.disc, 'anaglypta', l.pos.x, c - 0.03, l.pos.z, S.rose * 0.7).rotation.x = Math.PI / 2; B.mesh(G.disc, 'cream', l.pos.x, c - 0.045, l.pos.z, S.rose * 0.35).rotation.x = Math.PI / 2; }
     }
     // floors: Minton tiles in the hall; a parquet border round the carpet in the reception rooms
-    if (S.floor === 'minton') B.boxE('minton', x0 + 0.1, x1 - 0.1, f + 0.012, f + 0.022, z0 + 0.1, z1 - 0.1);
+    if (S.floor === 'minton') B.boxE('minton', x0 + 0.1, x1 - 0.1, f + 0.012, f + 0.033, z0 + 0.1, z1 - 0.1);   // (a hair over the stone slab the hall is built on: the tiles had been laid under it, and the hall floor showed blank)
     if (S.floor === 'parquet') {
       B.boxE('parquet', x0 + 0.1, x1 - 0.1, f + 0.008, f + 0.016, z0 + 0.1, z0 + 0.6); B.boxE('parquet', x0 + 0.1, x1 - 0.1, f + 0.008, f + 0.016, z1 - 0.6, z1 - 0.1);
       B.boxE('parquet', x0 + 0.1, x0 + 0.6, f + 0.008, f + 0.016, z0 + 0.1, z1 - 0.1); B.boxE('parquet', x1 - 0.6, x1 - 0.1, f + 0.008, f + 0.016, z0 + 0.1, z1 - 0.1);

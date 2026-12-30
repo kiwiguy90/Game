@@ -336,6 +336,48 @@ they found was put right:
   (only its knob showed; it has a frame and two panels now) and the coat
   hooks in the stair hall. Ninety window shutters that had been drawn inside
   the walls beside the windows, where the curtains hang, were taken out.
+- **laid under the floor, or inside the ceiling**: the entrance hall's
+  patterned **tile floor** had been laid a finger *under* the stone slab the
+  hall stands on, so the hall floor showed blank cream; it lies on top now and
+  shows. The hall rug, the gallery runner, the bathroom mats and two rugs at
+  Halcyon were under their floors in the same way. All thirty-six **damp
+  stains** on the ceilings were inside the ceiling plaster and had never been
+  seen; they show now, under it. Fallen plaster lay half sunk in the carpets
+  and tiles and now rests on whatever the floor is covered with;
+- the **carpets** of the big rooms were plain red with thin orange lines
+  across them, one square of pattern repeated to the walls. Each has a design
+  of its own now, drawn whole and laid over it: a wide flowered border between
+  guard stripes, a field of small flowers and sprigs, a scalloped medallion in
+  the middle with a pendant at each end, quarter-medallions in the corners and
+  a fringe at the two ends, in three colourings (a red Turkey carpet for the
+  library and Eleanor's sitting room, a blue one for the back sitting room,
+  the dining room and a bedroom, a pale one for the drawing room and the best
+  bedroom), a little worn where people walked. The hall, the lodge, the flat
+  over the garage and two bedrooms have small ones. What is left of the plain
+  carpet has a small trellis figure instead of the big diamond;
+- the **estate plan** in the lodge was a blank sheet behind its own frame, and
+  the one in the stair hall only a card with a title: both are now the real
+  surveyor's plan, the same one the map (M) shows, with every place named.
+  The calendar beside it had been hidden behind the plan's frame; it is a
+  tradesman's calendar now ("Pardoe & Son, Electrical & Horological"), open
+  at October 1974 with the days crossed off to the 21st;
+- the lodge's **gate control box** had its levers sticking out through its
+  shut door and its labels hanging in the air. It is a steel box on the wall
+  now: open the door, and the two levers are inside on a black plate, each
+  with its card;
+- the dining room **sideboard** was a plain brown block facing the wrong way
+  (its drawers were on its end). It is a mahogany sideboard now: a pedestal
+  each end with a panelled door, the middle set back with a pair of doors, a
+  drawer over each with brass knobs, a plinth, a moulded top and a brass rail
+  along the back; it stands clear of the window curtains, which had come down
+  through its top;
+- **small things**: the pantry's three sacks were smooth white balls with a
+  lid and read as jars (they are hessian sacks now, slumped and tied at the
+  neck); hay and straw were a plain fawn colour (they are stalks now, with
+  loose ones sticking out of the racks, and twine round the bales); switch
+  labels in the kitchen and bathroom were behind the wall tiles; the hall's
+  wall lamps had their back plates inside the wall; the flower border along
+  the east front ran on through the conservatory, over its tiled floor.
 
 At Halcyon the same checks found the spa's cold plunge and its stone basin
 drawn as solid blocks with the water sealed inside them (both are hollow now,
@@ -344,7 +386,10 @@ and roof planters whose soil could not be seen (they have a rim, and the soil
 lies a finger below it). The neon sign over the bar was being added to the
 pale wall behind it, so whatever colour it was set to it burned out white and
 could not be read by night: it is laid over the wall now, in tubes a finger
-thick, and keeps its colour.
+thick, and keeps its colour. The gym's light keypad was inside the mirror,
+five of the master suite's ceiling lights were inside a partition wall, and
+the guest house's porch light was inside the canopy over the door: all three
+are where they can be seen.
 
 **Halcyon House has its own real things**, modern ones, and none of the old
 house's: leather armchairs in oak frames beside the lounge chairs, turned

@@ -89,8 +89,13 @@ BM.buildSwitchboards = function (B, game) {
     },
   });
   // the gate release gets a proper label too
-  B.mesh(G.plane, labelMat('GATES', { w: 192, h: 64, size: 34 }), -6.36, 1.86, 83.2, 0.26, 0.09, 1, -Math.PI / 2);
-  B.mesh(G.plane, labelMat('UP · LOCK\nDOWN · RELEASE', { w: 256, h: 96, size: 22, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.235, 1.65, 83.2, 0.2, 0.075, 1, -Math.PI / 2);
+  // (a plate screwed to the wall over the box, and three cards inside it: the first had hung in the air 16 cm off the wall, and the
+  //  other was inside the thickness of the door)
+  B.box('black', -6.206, 1.86, 83.2, 0.012, 0.11, 0.3);
+  B.mesh(G.plane, labelMat('GATES', { w: 192, h: 64, size: 34 }), -6.2135, 1.86, 83.2, 0.26, 0.09, 1, -Math.PI / 2);
+  B.mesh(G.plane, labelMat('UP · LOCK\nDOWN · RELEASE', { w: 256, h: 96, size: 22, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.2165, 1.69, 83.2, 0.2, 0.075, 1, -Math.PI / 2);
+  B.mesh(G.plane, labelMat('GATES', { w: 160, h: 48, size: 24, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.2165, 1.2, 83.12, 0.11, 0.033, 1, -Math.PI / 2);
+  B.mesh(G.plane, labelMat('SIDE GATE', { w: 160, h: 48, size: 24, bg: '#2a2a2a', fg: '#e0d8c0', border: '#555' }), -6.2165, 1.2, 83.29, 0.11, 0.033, 1, -Math.PI / 2);
 
   /* ---- the estate lighting panel ---- */
   board({

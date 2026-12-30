@@ -333,6 +333,8 @@ class Game {
     BM.buildEndWorld(this.B, this);
     BM.buildFxMax(this.B, this);
     this.map = new BM.EstateMap(this);
+    if (BM.drawWallPlan) BM.drawWallPlan(this);          // the framed plans on the walls (49p): drawn now that every path is laid
+    if (BM.settleFallen) BM.settleFallen(this.B);        // fallen plaster comes to rest on the carpets and tiles (46)
     BM.buildGlimpses(this.B, this);
     if (BM.buildProps) BM.buildProps(this.B, this);     // the small real things, room by room (49zo)
   }

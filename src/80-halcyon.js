@@ -386,9 +386,10 @@ BM.buildHalcyon = function (B, game) {
 
   /* ================= INSIDE: THE SMART LIGHTS ================= */
   B.zone = 'mansion';
-  const room = (name, level, x0, x1, z0, z1, ceil, sw, step) => {
+  const room = (name, level, x0, x1, z0, z1, ceil, sw, step, move) => {
     B.room = name; B.levelName = level; const ids = []; step = step || 3.2;
-    for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) ids.push(downlight(B, game, name.replace(/\W+/g, '-') + '-' + Math.round(x * 10) + '-' + Math.round(z * 10), 'Downlight', x, ceil, z).id);
+    // (move: a row of the grid that would land on a partition is set to one side of it, keeping its name)
+    for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) ids.push(downlight(B, game, name.replace(/\W+/g, '-') + '-' + Math.round(x * 10) + '-' + Math.round(z * 10), 'Downlight', move && move[x] !== undefined ? move[x] : x, ceil, z).id);
     return ids;
   };
   const sw = (name, level, ids, pos, n) => keypad(B, game, 'k-' + name.replace(/\W+/g, '-'), name.charAt(0).toUpperCase() + name.slice(1) + ' lights', pos, n, ids);
@@ -409,7 +410,7 @@ BM.buildHalcyon = function (B, game) {
   const gar = room('garage', 'ground', GA.x0, GA.x1, GA.z0, GA.z1, GA.h, 0, 4);
   sw('garage', 'ground', gar, [GA.x1 - 0.32, 1.3, 9.0], [-1, 0]);
   // first floor
-  const master = room('master suite', 'upper', 8, 26, -18, 2, ROOF - 0.3, 0, 4);
+  const master = room('master suite', 'upper', 8, 26, -18, 2, ROOF - 0.3, 0, 4, { 18: 17.3 });   // (the row at x 18 was inside the wall between the bedroom and its bathroom)
   sw('master suite', 'upper', master, [8.12, F1 + 1.3, -2.8], [1, 0]);
   const guest = room('guest room', 'upper', -26, -8, -18, 2, ROOF - 0.3, 0, 4);
   sw('guest room', 'upper', guest, [-8.12, F1 + 1.3, -2.8], [-1, 0]);

@@ -94,12 +94,12 @@ BM.buildMansion = function (B, game) {
   const hallIds = [];
   const hall = (o) => { const l = B.fixture(Object.assign({ circuit: 'hall', on: false, colour: 0xffc786 }, o)); hallIds.push(l.id); return l; };
   hall({ id: 'hall-chandelier', name: 'Hall chandelier', kind: 'incandescent', style: 'chandelier', pos: [0, 6.2, 6], target: 2.4, range: 16 });
-  hall({ id: 'hall-sconce-w1', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.85, 2.5, 4.3], nx: 1, target: 0.9, range: 7 });
-  hall({ id: 'hall-sconce-w2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.85, 2.5, 7.5], nx: 1, target: 0.9, range: 7 });
-  hall({ id: 'hall-sconce-e1', name: 'Hall sconce', kind: 'bang', style: 'sconce', pos: [5.85, 2.5, 4.3], nx: -1, target: 0.9, range: 7, scorch: true });
-  hall({ id: 'hall-sconce-e2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [5.85, 2.5, 7.5], nx: -1, target: 0.9, range: 7 });
-  hall({ id: 'hall-sconce-b1', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [-2.6, 6.6, 0.15], nz: 1, target: 0.8, range: 7 });
-  hall({ id: 'hall-sconce-b2', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [2.6, 6.6, 0.15], nz: 1, target: 0.8, range: 7, dead: true });
+  hall({ id: 'hall-sconce-w1', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.8, 2.5, 4.3], nx: 1, target: 0.9, range: 7 });
+  hall({ id: 'hall-sconce-w2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [-5.8, 2.5, 7.5], nx: 1, target: 0.9, range: 7 });
+  hall({ id: 'hall-sconce-e1', name: 'Hall sconce', kind: 'bang', style: 'sconce', pos: [5.8, 2.5, 4.3], nx: -1, target: 0.9, range: 7, scorch: true });
+  hall({ id: 'hall-sconce-e2', name: 'Hall sconce', kind: 'incandescent', style: 'sconce', pos: [5.8, 2.5, 7.5], nx: -1, target: 0.9, range: 7 });
+  hall({ id: 'hall-sconce-b1', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [-2.6, 6.6, 0.2], nz: 1, target: 0.8, range: 7 });
+  hall({ id: 'hall-sconce-b2', name: 'Balcony sconce', kind: 'incandescent', style: 'sconce', pos: [2.6, 6.6, 0.2], nz: 1, target: 0.8, range: 7, dead: true });
   game.hallLights = hallIds;
   // three switches on one board by the front door: the porch lanterns, the wall lights, the chandelier
   const sconces = hallIds.filter(id => id !== 'hall-chandelier');
@@ -117,7 +117,7 @@ BM.buildMansion = function (B, game) {
   B.room = 'dining';
   B.furniture('darkWood', -12, 8, 0, 5.0, 0.78, 1.4, 'dining table');
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) B.furniture('wood', -13.8 + i * 1.2, 8 + s * 1.05, 0, 0.5, 0.95, 0.5, 'dining chair');
-  B.furniture('darkWood', -17.5, 8.0, 0, 0.5, 0.9, 2.4, 'sideboard');
+  B.furniture('darkWood', -17.35, 8.0, 0, 0.5, 0.9, 2.4, 'sideboard');   // (out from the wall far enough for the window's curtains to hang behind it: they had come down through its top)
   B.fixture({ id: 'dining-pendant', name: 'Dining chandelier', circuit: 'west', style: 'chandelier', pos: [-12, 3.0, 8.3], colour: 0xffc786, target: 1.8, range: 11 });
   B.fixture({ id: 'dining-sconce', name: 'Dining sconce', circuit: 'west', style: 'sconce', pos: [-17.7, 2.4, 5.0], nx: 1, colour: 0xffc786, target: 0.7, range: 6, dead: true });
   roomSwitch('sw-dining', 'Dining room lights', [-6.25, 1.4, 10.8], [-1, 0], ['dining-pendant', 'dining-sconce']);
@@ -131,7 +131,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- DRAWING ROOM (east circuit), with a fire that needs no power ---- */
   B.room = 'drawing';
-  B.boxE('carpet', 7.5, 16.5, 0, 0.02, 6, 11);
+  B.boxE('carpet', 7.5, 16.5, 0, 0.02, 6, 11); BM.layRug(B, 12, 8.5, 9, 5, 0.0225, 'cream');   // (the carpets of the big rooms: 31g)
   B.furniture('fabricGreen', 12, 10.6, 0, 3.0, 0.9, 1.0, 'sofa');
   B.furniture('fabricGreen', 8.0, 7.4, 0, 1.0, 0.9, 1.0, 'armchair');
   B.furniture('darkWood', 12.4, 8.0, 0, 1.2, 0.45, 1.2, 'tea table');   // (square: the real one, 32-models, is a square carved table)
@@ -156,7 +156,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- LIBRARY OF MIRRORS (east) ---- */
   B.room = 'library';
-  B.boxE('carpet', 7, 17, 0, 0.02, -3, 3);
+  B.boxE('carpet', 7, 17, 0, 0.02, -3, 3); BM.layRug(B, 12, 0, 10, 6, 0.0225, 'red');
   // shelves on the east wall either side of the window; pier glasses face each other N and S
   B.furniture('darkWood', 17.55, -2.6, 0, 0.5, 3.4, 2.2, 'bookcase');
   B.furniture('darkWood', 17.55, 2.6, 0, 0.5, 3.4, 2.2, 'bookcase');
@@ -183,7 +183,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- BACK SITTING ROOM (west), with the television ---- */
   B.room = 'back sitting';
-  B.boxE('carpet', -16.5, -7.5, 0, 0.02, -2.5, 2.8);
+  B.boxE('carpet', -16.5, -7.5, 0, 0.02, -2.5, 2.8); BM.layRug(B, -12, 0.15, 9, 5.3, 0.0225, 'blue');
   B.furniture('fabricCream', -15.5, -3.3, 0, 2.6, 0.85, 0.9, 'settee');
   B.furniture('wood', -16.7, 2.7, 0, 1.2, 0.7, 0.7, 'tv cabinet');
   // the television: a veneered set of the sixties, the tube behind an ivory surround, the speaker cloth and two
@@ -342,7 +342,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- Bedroom 1 (Charles & Margaret) (west) ---- */
   B.room = 'bedroom1';
-  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, 5.2, 11.2);
+  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, 5.2, 11.2); BM.layRug(B, -12, 8.2, 9.6, 6, 4.2225, 'cream');
   B.furniture('fabricCream', -12, 9.6, 4.2, 2.0, 0.7, 2.2, 'bed');
   B.furniture('darkWood', -12, 11.55, 4.2, 2.2, 1.4, 0.3, 'headboard');
   B.furniture('darkWood', -17.45, 6.0, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
@@ -355,7 +355,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- Bedroom 2 (guest) (east) ---- */
   B.room = 'bedroom2';
-  B.boxE('carpet', 7.2, 16.8, 4.2, 4.22, 5.2, 11.2);
+  B.boxE('carpet', 7.2, 16.8, 4.2, 4.22, 5.2, 11.2); BM.layRug(B, 12, 8.2, 9.6, 6, 4.2225, 'blue');
   B.furniture('fabricRed', 12, 9.6, 4.2, 1.6, 0.7, 2.2, 'bed');
   B.furniture('darkWood', 17.45, 6.0, 4.2, 0.6, 2.2, 1.6, 'wardrobe');
   B.furniture('darkWood', 9.0, 4.5, 4.2, 1.2, 0.8, 0.5, 'chest of drawers');
@@ -370,7 +370,7 @@ BM.buildMansion = function (B, game) {
 
   /* ---- Eleanor's sitting room (west) ---- */
   B.room = "eleanor's sitting room";
-  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, -3, 3);
+  B.boxE('carpet', -16.8, -7.2, 4.2, 4.22, -3, 3); BM.layRug(B, -12, 0, 9.6, 6, 4.2225, 'red');
   B.furniture('fabricCream', -15.8, -3.3, 4.2, 2.2, 0.85, 0.8, 'chaise');
   B.furniture('wood', -9.0, 0.5, 4.2, 1.4, 0.76, 0.8, 'writing table');
   B.furniture('darkWood', -17.5, -2.6, 4.2, 0.5, 2.6, 2.0, 'bookcase');

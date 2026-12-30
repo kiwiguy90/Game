@@ -40,8 +40,9 @@ BM.buildPolish = function (B, game) {
   B.picture(3.88, 1.95, -3.62, -Math.PI / 2, 0.55, 0.42, 'landscape', 91);
   B.picture(3.88, 1.95, -0.98, -Math.PI / 2, 0.55, 0.42, 'landscape', 92);
   B.picture(5.88, 1.95, -8.5, -Math.PI / 2, 0.6, 0.45, 'landscape', 93);
-  B.box('gilt', -5.87, 1.95, -3.65, 0.03, 0.72, 1.1);
-  B.mesh(G.plane, BM.labelMat('PLAN OF THE\nBLACKTHORN ESTATE\n1961', { w: 256, h: 160, size: 22, bg: '#d8c69c', fg: '#3a2c1a', border: '#8a7044' }), -5.85, 1.95, -3.65, 1.0, 0.62, 1, Math.PI / 2);
+  // (the plan itself, the surveyor's sheet of 1961 (49p), in a tall gilt frame over the settle: it had been a card with a title on it)
+  B.box('gilt', -5.87, 1.95, -3.65, 0.03, 1.1, 0.92);
+  B.mesh(G.plane, BM.estatePlanMat(), -5.853, 1.95, -3.65, 0.82, 1.0, 1, Math.PI / 2);
   // a long-case barometer and a brass dinner gong by the arch
   B.box('darkWood', -0.95, 1.6, -0.14, 0.18, 1.0, 0.04); B.mesh(G.cyl, 'brass', -0.95, 1.95, -0.17, 0.14, 0.02, 0.14).rotation.x = Math.PI / 2;
   B.box('darkWood', 1.6, 0.6, -0.5, 0.06, 1.2, 0.06); B.box('darkWood', 2.4, 0.6, -0.5, 0.06, 1.2, 0.06); B.box('darkWood', 2.0, 1.18, -0.5, 0.86, 0.05, 0.06);
@@ -93,7 +94,7 @@ BM.buildPolish = function (B, game) {
   B.room = 'bathroom';
   B.box('chrome', 9.86, 1.1, -9.5, 0.04, 0.04, 0.9); for (const z of [-9.9, -9.1]) B.box('chrome', 9.88, 1.1, z, 0.04, 0.04, 0.04);
   BM.towel(B, 'linen', 9.86, 1.1, -9.5, 0.7, 0.45, { back: 0.38, r: 0.03, ry: -Math.PI / 2 });   // a towel over the rail (31f-linen)
-  B.box('fabricCream', 8.6, 0.012, -10.0, 0.9, 0.012, 0.55);                                 // the bath mat
+  B.box('fabricCream', 8.6, 0.027, -10.0, 0.9, 0.014, 0.55);                                 // the bath mat (on the tiles: it had been under them)
   // (the shelf over the basin, with its bottles and the candle, is under the looking-glass: 46b-furnish)
   B.mesh(G.cyl, 'wicker', 6.5, 0.29, -10.4, 0.42, 0.58, 0.42); B.mesh(G.cyl, 'wicker', 6.5, 0.588, -10.4, 0.46, 0.036, 0.46); B.mesh(G.cyl, 'wicker', 6.5, 0.016, -10.4, 0.44, 0.032, 0.44); solid(6.28, 6.72, -10.62, -10.18, 0, 0.6, 'laundry basket');
   B.box('linen', 6.47, 0.63, -10.4, 0.32, 0.05, 0.27, 0.3);

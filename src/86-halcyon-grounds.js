@@ -139,7 +139,7 @@ BM.buildHalcyonGrounds = function (B, game) {
   BM.KIT.roundTable(B, 44, 69.6, 0.02, 0.45, 0.4, { top: 'hTravertine' });
   BM.KIT.plant(B, 41.0, 77.1, 0.02, 'fig', 2.0);
   const ghIds = []; for (let x = GH.x0 + 2; x < GH.x1; x += 4) for (let z = GH.z0 + 2; z < GH.z1; z += 4) ghIds.push(led({ group: 'hguest', id: 'gh-' + x + '-' + z, name: 'Guest house light', pos: [x, GH.h - 0.05, z], colour: 0xffe6c8, target: 0.85, range: 7, corona: 0.2, glow: [x, GH.h - 0.015, z, 0.16, 0.02, 0.16] }).id);
-  led({ group: 'hguest', id: 'gh-porch', name: 'Guest house porch', pos: [GH.x0 - 0.6, GH.h - 0.1, 72], colour: 0xfff0dc, target: 0.8, range: 6, corona: 0.3, glow: [GH.x0 - 0.6, GH.h + 0.28, 72, 0.6, 0.02, 3] });
+  led({ group: 'hguest', id: 'gh-porch', name: 'Guest house porch', pos: [GH.x0 - 0.6, GH.h - 0.1, 72], colour: 0xfff0dc, target: 0.8, range: 6, corona: 0.3, glow: [GH.x0 - 0.6, GH.h - 0.012, 72, 0.6, 0.02, 3] });   // (under the canopy: its lit panel had been inside the slab)
   // a path to it from the drive
   B.zone = 'exterior'; B.room = 'grounds';
   for (let i = 0; i < 9; i++) { const x = 12 + i * 3.3, z = 70 + Math.sin(i * 0.6) * 1.2; B.box(M.paver, x, 0.01, z, 1.2, 0.02, 1.2, i * 0.2); }

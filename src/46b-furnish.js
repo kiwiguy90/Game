@@ -21,7 +21,8 @@ BM.buildFurnishings = function (B, game) {
   const F = (y) => y; // floor heights read better as numbers below
 
   /* ---- small props ---- */
-  const rug = (x, y, z, w, d, ry, mat) => B.box(mat || 'carpet', x, y + 0.012, z, w, 0.012, d, ry || 0);
+  // (a rug named for a colouring is an oriental one, its whole design laid over it: 31g)
+  const rug = (x, y, z, w, d, ry, mat) => { const way = /^(red|blue|cream)$/.test(mat) ? mat : null, m = B.box(way ? 'carpet' : mat || 'carpet', x, y + 0.012, z, w, 0.012, d, ry || 0); if (way) BM.layRug(B, x, z, w, d, y + 0.0205, way); return m; };
   const runner = (x0, x1, z0, z1, y) => B.boxE('carpet', x0, x1, y + 0.006, y + 0.018, z0, z1);
   // (a real thing where there is one, assets/models: B.prop and B.frame give null where there is none, and the built one is drawn)
   const mirror = (x, y, z, ry, w, h, plain) => {
@@ -46,7 +47,7 @@ BM.buildFurnishings = function (B, game) {
     for (const [a, l] of [[2.1, r * 0.55], [5.4, r * 0.8]]) { const h = B.box('black', x + s * 0.07 + c * Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, z + c * 0.07 - s * Math.sin(a) * l / 2, 0.012, l, 0.004, ry); h.rotation.set(0, ry, -a, 'YXZ'); h.updateMatrix(); }
   };
   const bottle = (x, y, z, mat) => { B.mesh(G.cyl, mat || 'darkGlass', x, y + 0.13, z, 0.08, 0.26, 0.08); B.mesh(G.cyl, mat || 'darkGlass', x, y + 0.3, z, 0.03, 0.09, 0.03); };
-  const decanter = (x, y, z) => { B.mesh(G.sphere, 'glass', x, y + 0.1, z, 0.13, 0.18, 0.13); B.mesh(G.cyl, 'glass', x, y + 0.23, z, 0.04, 0.1, 0.04); B.mesh(G.sphere, 'glass', x, y + 0.3, z, 0.05); B.mesh(G.cyl, 'fabricRed', x, y + 0.06, z, 0.11, 0.08, 0.11); };
+  const decanter = (x, y, z) => { B.mesh(G.sphere, 'glass', x, y + 0.09, z, 0.13, 0.18, 0.13); B.mesh(G.cyl, 'glass', x, y + 0.23, z, 0.04, 0.1, 0.04); B.mesh(G.sphere, 'glass', x, y + 0.3, z, 0.05); B.mesh(G.cyl, 'fabricRed', x, y + 0.06, z, 0.11, 0.08, 0.11); };
   const books = (x, y, z, n, ry) => { for (let i = 0; i < n; i++) B.box(['fabricRed', 'fabricGreen', 'leather', 'darkWood'][i % 4], x, y + 0.025 + i * 0.05, z, 0.24 - (i % 2) * 0.03, 0.045, 0.17, (ry || 0) + (rnd() - 0.5) * 0.4); };
   const VASES = [['china_vase', 0.62], ['white_vase', 0.7], ['brass_vase_tall', 0.5], ['white_jar', 0.75]];
   const vase = (x, y, z, dead, which) => {
@@ -85,7 +86,7 @@ BM.buildFurnishings = function (B, game) {
   B.mesh(G.disc, 'brass', -3.0, 0.865, 10.9, 0.28);                                                // the salver, letters on it
   for (let i = 0; i < 4; i++) B.box('paper', -3.0 + (rnd() - 0.5) * 0.06, 0.875 + i * 0.004, 10.9 + (rnd() - 0.5) * 0.06, 0.16, 0.003, 0.11, rnd() * 0.6);
   B.box('cream', -4.3, 0.9, 11.05, 0.2, 0.09, 0.2); B.box('cream', -4.3, 0.97, 11.05, 0.18, 0.04, 0.06);   // the telephone
-  rug(0, 0, 9.6, 2.6, 1.7, 0, 'carpet');
+  rug(0, 0.024, 9.6, 2.6, 1.7, 0, 'red');   // (on the tiles: it had been laid under the floor)
   // the barometer by the door; the keys board's empty hooks
   B.box('darkWood', 5.88, 1.55, 11.0, 0.05, 0.9, 0.22); { const d = B.mesh(G.disc, 'paper', 5.85, 1.75, 11.0, 0.18); d.rotation.y = -Math.PI / 2; d.updateMatrix(); }
   /* ================= THE STAIR HALL BEHIND THE ENTRANCE HALL ================= */
@@ -96,7 +97,30 @@ BM.buildFurnishings = function (B, game) {
   for (let i = 0; i < 12; i++) { const kz = -10.8 + (i % 6) * 0.08, ky = 1.6 - Math.floor(i / 6) * 0.16; B.box('brass', -5.84, ky, kz, 0.03, 0.01, 0.01); if (rnd() < 0.4) B.box('brass', -5.84, ky - 0.05, kz, 0.004, 0.06, 0.015); }
   for (const x of [-3.2, -2.9]) B.box('brass', x, 1.75, -11.77, 0.02, 0.02, 0.06);   // (the hooks out of the wall they had been sunk in)
   coat(-3.05, 1.72, -11.8, 0, 'fabricCream');
-  label('OCTOBER 1974', -5.88, 1.7, -3.3, Math.PI / 2, 0.3, 0.38, { w: 128, h: 160, size: 18, bg: '#e8e0c8' });
+  // a tradesman's calendar by the kitchen door: the clockmaker's card, and under it the month's sheet with the days struck off to the
+  // 21st, the day the house was shut. (It had been a card that said OCTOBER 1974, and that was behind the frame of the estate plan.)
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');
+    g.scale(1, 512 / 384);                                                      // (drawn on a sheet 256 by 384, as it hangs)
+    g.fillStyle = '#e9e0c6'; g.fillRect(0, 0, 256, 384);
+    g.fillStyle = '#7d2a20'; g.fillRect(8, 8, 240, 150);
+    g.fillStyle = '#efe6cc'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 24px Georgia, serif'; g.fillText('PARDOE & SON', 128, 36);
+    g.font = 'italic 15px Georgia, serif'; g.fillText('Electrical & Horological', 128, 60);
+    g.strokeStyle = '#efe6cc'; g.lineWidth = 2.5; g.beginPath(); g.arc(128, 100, 20, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(128, 100); g.lineTo(128, 86); g.moveTo(128, 100); g.lineTo(138, 106); g.stroke();
+    g.font = '13px Georgia, serif'; g.fillText('Clocks wound · Wiring · Wireless', 128, 140);
+    g.fillStyle = '#1a1410'; g.font = 'bold 24px Georgia, serif'; g.fillText('OCTOBER 1974', 128, 184);
+    g.fillStyle = '#7d2a20'; g.fillRect(14, 202, 228, 2);
+    g.font = 'bold 14px Georgia, serif';
+    'SMTWTFS'.split('').forEach((d, i) => { g.fillStyle = i ? '#1a1410' : '#a01818'; g.fillText(d, 30 + i * 32.6, 220); });
+    g.font = '16px Georgia, serif'; g.strokeStyle = '#a01818'; g.lineWidth = 1.8;
+    for (let d = 1; d <= 31; d++) { const k = d + 1, x = 30 + (k % 7) * 32.6, y = 246 + Math.floor(k / 7) * 28;      // (the 1st was a Tuesday)
+      g.fillStyle = k % 7 ? '#1a1410' : '#a01818'; g.fillText(String(d), x, y);
+      if (d <= 21) { g.beginPath(); g.moveTo(x - 9, y + 8); g.lineTo(x + 9, y - 9); g.stroke(); } }
+    const ct = new THREE.CanvasTexture(c); ct.encoding = THREE.sRGBEncoding; ct.anisotropy = 4;
+    const m = new THREE.MeshPhongMaterial({ map: ct, shininess: 8, specular: 0x222222 }); m.userData.unique = true;
+    B.mesh(G.plane, m, -5.889, 1.72, -4.7, 0.3, 0.45, 1, Math.PI / 2);
+    B.box('brass', -5.888, 1.955, -4.7, 0.008, 0.012, 0.012); }
   // a long-case barometer and an umbrella stand by the arch, a settle against the west wall
   B.furniture('darkWood', -5.55, -3.65, 0, 0.5, 0.95, 1.3, 'settle');
   B.mesh(G.cyl, 'brass', -1.9, 0.3, -0.5, 0.32, 0.6, 0.32); for (const dx of [-0.06, 0.07]) B.mesh(G.post, 'black', -1.9 + dx, 0.75, -0.5, 0.025, 0.9, 0.025);
@@ -107,8 +131,8 @@ BM.buildFurnishings = function (B, game) {
   at('dining');
   B.furniture('wood', -15.05, 8.0, 0, 0.55, 1.05, 0.55, 'dining chair');   // the carvers at each end
   B.furniture('wood', -8.95, 8.0, 0, 0.55, 1.05, 0.55, 'dining chair');
-  for (const [i, z] of [[0, 7.4], [1, 8.0], [2, 8.6]]) decanter(-17.5, 0.9, z);
-  B.box('brass', -17.5, 0.92, 7.0, 0.3, 0.03, 0.4); bottle(-17.45, 0.94, 6.95, 'darkGlass');
+  for (const [i, z] of [[0, 7.4], [1, 8.0], [2, 8.6]]) decanter(-17.35, 0.9, z);
+  B.box('brass', -17.35, 0.915, 7.0, 0.3, 0.03, 0.4); bottle(-17.3, 0.93, 6.95, 'darkGlass');
   B.furniture('darkWood', -7.25, 11.4, 0, 1.3, 0.85, 0.45, 'serving table');
   for (let i = 0; i < 4; i++) B.mesh(G.cyl, 'porcelain', -7.35, 0.86 + i * 0.015, 11.42, 0.24, 0.012, 0.24);
   // the epergne in the middle, one place laid at the head, a folded newspaper by it
@@ -121,7 +145,7 @@ BM.buildFurnishings = function (B, game) {
   B.picture(-12, 2.2, 11.78, Math.PI, 1.1, 0.75, 'landscape', 21);
   B.picture(-9.0, 2.0, 4.12, 0, 0.8, 0.6, 'stilllife', 22);
   B.box('fabricRed', -14.1, 1.8, 4.13, 0.06, 1.2, 0.02); B.box('brass', -14.1, 1.18, 4.14, 0.08, 0.1, 0.03);   // the bell pull
-  rug(-12, 0, 8.0, 6.0, 3.0, 0, 'carpet');
+  rug(-12, 0, 8.0, 6.0, 3.0, 0, 'blue');
 
   /* ================= THE DRAWING ROOM ================= */
   at('drawing');
@@ -135,7 +159,6 @@ BM.buildFurnishings = function (B, game) {
   for (const x of [15.02, 15.98]) { if (B.prop('china_vase', x, 1.42, 4.46, 0.55, x)) continue; B.box('porcelain', x, 1.5, 4.35, 0.1, 0.14, 0.06); B.mesh(G.sphere, 'porcelain', x, 1.62, 4.35, 0.08); }
   books(12.4, 0.45, 8.0, 3); B.box('paper', 12.7, 0.46, 7.85, 0.28, 0.01, 0.2, 0.2);
   B.picture(18 - 0.21, 2.3, 10.4, -Math.PI / 2, 0.7, 0.9, 'portrait', 31);
-  rug(12, 0, 8.4, 5.4, 4.0, 0, 'carpet');
 
   /* ================= THE LIBRARY ================= */
   at('library');
@@ -174,7 +197,6 @@ BM.buildFurnishings = function (B, game) {
     for (const e of [-1, 1]) B.mesh(G.cyl, 'brass', gx - Math.sin(tilt) * 0.245 * e, gy + Math.cos(tilt) * 0.245 * e, gz, 0.022, 0.03, 0.022);   // the pins at the poles
   }
   P.addWall(13.8, 14.2, -1.8, -1.4, 0, 1.3, { kind: 'furniture', tag: 'globe' });
-  rug(11, 0, 0.3, 4.0, 3.0, 0, 'carpet');
 
   /* ================= THE BACK SITTING ROOM ================= */
   at('back sitting');
@@ -190,7 +212,6 @@ BM.buildFurnishings = function (B, game) {
   { const tv = label('TV TIMES', -12.42, 0.456, -1.54, 0, 0.16, 0.2, { w: 96, h: 128, size: 16, bg: '#d8402c', fg: '#fff' }); tv.rotation.set(-Math.PI / 2, 0, 0.3); tv.updateMatrix(); }   // (lying on the table by the armchair)
   B.picture(-9.0, 1.9, -3.89, 0, 0.9, 0.6, 'portrait', 41);
   wallClock(-6.11, 2.2, 0.7, -Math.PI / 2, 0.16);
-  rug(-12.5, 0, 0.4, 3.6, 2.6, 0, 'carpet');
 
   /* ================= THE KITCHEN ================= */
   at('kitchen');
@@ -210,7 +231,7 @@ BM.buildFurnishings = function (B, game) {
     const p = B.mesh(G.cyl, 'brass', -13.84, 1.75, z, r, 0.07, r); p.rotation.z = Math.PI / 2; p.updateMatrix(); B.box('brass', -13.84, 1.75 + r / 2 + 0.08, z, 0.02, 0.18, 0.025); }
   B.box('iron', -13.86, 2.0, -9.6, 0.02, 0.02, 3.4);
   // the north wall: a run of base cupboards with a cream worktop, wall cupboards over, the calendar, the bread bin and the scales
-  B.furniture('white', -10.6, -4.43, 0, 3.4, 0.88, 0.62, 'kitchen cabinet');
+  B.furniture('white', -10.6, -4.43, 0, 3.4, 0.82, 0.62, 'kitchen cabinet');   // (its own top comes to 0.88: the worktop lies on that, and what stands on the worktop stands on it)
   B.boxE('linen', -12.32, -8.88, 0.88, 0.92, -4.76, -4.1);                                                    // the worktop
   for (let i = 0; i < 4; i++) { const x = -11.9 + i * 0.86;
     B.boxE('white', x - 0.38, x + 0.38, 2.0, 2.72, -4.46, -4.1);                                             // wall cupboards
@@ -239,7 +260,12 @@ BM.buildFurnishings = function (B, game) {
   if (!(B.prop && B.prop('wooden_bucket', -16.1, 0, -11.45, 0.9, 1.1, { shadow: true }))) B.mesh(G.cyl, 'metalDark', -16.1, 0.18, -11.45, 0.3, 0.36, 0.3);
   if (B.prop) B.prop('rubber_boots', -15.78, 0, -11.52, 0.94, 0.18, { shadow: true });
   // sacks and crocks under the shelves, onions on a nail, a slate keeping-shelf over the meat safe
-  for (const [x, z, h] of [[-15.2, -11.25, 0.62], [-14.65, -11.3, 0.5], [-15.0, -10.65, 0.55]]) { B.mesh(G.lowSphere, 'linen', x, h / 2, z, 0.5, h, 0.42); B.mesh(G.cyl, 'linen', x, h + 0.02, z, 0.2, 0.1, 0.2); }
+  // (sacks of hessian, slumped on their bottoms and tied at the neck: they had been smooth white balls with a lid on, and read as jars)
+  { const sack = BM.statuaryGeo('sack', () => { const q = new THREE.LatheGeometry([[0.001, 0], [0.3, 0], [0.43, 0.05], [0.49, 0.18], [0.5, 0.36], [0.47, 0.55], [0.38, 0.71], [0.23, 0.81], [0.12, 0.855], [0.1, 0.875], [0.125, 0.895], [0.2, 0.96], [0.235, 1.0], [0.19, 0.99], [0.06, 0.93], [0.001, 0.92]].map(p => new THREE.Vector2(p[0], p[1])), 14); q.computeVertexNormals(); return q; });
+    [[-15.2, -11.25, 0.66, 0.4], [-14.65, -11.3, 0.54, 2.1], [-15.0, -10.65, 0.6, 4.0]].forEach(([x, z, h, ry], i) => {
+      const s = B.mesh(sack, 'hessian', x, 0, z, 0.56, h, 0.5, ry); s.rotation.set((i - 1) * 0.07, ry, 0, 'YXZ'); s.updateMatrix();
+      B.mesh(G.cyl, 'darkWood', x + Math.sin(ry) * (i - 1) * 0.07 * h * 0.87, h * 0.874, z + Math.cos(ry) * (i - 1) * 0.07 * h * 0.87, 0.125, 0.014, 0.115);   // the string round its neck
+    }); }
   P.addWall(-15.5, -14.35, -11.55, -10.4, 0, 0.6, { kind: 'furniture', tag: 'sacks' });
   for (let i = 0; i < 4; i++) { if (i % 2 && B.prop('milk_churn', -17.5 + i * 0.42, 0, -5.05, 1.6, i * 1.3)) continue; B.mesh(G.cyl, 'porcelain', -17.5 + i * 0.42, 0.2, -5.05, 0.3, 0.4, 0.3); B.mesh(G.cyl, 'leather', -17.5 + i * 0.42, 0.42, -5.05, 0.31, 0.04, 0.31); }
   // (the slate shelf: into the corner on two iron brackets, and stopping short of the lamp, whose chimney had come up through it)
@@ -259,7 +285,7 @@ BM.buildFurnishings = function (B, game) {
   B.box('marble', 9.82, 1.2, -7.6, 0.16, 0.02, 0.62); for (const z of [-7.84, -7.36]) B.box('brass', 9.83, 1.18, z, 0.14, 0.02, 0.02);
   bottle(9.83, 1.21, -7.4, 'glass'); B.mesh(G.cyl, 'porcelain', 9.83, 1.26, -7.57, 0.07, 0.1, 0.07); B.mesh(G.cyl, 'darkGlass', 9.83, 1.28, -7.48, 0.045, 0.14, 0.045);
   B.furniture('wood', 6.55, -11.4, 0, 0.5, 0.85, 0.5, 'chair');
-  rug(8.4, 0, -9.0, 1.0, 0.7, 0, 'linen');
+  rug(8.4, 0.016, -9.0, 1.0, 0.7, 0, 'linen');   // (on the tiles, not under them)
 
   /* ================= THE BOOT ROOM ================= */
   at('service');
@@ -307,7 +333,6 @@ BM.buildFurnishings = function (B, game) {
   B.picture(-12.0, 6.2, 11.78, Math.PI, 0.5, 0.65, 'portrait', 51);
   label('THOU GOD\nSEEST ME', -17.79, 5.9, 10.5, Math.PI / 2, 0.36, 0.3, { w: 192, h: 160, size: 24, bg: '#e2d6b4', fg: '#6a1018' });
   B.mesh(G.cyl, 'porcelain', -13.4, 4.27, 9.0, 0.24, 0.14, 0.24);                                     // under the bed
-  rug(-12.0, 4.2, 7.9, 2.2, 0.9, 0, 'carpet');
 
   /* ================= BEDROOM 2 (the guest room) ================= */
   at('bedroom2', 'upper');
@@ -317,7 +342,6 @@ BM.buildFurnishings = function (B, game) {
   B.furniture('darkWood', 17.3, 11.0, 4.2, 0.45, 0.45, 0.6, 'luggage stand');
   if (!B.prop('suitcase', 17.3, 4.65, 11.0, 0.82, Math.PI / 2, { lay: true })) { B.box('leather', 17.3, 4.82, 11.0, 0.42, 0.24, 0.62); B.box('brass', 17.08, 4.86, 11.0, 0.02, 0.04, 0.12); }   // a suitcase, still packed
   B.picture(12.0, 6.2, 11.78, Math.PI, 0.6, 0.45, 'landscape', 61);
-  rug(12.0, 4.2, 7.9, 1.8, 0.9, 0, 'carpet');
 
   /* ================= ELEANOR'S SITTING ROOM ================= */
   at("eleanor's sitting room", 'upper');
@@ -327,7 +351,6 @@ BM.buildFurnishings = function (B, game) {
   P.addWall(-17.5, -17.1, 1.7, 2.1, 4.2, 6.2, { kind: 'furniture', tag: 'birdcage stand' });
   books(-9.15, 4.96, 0.72, 3, 0.4); B.box('paper', -9.3, 4.97, 0.3, 0.3, 0.004, 0.22, -0.2); B.mesh(G.cyl, 'black', -8.9, 5.0, 0.75, 0.05, 0.07, 0.05);
   for (let i = 0; i < 5; i++) { const d = B.mesh(G.plane, BM.crayonMat(i), -16.5 + i * 0.36, 5.78 + (i % 2) * 0.18, -3.887, 0.28, 0.21, 1, 0); d.rotation.z = (rnd() - 0.5) * 0.15; d.updateMatrix(); }   // her drawings, in crayon, pinned to the wall over the day bed (31-furniture)
-  rug(-12.5, 4.2, 0.6, 3.2, 2.2, 0, 'carpet');
 
   /* ================= THE GALLERY ================= */
   at('gallery', 'upper');
@@ -341,7 +364,7 @@ BM.buildFurnishings = function (B, game) {
     if (B.prop(x < 10 ? 'marble_bust' : 'lion_head', x, 5.3, -3.35, x < 10 ? 0.95 : 0.9, 0, { reach: 24 })) continue;      // a marble head, and a lion's in bronze
     B.mesh(G.sphere, 'statue', x, 5.55, -3.35, 0.26, 0.32, 0.24); B.mesh(G.cyl, 'statue', x, 5.38, -3.35, 0.36, 0.14, 0.24);
   }
-  runner(7, 17, -0.45, 0.45, 4.2);
+  runner(7, 17, -0.45, 0.45, 4.216);   // (on the boards: it had been laid under them)
 
   /* ================= THE LANDING AND UPPER CORRIDORS ================= */
   at('upper corridor', 'upper');
@@ -381,7 +404,7 @@ BM.buildFurnishings = function (B, game) {
   B.box('iron', -5.86, 5.5, -7.25, 0.05, 0.05, 0.3); B.box('iron', -5.84, 5.5, -7.35, 0.08, 0.12, 0.04);
   label('Thou God\nseest me\nE.B. aged 9', -17.79, 5.8, -8.0, Math.PI / 2, 0.32, 0.28, { w: 192, h: 160, size: 22, bg: '#e2d6b4', fg: '#2a3a6a' });
   for (let i = 0; i < 6; i++) B.box('black', -6.111, 4.5 + i * 0.18, -7.24 + (i % 2) * 0.01, 0.004, 0.004, 0.11 - (i % 3) * 0.015); // a height chart: pencil marks on the wall by the door
-  rug(-13.0, 4.2, -9.0, 1.4, 1.0, 0, 'carpet');
+  rug(-13.0, 4.2, -9.0, 1.4, 1.0, 0, 'red');
 
   /* ================= THE LINEN ROOM ================= */
   at('upper corridor', 'upper'); // the linen presses along the back of the landing
@@ -400,7 +423,7 @@ BM.buildFurnishings = function (B, game) {
   for (let i = 0; i < 3; i++) doll(15.0 + i * 0.3, 4.72, -10.5, 0, ['dollDress', 'fabricCream', 'flowersPurple'][i]);   // (lying on the cot's mattress)
   B.box('wood', 16.8, 4.81, -7.0, 0.34, 0.12, 0.16); B.mesh(G.wedge, 'darkWood', 16.8, 4.87, -7.0, 0.36, 0.14, 0.17); // Noah's ark on the toy chest
   label('A was an Apple\nB was a Bear', 15.4, 5.7, -11.79, 0, 0.6, 0.4, { w: 256, h: 160, size: 22, bg: '#e8e0c8' });
-  rug(12.0, 4.2, -9.4, 2.2, 1.6, 0, 'carpet');
+  rug(12.0, 4.2, -9.4, 2.2, 1.6, 0, 'blue');
 
   /* ================= THE ATTIC ================= */
   at('attic', 'attic');

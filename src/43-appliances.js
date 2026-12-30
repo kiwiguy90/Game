@@ -154,15 +154,17 @@ BM.buildAppliances = function (B, game) {
   /* ======================= THE LODGE ======================= */
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'lodge';
   // furniture: armchair, TV cabinet, side cabinet, filing cabinet, coat stand, rug
-  B.boxE('carpet', -12.6, -8.6, 0.04, 0.05, 83.6, 87.0);
+  B.boxE('carpet', -12.6, -8.6, 0.04, 0.05, 84.1, 86.5); BM.layRug(B, -10.6, 85.3, 4.0, 2.4, 0.0525, 'red');   // (a hearth rug of the right shape: it had been nearly square)
   B.furniture('fabricGreen', -11.3, 85.6, 0, 0.8, 0.9, 0.8, 'lodge armchair');
   B.furniture('darkWood', -13.4, 86.9, 0, 0.6, 0.7, 0.8, 'tv cabinet');
   B.furniture('darkWood', -7.1, 80.4, 0, 1.4, 1.0, 0.4, 'lodge cabinet');
   B.furniture('metalDark', -13.5, 82.1, 0, 0.5, 1.3, 0.6, 'filing cabinet');
   B.furniture('darkWood', -6.5, 87.4, 0, 0.3, 1.8, 0.3, 'coat stand');
   B.box('fabricCream', -6.5, 1.55, 87.4, 0.45, 0.5, 0.3);
-  B.box('frame', -6.22, 1.9, 81.2, 0.04, 0.6, 0.9);
-  B.box('paper', -6.19, 1.9, 81.2, 0.01, 0.5, 0.8); // estate map on the wall
+  // the estate plan on the wall, framed: the surveyor's sheet (49p), every building and path on it. (It had been a sheet of blank
+  // paper, and that was behind its own frame, inside the plaster.)
+  B.box('frame', -6.215, 1.9, 81.2, 0.03, 1.0, 0.84);
+  B.mesh(G.plane, BM.estatePlanMat(), -6.2315, 1.9, 81.2, 0.74, 0.9, 1, -Math.PI / 2);
   // appliances on the lodge supply
   const lTv = tv('lodge-tv', 'Television', 'lodge', -13.4, 0.7, 86.9, 1, 0);
   control(lTv, [-13.05, 0.95, 86.9], [1, 0]);

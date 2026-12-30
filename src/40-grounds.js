@@ -277,23 +277,28 @@ BM.buildGrounds = function (B, game) {
   });
   /* ---- the gate control box: a steel box on the wall; open its door, then pull the lever ---- */
   {
-    const bx = -6.22, by = 1.45, bz = 83.2;
-    B.box('metalDark', bx + 0.08, by, bz, 0.16, 0.62, 0.42);                       // the box
-    B.box('black', bx - 0.005, by, bz, 0.01, 0.5, 0.32);                           // its dark inside
-    const door = new THREE.Group(); door.position.set(bx - 0.01, by, bz - 0.21); B.root.add(door);
-    B.box('metalDark', -0.01, 0, 0.21, 0.02, 0.62, 0.42, 0, door);
-    B.mesh(G.sphere, 'brass', -0.03, -0.05, 0.36, 0.025, 0.025, 0.025, 0, door);
+    const bx = -6.22, by = 1.45, bz = 83.2, wallX = -6.2, front = -6.32;       // (the wall's face; the front of the box, 12 cm off it)
+    // a steel box standing off the wall: a back plate, four sides, the levers inside it and the door shut across its front. (It had been
+    // a block sunk in the wall with a door 1 cm in front of a black sheet, and the levers stood through the shut door.)
+    B.box('metalDark', wallX - 0.006, by, bz, 0.012, 0.62, 0.42);                                   // the back plate
+    B.box('black', wallX - 0.0135, by, bz, 0.003, 0.59, 0.39);                                      // (dark inside)
+    for (const s of [-1, 1]) { B.box('metalDark', (wallX + front) / 2, by + s * 0.3025, bz, 0.12, 0.015, 0.42);   // top and bottom
+      B.box('metalDark', (wallX + front) / 2, by, bz + s * 0.2025, 0.12, 0.59, 0.015); }                            // the two sides
+    const door = new THREE.Group(); door.position.set(front, by, bz - 0.21); B.root.add(door);
+    B.box('metalDark', -0.008, 0, 0.21, 0.016, 0.62, 0.42, 0, door);
+    B.mesh(G.sphere, 'brass', -0.026, -0.05, 0.36, 0.025, 0.025, 0.025, 0, door);
+    for (const hy of [-0.2, 0.2]) B.mesh(G.post, 'iron', -0.008, hy, 0, 0.018, 0.07, 0.018, 0, door);   // its hinges
     door.traverse(o => { o.userData.dynamic = true; });
     const mkLever = (dz, knob) => {
-      const lever = new THREE.Group(); lever.position.set(bx - 0.03, by - 0.04, bz + dz); lever.rotation.order = 'YXZ'; B.root.add(lever);
-      B.mesh(G.post, 'iron', 0, 0.11, 0, 0.022, 0.22, 0.022, 0, lever); B.mesh(G.sphere, BM.M(knob), 0, 0.23, 0, 0.035, 0.035, 0.035, 0, lever);
-      const hub = B.mesh(G.cyl, 'brass', 0, 0, 0, 0.06, 0.03, 0.06, 0, lever); hub.rotation.x = Math.PI / 2; hub.updateMatrix();
+      const lever = new THREE.Group(); lever.position.set(wallX - 0.035, by - 0.04, bz + dz); lever.rotation.order = 'YXZ'; B.root.add(lever);
+      B.mesh(G.post, 'iron', 0, 0.085, 0, 0.022, 0.17, 0.022, 0, lever); B.mesh(G.sphere, BM.M(knob), 0, 0.18, 0, 0.035, 0.035, 0.035, 0, lever);
+      const hub = B.mesh(G.cyl, 'brass', 0, 0, 0, 0.06, 0.04, 0.06, 0, lever); hub.rotation.z = Math.PI / 2; hub.updateMatrix();   // (its spindle comes out of the back plate)
       lever.traverse(o => { o.userData.dynamic = true; }); return lever;
     };
     const lever = mkLever(-0.08, 'fabricRed'), sideLever = mkLever(0.09, 'garageGreen');
     game.gateBox = { door, lever, sideLever, open: false, t: 0, leverT: 0, sideT: 0 };
     B.interactable({
-      id: 'gate-box', label: () => game.gateBox.open ? 'Close the gate control box' : 'Open the gate control box', pos: [bx - 0.04, by + 0.27, bz + 0.17], n: [-1, 0], approachDist: 0.85,
+      id: 'gate-box', label: () => game.gateBox.open ? 'Close the gate control box' : 'Open the gate control box', pos: [front - 0.03, by - 0.05, bz + 0.15], n: [-1, 0], approachDist: 0.85,
       act: g => { g.gateBox.open = !g.gateBox.open; g.audio.latch(0.6); g.ui.say(g.gateBox.open ? 'The steel door swings open on a lever marked GATES: UP locked, DOWN released.' : 'You shut the box.', 3); },
     });
     B.interactable({

@@ -25,7 +25,7 @@ BM.buildRoad = function (B, game) {
   B.boxE('soil', -64.4, 64.4, -0.02, 0.0, 100.6, 170);
   B.boxE('soil', -64.4, 64.4, -0.02, 0.0, -140, -54.4);
   // the verge beyond the estate, either side of the road
-  for (const [a, b] of [[X0, -64], [64, X1]]) B.boxE('soil', a, b, 0, 0.02, 88.2, 100.6);
+  for (const [a, b] of [[X0, -64], [64, X1]]) B.boxE('grass', a, b, 0, 0.02, 88.2, 100.6);
 
   /* ---- the road ---- */
   B.boxE('asphalt', X0, X1, 0, 0.035, R0, R1);
@@ -62,11 +62,9 @@ BM.buildRoad = function (B, game) {
   for (let i = 0; i < 300; i++) {
     const x = X0 + rnd() * (X1 - X0);
     const z = rnd() < 0.35 ? 94 + (rnd() - 0.5) * 0.5 : rnd() < 0.5 ? R0 + rnd() * 0.5 : R1 - rnd() * 0.5;
-    // a tuft: a few thin blades splayed out of the crack
-    for (let k = 0; k < 3; k++) {
-      const h = 0.1 + rnd() * 0.22, a = rnd() * 6.3, l = 0.06 + rnd() * 0.08;
-      limb(B, rnd() < 0.6 ? 'weed' : 'deadGrass', [x, 0.03, z], [x + Math.cos(a) * l, h, z + Math.sin(a) * l], 0.012 + rnd() * 0.01, G.cone);
-    }
+    for (let k = 0; k < 15; k++) rnd();   // (the draws the old paper blades took, so everything after keeps its place)
+    // a real tuft of grass, one for every four of the old ones (33-plants)
+    if (i % 4 === 0) B.plant('grass_clump', x, z, 0.2 + (i % 5) * 0.035, i * 2.1, { soft: true, y: 0.02 });
   }
   for (let i = 0; i < 260; i++) {
     const x = X0 + rnd() * (X1 - X0), z = R0 + rnd() * (R1 - R0);
@@ -78,11 +76,10 @@ BM.buildRoad = function (B, game) {
     const z = far ? R1 + 0.2 + rnd() * 4.6 : 88.4 + rnd() * (R0 - 88.6);
     if (!far && Math.abs(x) < 64) continue; // inside the estate the verge is already dressed
     if (far && Math.abs(x - BM.CAR.stopX) < 3 && z < 98.8) continue;
-    const h = 0.3 + rnd() * 0.7, mat = rnd() < 0.5 ? 'weed' : rnd() < 0.6 ? 'deadGrass' : 'thorn';
-    for (let k = 0; k < 4; k++) {
-      const a = rnd() * 6.3, l = 0.1 + rnd() * 0.25;
-      limb(B, mat, [x, 0.02, z], [x + Math.cos(a) * l, h * (0.6 + rnd() * 0.4), z + Math.sin(a) * l], 0.02 + rnd() * 0.02, G.cone);
-    }
+    const h = 0.3 + rnd() * 0.7, kind = rnd() < 0.5 ? 'fern_clump' : rnd() < 0.6 ? 'grass_clump' : 'fern_clump';
+    for (let k = 0; k < 16; k++) rnd();
+    if (i % 2) continue;                                   // (one real clump stands for two of the old tufts)
+    B.plant(kind, x, z, kind === 'fern_clump' ? 0.8 + h * 0.9 : 0.6 + h * 0.6, i * 1.7, { soft: true });
   }
 
   /* ---- the power poles along the far verge ---- */
@@ -166,17 +163,15 @@ BM.buildRoad = function (B, game) {
   }
 
   /* ---- the forest: tall black pines, with dead trees leaning out over the road ---- */
+  // (whole trees: the field draws the distant ones in their light far form, 33-plants)
+  const FOREST = ['fir_a', 'fir_b', 'pine_a', 'pine_c_far', 'fir_a', 'fir_b'];
   const pine = (x, z, s) => {
     const h = (11 + rnd() * 7) * s;
     // (the same sixteen draws as when it was four plain cones, so everything after it falls where it always did)
     const R = []; for (let i = 0; i < 16; i++) R.push(rnd());
-    B.mesh(G.cyl, 'bark', x, h * 0.42, z, 0.36 * s, h * 0.84, 0.36 * s);
-    // five tiers of boughs, each skirt overlapping the one below and turned against it
-    const tiers = 5;
-    for (let k = 0; k < tiers; k++) {
-      const u = k / (tiers - 1), r = j => R[(k * 4 + j) % 16], w = (4.2 - u * 3.3) * s * (0.85 + r(0) * 0.3), th = h * (0.3 - 0.1 * u);
-      B.mesh(G.fir, r(1) < 0.5 ? 'pine' : 'pineDark', x + (r(2) - 0.5) * 0.3, h * (0.2 + u * 0.6) + th / 2, z + (r(3) - 0.5) * 0.3, w, th, w, BM.firTurn(x, z, k));
-    }
+    // a scanned fir or pine, grown to the height wanted
+    const kind = FOREST[Math.floor(R[1] * FOREST.length)], top = BM.plantInfo(kind);
+    if (top) B.plant(kind, x, z, h / (BM.PLANTS[kind + '_l'].bb[4] || 15), R[2] * 6.283, { soft: true });
     stats.trees++;
   };
   const clearOf = (x, z) => !(z > 88.2 && z < 101.2) || (Math.abs(x) < 64 ? z > 101.2 : z > 101.6);
@@ -200,7 +195,7 @@ BM.buildRoad = function (B, game) {
     if (rnd() < 0.3) continue;
     pine(x + rnd() * 3, pz, 0.8 + rnd() * 0.4);
   }
-  // dead trees right on the verge, reaching over the road
+  // broadleaved trees right on the verge, reaching over the road
   for (let i = 0; i < 16; i++) {
     const x = X0 + 6 + rnd() * (X1 - X0 - 12), z = 101.8 + rnd() * 1.6;
     if (Math.abs(x - BM.CAR.stopX) < 6) continue;

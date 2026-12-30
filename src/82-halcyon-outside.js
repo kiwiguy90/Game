@@ -94,8 +94,10 @@ BM.buildHalcyonOutside = function (B, game) {
   for (const [x, z] of [[2, -10], [22, -10], [2, 8], [22, 8]]) {
     B.furniture('hCorten', x, z, R, 1.6, 0.75, 1.6, 'planter'); B.boxE('hSoil', x - 0.74, x + 0.74, R + 0.7, R + 0.74, z - 0.74, z + 0.74);
     const rnd = BM.mulberry32(Math.floor(x * 9 + z));
-    if (x === 22 && z === 8) BM.KIT.plant(B, x, z, R + 0.15, 'olive', 2.2, { pot: 'hSoil' });
-    else for (let i = 0; i < 18; i++) { const m = B.mesh(G.cone, i % 3 ? 'longGrass' : 'hOliveLeaf', x + (rnd() - 0.5) * 1.3, R + 1.05, z + (rnd() - 0.5) * 1.3, 0.12, 0.7 + rnd() * 0.3, 0.12); m.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5); m.updateMatrix(); }
+    if (x === 22 && z === 8) BM.KIT.plant(B, x, z, R + 0.15, 'olive', 2.2, { pot: 'hSoil', out: true });
+    // (real plants, scanned: tall grass at the corners of each planter and one kind of flower in the middle of it)
+    else { for (const [ox, oz] of [[-0.4, -0.4], [0.42, -0.38], [-0.38, 0.42], [0.4, 0.4]]) B.plant('grass_clump', x + ox, z + oz, 0.5, rnd() * 6.283, { y: R + 0.72, soft: true, tall: 2.3 + rnd() * 0.8 });
+      B.plant(x === 2 ? 'periwinkle_clump' : 'leipoldtia', x, z, 0.6, rnd() * 6.283, { y: R + 0.72, soft: true }); }
     led({ group: 'hroof', id: 'planter-' + x + '-' + z, name: 'Planter grazer', pos: [x, R + 0.05, z + 0.95], spot: true, dir: [0, 1, -0.05], colour: 0xffd8b0, target: 0.35, range: 2.5, corona: 0, glow: [x, R + 0.02, z + 0.92, 0.12, 0.03, 0.06] });
   }
   // the helipad: a white circle and an H on the west half of the roof, ringed with green lights

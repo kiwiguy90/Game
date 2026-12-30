@@ -248,7 +248,7 @@ BM.buildHalcyon = function (B, game) {
   // hedges along the drive and round the forecourt
   for (const [x, z, w, d] of [[-14, 40, 0.8, 10], [14, 40, 0.8, 10], [-14, 26, 6, 0.8], [14, 26, 6, 0.8]]) B.furniture('hedge', x, z, 0, w, 1.0, d, 'hedge');
   // clipped box balls and olives in big pots either side of the door
-  for (const s of [-1, 1]) { BM.KIT.plant(B, s * 4.2, H.z1 + 3.4, 0, 'olive', 2.6, { pot: 'hConcrete' }); // the box balls stand in a long, low concrete trough on the paving, not on the bare slab
+  for (const s of [-1, 1]) { BM.KIT.plant(B, s * 4.2, H.z1 + 3.4, 0, 'olive', 2.6, { pot: 'hConcrete', out: true }); // the box balls stand in a long, low concrete trough on the paving, not on the bare slab
     const tx = s * 10.3, tz = H.z1 + 1.2;
     B.box('hConcrete', tx, 0.22, tz, 4.1, 0.44, 1.1); B.box('soil', tx, 0.43, tz, 3.9, 0.02, 0.9); P.addWall(tx - 2.05, tx + 2.05, tz - 0.55, tz + 0.55, 0, 0.44, { kind: 'furniture', tag: 'planter' });
     for (let k = 0; k < 3; k++) B.mesh(G.lowSphere, 'hedge', s * (9 + k * 1.3), 0.82, tz, 0.95, 0.85, 0.95); }

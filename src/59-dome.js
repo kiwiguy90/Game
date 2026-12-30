@@ -100,7 +100,7 @@ class Dome {
   setLevel(level) {
     if (level === this.level) return;
     this.level = level;
-    const D = this.mat.defines; D.OCT = level <= 0 ? 3 : level === 1 ? 4 : 5;
+    const D = this.mat.defines; D.OCT = level <= 0 ? 3 : level === 1 ? 4 : level === 2 ? 5 : 6;
     if (level <= 0) delete D.SHADE; else D.SHADE = '';
     this.mat.needsUpdate = true;
   }

@@ -114,21 +114,16 @@ BM.buildEstatePlaces = function (B, game) {
     }
     // palms, orange trees in tubs, ferns
     const orange = BM.matte({ color: 0xe0801c, emissive: 0x2a1000 });
-    const palm = (x, z, h) => {
-      B.mesh(G.cyl, 'bark', x, 0.6 + h / 2, z, 0.18, h, 0.18);
-      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2;
-        const f = B.mesh(G.cone, 'leaves', x + Math.sin(a) * 0.55, 0.6 + h - 0.1, z + Math.cos(a) * 0.55, 0.35, 1.4, 0.12);
-        f.rotation.set(Math.cos(a) * 1.15, 0, -Math.sin(a) * 1.15); f.updateMatrix(); }
-    };
+    // (real plants, scanned: 33-plants. A Guiana chestnut where a palm would stand; a shrub in each orange tub, its fruit on it)
+    const palm = (x, z, h) => { B.plant('pachira', x, z, h / 1.5, x * 2 + z, { y: 0.58, soft: true, still: true }); };
     const citrus = (x, z) => {
       B.mesh(G.cyl, 'darkWood', x, 0.85, z, 0.55, 0.5, 0.55);
-      B.mesh(G.cyl, 'bark', x, 1.4, z, 0.07, 0.8, 0.07);
-      B.mesh(G.sphere, 'leavesDark', x, 2.0, z, 1.0, 0.85, 1.0);
-      for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 1.75 + (i % 3) * 0.22; B.mesh(G.sphere, orange, x + Math.sin(a) * 0.47, y, z + Math.cos(a) * 0.47, 0.09); }
+      B.plant('searsia_e', x, z, 1.05, x + z, { y: 1.08, soft: true, still: true });
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 1.55 + (i % 3) * 0.2; B.mesh(G.sphere, orange, x + Math.sin(a) * 0.4, y, z + Math.cos(a) * 0.4, 0.09); }
     };
     for (const z of [z0 + 1.6, z1 - 1.6]) {
       palm(x0 + 1.6, z, 2.6); citrus(x0 + 4.4, z); palm(x0 + 7.2, z, 2.1); citrus(x0 + 9.8, z);
-      for (let x = x0 + 0.9; x < x1 - 1.2; x += 0.8) B.mesh(G.cone, 'leaves', x, 0.85, z + ((x * 7) % 1 - 0.5) * 0.9, 0.5, 0.5, 0.5);
+      { let n = 0; for (let x = x0 + 0.9; x < x1 - 1.2; x += 0.8) { const kd = [['calathea', 0.8], ['fern_clump', 0.5], ['anthurium', 0.7], ['pot_plant_2', 0.8]][n++ % 4]; if (kd[0] !== 'pot_plant_2' || BM.hasPlant('pot_plant_2')) B.plant(kd[0], x, z + ((x * 7) % 1 - 0.5) * 0.9, kd[1], x * 1.3, { y: 0.6, soft: true, still: true }); } }
     }
     B.furniture('wood', x0 + 0.6, zm, 0, 0.5, 0.45, 1.5, 'garden bench');
     B.readable('glasshouse-label', 'A plant label', 'A slate label pushed into the soil of the orange tub, the chalk long gone but the scratches still there:\n\nSEVILLE ORANGE\nraised from a pip by E.B. aged 9\nMarch 1958\n\nThe tree is still alive. Somebody has been watering it.', [x0 + 4.4, 0.62, zm - 1.05], [0, 1], { plaque: true });
@@ -237,7 +232,7 @@ BM.buildEstatePlaces = function (B, game) {
       B.mesh(G.lowSphere, 'stone', x, 0.1, z, 0.75 + (k % 3) * 0.12, 0.35, 0.65 + (k % 4) * 0.1);
       P.addWall(x - 0.32, x + 0.32, z - 0.32, z + 0.32, 0, 0.5, { kind: 'wall', occludes: false, structural: false, tag: 'lake shore' });
       if (k % 3 === 0) { const ix = LK.cx + (x - LK.cx) * 0.96, iz = LK.cz + (z - LK.cz) * 0.96;
-        for (let r = 0; r < 4; r++) B.mesh(G.cone, 'longGrass', ix + Math.sin(r * 2.3 + k) * 0.25, 0.65, iz + Math.cos(r * 2.3 + k) * 0.25, 0.06, 1.3 + (r % 2) * 0.3, 0.06); }
+        B.plant('grass_clump', ix, iz, 0.5, k * 1.3, { tall: 3.4 + (k % 2) * 0.6, soft: true, y: -0.05 }); }   // (tall sedge at the water's edge, drawn from scanned grass: 33-plants)
     }
     // a rowing boat: a clinker hull, two thwarts, a pair of oars
     const hull = BM.statuaryGeo('rowingBoat', () => {

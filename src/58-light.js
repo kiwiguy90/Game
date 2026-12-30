@@ -29,6 +29,7 @@ const LEVELS = [
   null,
   { map: 1024, reach: 36, face: 64, every: 4 },    // medium
   { map: 2048, reach: 48, face: 128, every: 2 },   // high
+  { map: 4096, reach: 64, face: 256, every: 1 },   // ultra
 ];
 /* the numbers a look is made of */
 const K = BM.LIGHT_TUNE = {
@@ -73,6 +74,7 @@ const FRAG_PARS = [
 const FRAG_OPEN = [
   'float bmOpen = bmSkyOpen(bmWP + normalize(bmWN) * 0.6);',
   'float bmSunMask = mix(bmLight.x, 1.0, bmOpen);',
+  'vec3 bmSunLit = vec3(0.0);',     // (the sun as it reaches this spot, kept for leaves that let it through: 33-plants)
   '#if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 0 )',
   // where the sun's shadow map reaches, it alone decides what the sun touches
   '{ vec3 bmSC = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;',
@@ -80,7 +82,12 @@ const FRAG_OPEN = [
   '#endif',
 ].join('\n');
 const DIR_LINE = 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );';
-const CHUNK = THREE.ShaderChunk.lights_fragment_begin.replace(DIR_LINE, DIR_LINE + '\n\t\tdirectLight.color *= bmSunMask;');
+const RE_LINE = 'RE_Direct( directLight, geometry, material, reflectedLight );';
+const CHUNK = (function () {
+  const c = THREE.ShaderChunk.lights_fragment_begin.replace(DIR_LINE, DIR_LINE + '\n\t\tdirectLight.color *= bmSunMask;');
+  const at = c.indexOf(RE_LINE, c.indexOf(DIR_LINE));
+  return at < 0 ? c : c.slice(0, at) + 'bmSunLit = directLight.color;\n\t\t' + c.slice(at);
+})();
 BM.LIGHT_CHUNK = CHUNK;
 const FRAG_AMBIENT = [
   '#if defined( RE_IndirectDiffuse )',
@@ -109,7 +116,7 @@ function patch(L, mat) {
     BM.worldVaryings(shader); BM.skyMapPars(shader);
     const probe = L.probeOn ? '#define BM_PROBE\n#define BM_SKYLIGHT\n' : '';
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + probe + FRAG_PARS)
+      .replace('#include <common>', '#include <common>\n#define BM_LIT\n' + probe + FRAG_PARS)
       .replace('#include <lights_fragment_begin>', FRAG_OPEN + '\n' + CHUNK + '\n' + FRAG_AMBIENT);
   };
   mat.customProgramCacheKey = () => prevKey + '|lt' + (L.probeOn ? 1 : 0);
@@ -182,12 +189,13 @@ class Light {
       if (ms.length > 1 || m.transparent || m.isShaderMaterial || m.depthWrite === false || !o.geometry) return;
       const big = measure(o), grass = flat(m.name);
       // the probe sees what has side enough to matter to the light of a room: walls, floors, ceilings, doors, curtains, the big furniture
-      const probe = big.area >= 1.2 && !grass;
+      const plant = /^plant:/.test((o.geometry.userData && o.geometry.userData.canonical) || '');   // (trees are not worth the probe's while)
+      const probe = big.area >= 1.2 && !grass && !plant;
       if (probe) { o.layers.enable(PROBE_LAYER); seen++; }
       if (o.isInstancedMesh && !o.userData.dynamic && o.count > 0) this.sets.push({ o, s: worldSphere(o), probe, inP: probe });
       // the sun is stopped by walls, floors and roofs (a lamp's own shadows leave those out), and is not troubled by trinkets or grass
       const lit = m.isMeshPhongMaterial || m.isMeshStandardMaterial;
-      if (!o.castShadow && lit && big.len >= 0.5) this.castOn.push(o);
+      if (!o.castShadow && lit && big.len >= 0.5 && !o.userData.noSun) this.castOn.push(o);
       else if (o.castShadow && (big.len < 0.45 || grass)) this.castOff.push(o);
     });
     this.seen = seen;
@@ -212,7 +220,7 @@ class Light {
 
   setLevel(n) {
     const g = this.game;
-    n = this.capable && this.built ? Math.max(0, Math.min(2, n | 0)) : 0;
+    n = this.capable && this.built ? Math.max(0, Math.min(LEVELS.length - 1, n | 0)) : 0;
     const Q = LEVELS[n], sun = g.fx.moon, sh = sun.shadow, was = this.probeOn;
     this.level = n;
     if (Q) {
@@ -233,7 +241,7 @@ class Light {
       U.bmEnv.value = this.probe.rts[this.probe.front].texture; U.bmEnv0.value = this.probe.rts[this.probe.old].texture;
       U.bmMips.value = this.mips = Math.round(Math.log2(Q.face)) - 1;
     }
-    this.sunOn = this.probeOn = !!Q;
+    this.sunOn = this.probeOn = !!Q; this.reach = Q ? Q.reach : 0;
     if (sun.castShadow !== this.sunOn) { sun.castShadow = this.sunOn; this.sunAge = 1e9; }
     // with or without the probe is two ways of drawing every surface
     if (this.probeOn !== was) for (const m of this.mats) m.needsUpdate = true;

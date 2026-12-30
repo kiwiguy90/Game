@@ -279,20 +279,22 @@ K.bed = (B, x, z, y0, ry, o) => {
   return lamps;   // where the bedside lamps stand, for their lights
 };
 K.rug = (B, x, z, y, w, d, ry, o) => { o = o || {}; const f = frame(B, x, z, y, ry); f.box(o.mat || 'hRugCream', 0, 0.006, 0, w, 0.012, d); if (o.border !== false) { const b = o.border || 'hRugGrey'; for (const s of [-1, 1]) { f.box(b, 0, 0.007, s * (d / 2 - 0.12), w - 0.1, 0.012, 0.06); f.box(b, s * (w / 2 - 0.12), 0.007, 0, 0.06, 0.012, d - 0.1); } } };
-/* Plants: an olive tree or a fig in a big pot, or a tall grass */
+/* Plants: an olive tree or a fig in a big pot, or a tall grass. The pot is the plain cylinder such pots are; what grows
+   in it is a real plant, scanned (33-plants): an evergreen Searsia for the olive, a Guiana chestnut (the indoor tree
+   of every modern house) for the fig. Indoors nothing stirs; o.out says it stands in the open, where the wind is. */
+const plantTall = id => Math.max(BM.PLANTS[id + '_w'] ? BM.PLANTS[id + '_w'].bb[4] : 0, BM.PLANTS[id + '_l'] ? BM.PLANTS[id + '_l'].bb[4] : 0) || 1;
+let _pot = null;
+const potGeo = () => _pot || (_pot = (() => {   // (1 across, 1 high: a straight-sided planter, its wall a twelfth of its width thick)
+  const g = new THREE.LatheGeometry([[0.0001, 0], [0.47, 0], [0.5, 0.03], [0.5, 0.985], [0.49, 1], [0.43, 1], [0.42, 0.985], [0.42, 0.9], [0.0001, 0.9]].map(p => new THREE.Vector2(p[0], p[1])), 28);
+  g.computeVertexNormals(); g.userData.canonical = 'hPot'; return g; })());
 K.plant = (B, x, z, y0, kind, h, o) => {
-  o = o || {}; h = h || 2.2; const pot = o.pot || 'hCeramicDark', rnd = BM.mulberry32(Math.floor(x * 13 + z * 7));
-  B.mesh(G.cyl, pot, x, y0 + 0.3, z, 0.62, 0.6, 0.62); B.mesh(G.cyl, 'hSoil', x, y0 + 0.59, z, 0.55, 0.02, 0.55);
-  const twig = (ax, ay, az, bx, by, bz, t) => { const l = Math.hypot(bx - ax, by - ay, bz - az); const m = B.mesh(G.post, 'hBark', (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, t, l, t); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(bx - ax, by - ay, bz - az).normalize()); m.updateMatrix(); };
-  if (kind === 'olive') {
-    for (let i = 0; i < 3; i++) { const m = B.mesh(G.post, 'hBark', x + (i - 1) * 0.06, y0 + 0.6 + h * 0.25, z, 0.07, h * 0.5, 0.07); m.rotation.set((i - 1) * 0.15, 0, (i - 1) * 0.2); m.updateMatrix(); }
-    for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, r = 0.2 + rnd() * 0.55, lx = x + Math.cos(a) * r, ly = y0 + 0.6 + h * 0.55 + rnd() * h * 0.35, lz = z + Math.sin(a) * r; B.mesh(G.sphere, 'hOliveLeaf', lx, ly, lz, 0.35 + rnd() * 0.25, 0.22 + rnd() * 0.12, 0.35 + rnd() * 0.25); twig(x, y0 + 0.6 + h * 0.45, z, lx, ly, lz, 0.025); }
-  } else if (kind === 'fig') {
-    B.mesh(G.post, 'hBark', x, y0 + 0.6 + h * 0.3, z, 0.05, h * 0.6, 0.05);
-    for (let i = 0; i < 18; i++) { const a = i * 2.4, yy = y0 + 0.9 + (i / 18) * h * 0.8, r = 0.15 + rnd() * 0.25, lx = x + Math.cos(a) * r, lz = z + Math.sin(a) * r; const m = B.mesh(G.sphere, 'hFigLeaf', lx, yy, lz, 0.34, 0.04, 0.26); m.rotation.set(0.4 + rnd() * 0.4, -a, 0, 'YXZ'); m.updateMatrix(); twig(x, yy - 0.12, z, x + Math.cos(a) * (r - 0.12), yy, z + Math.sin(a) * (r - 0.12), 0.012); }
-  } else {
-    for (let i = 0; i < 14; i++) { const m = B.mesh(G.cone, 'longGrass', x + (rnd() - 0.5) * 0.3, y0 + 0.6 + h * 0.3, z + (rnd() - 0.5) * 0.3, 0.04, h * 0.6, 0.04); m.rotation.set((rnd() - 0.5) * 0.6, 0, (rnd() - 0.5) * 0.6); m.updateMatrix(); }
-  }
+  o = o || {}; h = h || 2.2; const pot = o.pot || 'hCeramicDark', rnd = BM.mulberry32(Math.floor(x * 13 + z * 7)), still = !o.out;
+  // the pot: turned, with a rim you can see the thickness of and the soil a little way down inside it
+  B.mesh(potGeo(), pot, x, y0, z, 0.62, 0.6, 0.62); { const soil = B.mesh(G.disc, 'hSoil', x, y0 + 0.555, z, 0.56, 0.56, 1); soil.rotation.x = -Math.PI / 2; soil.updateMatrix(); }
+  const top = y0 + 0.545, ry = rnd() * 6.283;
+  if (kind === 'olive') B.plant('searsia_a', x, z, h * 0.9 / plantTall('searsia_a'), ry, { y: top, soft: true, still });
+  else if (kind === 'fig') B.plant('pachira', x, z, h * 0.9 / plantTall('pachira'), ry, { y: top, soft: true, still: true });
+  else B.plant('grass_clump', x, z, 0.42, ry, { y: top, soft: true, still, tall: h * 0.62 / (plantTall('grass_clump') * 0.42) });
   B.phys.addWall(x - 0.32, x + 0.32, z - 0.32, z + 0.32, y0, y0 + 1.0, { kind: 'furniture', tag: 'plant' });
 };
 /* A painting: a thin frame and a canvas of its own (colour fields, brushwork, circles or a horizon) */
@@ -343,33 +345,20 @@ K.floorLamp = (B, x, z, y0, o) => { o = o || {}; B.mesh(G.cyl, 'hTravertine', x,
 K.vase = (B, x, y, z, s) => { s = s || 1; B.mesh(G.sphere, 'hCeramic', x, y + 0.14 * s, z, 0.2 * s, 0.3 * s, 0.2 * s); for (let i = 0; i < 5; i++) { const m = B.mesh(G.post, 'hBark', x + (i - 2) * 0.02, y + 0.45 * s, z, 0.008, 0.5 * s, 0.008); m.rotation.z = (i - 2) * 0.12; m.updateMatrix(); } };
 K.books = (B, x, y, z, n, ry) => { const f = frame(B, x, z, y, ry), rnd = BM.mulberry32(Math.floor(x * 7 + z * 3)); for (let i = 0; i < n; i++) f.box(BOOKS[Math.floor(rnd() * BOOKS.length)], (rnd() - 0.5) * 0.04, 0.025 + i * 0.045, 0, 0.3, 0.04, 0.22, 0, 0); };
 
-/* A specimen tree: a trunk that forks into three or four limbs, a crown of clumped foliage (not one ball) */
+/* A specimen tree: a real one, scanned (33-plants). 'round' is a neat single-stemmed tree, 'multi' a broad many-limbed
+   one; o.leaf 'hMaple' wears its autumn red. s is the size the built trees went by (a tree of about 5.5 m at 1). */
 K.tree = (B, x, z, s, kind, o) => {
-  o = o || {}; const rnd = BM.mulberry32(Math.floor(x * 101 + z * 37)), h = 3.0 * s, leaf = o.leaf || 'leaves', leaf2 = o.leaf2 || 'leavesDark';
+  o = o || {}; const rnd = BM.mulberry32(Math.floor(x * 101 + z * 37)), h = 3.0 * s;
   if (kind === 'pine') return K.pine(B, x, z, s, o);
-  B.mesh(G.post, 'bark', x, h * 0.3, z, 0.34 * s, h * 0.6, 0.34 * s);
-  const limbs = kind === 'multi' ? 5 : 3 + Math.floor(rnd() * 2), tops = [];
-  for (let i = 0; i < limbs; i++) {
-    const a = i / limbs * 6.28 + rnd() * 0.6, tilt = 0.35 + rnd() * 0.3, L = h * (0.55 + rnd() * 0.25), y0 = kind === 'multi' ? 0 : h * 0.55;
-    const cx = x + Math.cos(a) * Math.sin(tilt) * L / 2, cz = z + Math.sin(a) * Math.sin(tilt) * L / 2, cy = y0 + Math.cos(tilt) * L / 2;
-    const m = B.mesh(G.post, 'bark', cx, cy, cz, (kind === 'multi' ? 0.16 : 0.2) * s, L, (kind === 'multi' ? 0.16 : 0.2) * s);
-    m.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); m.updateMatrix();
-    tops.push([x + Math.cos(a) * Math.sin(tilt) * L, y0 + Math.cos(tilt) * L, z + Math.sin(a) * Math.sin(tilt) * L]);
-  }
-  const R = (kind === 'multi' ? 2.4 : 2.8) * s, cy = h * 1.25;
-  for (let i = 0; i < 16; i++) {
-    const t = tops[i % tops.length], a = rnd() * 6.28, r = rnd();
-    const px = i < tops.length ? t[0] : x + Math.cos(a) * R * 0.8 * Math.sqrt(r), pz = i < tops.length ? t[2] : z + Math.sin(a) * R * 0.8 * Math.sqrt(r);
-    const py = i < tops.length ? t[1] + 0.3 * s : cy + (rnd() - 0.4) * h * 0.5, sz = (1.3 + rnd() * 1.1) * s;
-    B.mesh(G.lowSphere, i % 3 ? leaf : leaf2, px, py, pz, sz * 1.15, sz * 0.8, sz);
-  }
+  const id = kind === 'multi' ? 'island_tree_02' : 'tree_small_02', tall = (kind === 'multi' ? 5.0 : 5.7) * s;
+  B.plant(id, x, z, tall / plantTall(id), rnd() * 6.283, { soft: true, tint: o.leaf === 'hMaple' ? [2.3, 0.42, 0.3] : undefined });
   B.phys.addWall(x - 0.2 * s, x + 0.2 * s, z - 0.2 * s, z + 0.2 * s, 0, h, { kind: 'tree', occludes: false, tag: 'tree' });
   return h;
 };
+/* A fir or a pine, scanned: on the lawns a fir of nine metres or so; o.dark is the tall dark belt beyond the grounds */
 K.pine = (B, x, z, s, o) => {
-  o = o || {}; const h = 3.0 * s, mat = o.dark ? 'pineDark' : 'pine';
-  B.mesh(G.post, 'bark', x, h * 0.5, z, 0.3 * s, h, 0.3 * s);
-  for (let k = 0; k < 4; k++) { const w = (2.6 - k * 0.55) * s; B.mesh(G.fir, mat, x, h * 0.7 + k * 1.5 * s + 1.0 * s, z, w, 2.6 * s, w, BM.firTurn(x, z, k)); }
+  o = o || {}; const h = 3.0 * s, k = Math.abs(Math.floor(x * 7 + z * 13)) % 3, id = o.dark ? ['fir_a', 'pine_a', 'fir_b'][k] : 'fir_b';
+  B.plant(id, x, z, 8.9 * s / plantTall(id), (x * 1.7 + z * 0.9) % 6.283, { soft: true });
   if (!o.noCollide) B.phys.addWall(x - 0.2 * s, x + 0.2 * s, z - 0.2 * s, z + 0.2 * s, 0, h, { kind: 'tree', occludes: false, tag: 'tree' });
   return h;
 };

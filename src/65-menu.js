@@ -11,7 +11,8 @@ const BM = window.BM;
 
 const KEY = 'blackthorn-manor-settings';
 const DEFAULTS = { sens: 1.0, invert: false, volume: 0.8, quality: 'auto', fov: 70, showObjective: true, brightness: 1.0, night: 'storm', time: 'night', chimeTower: 'westminster', chimeLongcase: 'westminster', timeFlow: false, post: true, motionBlur: true };
-const QUALITY = ['auto', 'low', 'medium', 'high'];
+const QUALITY = ['auto', 'low', 'medium', 'high', 'ultra'];
+const QUALITY_LABEL = { ultra: 'Ultra (powerful computers)' };
 
 function load() {
   try { const s = JSON.parse(window.localStorage.getItem(KEY) || '{}'); return Object.assign({}, DEFAULTS, s); } catch (e) { return Object.assign({}, DEFAULTS); }
@@ -52,7 +53,7 @@ class Menu {
       <div class="row"><label>Volume</label><input id="m-vol" type="range" min="0" max="1" step="0.05"><span class="v" id="m-vol-v"></span></div>
       <div class="row"><label>Brightness</label><input id="m-bright" type="range" min="0.6" max="1.8" step="0.05"><span class="v" id="m-bright-v"></span></div>
       <div class="row"><label>Field of view</label><input id="m-fov" type="range" min="55" max="95" step="1"><span class="v" id="m-fov-v"></span></div>
-      <div class="row"><label>Graphics</label><select id="m-q">${QUALITY.map(q => `<option value="${q}">${q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select><span></span></div>
+      <div class="row"><label>Graphics</label><select id="m-q">${QUALITY.map(q => `<option value="${q}">${QUALITY_LABEL[q] || q[0].toUpperCase() + q.slice(1)}</option>`).join('')}</select><span></span></div>
       <div class="row"><label>Screen effects</label><input id="m-post" type="checkbox"><span></span></div>
       <div class="row"><label>Motion blur</label><input id="m-mblur" type="checkbox"><span></span></div>
       <div class="row"><label>Weather</label><select id="m-weather">${Object.keys(BM.WEATHERS || { storm: 1 }).map(w => `<option value="${w}">${(BM.WEATHERS || {})[w] || w}</option>`).join('')}</select><span></span></div>

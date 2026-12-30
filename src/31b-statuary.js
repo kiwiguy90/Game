@@ -193,9 +193,9 @@ BM.buildFountain = function (B, game, cx, cz) {
   B.mesh(once('fBowl2', () => lathe([V(0.14, 0), V(0.4, 0.1), V(0.62, 0.26), V(0.68, 0.33), V(0.64, 0.37), V(0.42, 0.24), V(0.001, 0.2)], 32)), st, cx, 2.64, cz, 1, 1, 1);
   // the finial: a pine cone the water comes out of
   B.mesh(once('fCone', () => lathe([V(0.001, 0), V(0.08, 0.02), V(0.12, 0.1), V(0.13, 0.2), V(0.1, 0.32), V(0.05, 0.4), V(0.012, 0.44)], 12)), st, cx, 2.84, cz, 1, 1, 1);
-  // the old water and the green in the bowls
-  B.mesh(G.cyl, 'scum', cx, 2.165, cz, 2.4, 0.01, 2.4);
-  B.mesh(G.cyl, 'scum', cx, 2.9, cz, 1.16, 0.01, 1.16);
+  // the water standing in the bowls
+  B.mesh(G.cyl, 'water', cx, 2.165, cz, 2.4, 0.01, 2.4);
+  B.mesh(G.cyl, 'water', cx, 2.9, cz, 1.16, 0.01, 1.16);
 
   // the running water: a spout and a crown of droplets, the sheets off each lip, rings in the basin
   const mat = waterMaterial(), parts = [];

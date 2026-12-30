@@ -1801,42 +1801,74 @@ suite('budgets', () => {
   assert(!nonCanon.size, 'meshes not using canonical geometry: ' + [...nonCanon].join(', '));
   // carved and turned statuary shares its own small set of shapes; real pieces (32-models) are counted on their own; everything else stays primitive
   const canon = g => g.userData && g.userData.canonical || '', isReal = g => /^model:/.test(canon(g));
-  const sculpt = [...geos].filter(g => /^(statuary|car|fitting|stair):/.test(canon(g))).length, real = [...geos].filter(isReal).length;
-  assert(geos.size - sculpt - real <= 20, 'unique geometries ' + (geos.size - sculpt - real));
+  const isPlant = g => /^plant:/.test(canon(g));
+  const sculpt = [...geos].filter(g => /^(statuary|car|fitting|stair):/.test(canon(g))).length, real = [...geos].filter(isReal).length, plantG = [...geos].filter(isPlant).length;
+  assert(geos.size - sculpt - real - plantG <= 20, 'unique geometries ' + (geos.size - sculpt - real - plantG));
+  const plantKinds = new Set([...geos].filter(isPlant).map(canon)).size;   // (a tree's patches of ground share one shape: 55-optimize)
+  assert(plantKinds >= 30 && plantKinds <= 80, 'scanned plants: wood and leaf pieces ' + plantKinds);
   assert(sculpt <= 100, 'statuary, car, fitting and stair geometries ' + sculpt);
   assert(real <= 64, 'real pieces ' + real);
-  let tris = 0, realTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) realTris += n; else tris += n; }
+  const seenPlant = new Set();
+  let tris = 0, realTris = 0, plantTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) realTris += n; else if (isPlant(g)) { if (!g.userData.shared || !seenPlant.has(canon(g))) plantTris += n; seenPlant.add(canon(g)); } else tris += n; }
   assert(tris < 60000, 'unique triangles ' + tris);
-  // the conifers are tiers of boughs, never the plain cone, and there are not too many triangles of them
-  { let firTris = 0, coneTrees = 0;
-    game.scene.traverse(o => { if (!o.geometry || !o.material) return; const n = o.isInstancedMesh ? o.count : 1, name = o.material.name || ''; if (canon(o.geometry) === 'fitting:fir') firTris += n * o.geometry.index.count / 3; if (o.geometry === env.BM.G.cone && /^(pine|pineDark|yew)$/.test(name)) coneTrees += n; });
-    assert(coneTrees === 0 && firTris > 100000 && firTris < 360000, `conifers: ${coneTrees} plain cones, ${firTris} triangles of boughs`); }
+  assert(plantTris < 140000, 'triangles in the scanned plants ' + plantTris);
+  // the trees are scanned ones (33-plants): no plain cones and no built tiers left
+  { let coneTrees = 0, tiers = 0, leafShadow = 0, leaves = 0;
+    game.scene.traverse(o => { if (!o.geometry || !o.material) return; const n = o.isInstancedMesh ? o.count : 1, name = o.material.name || '', c = canon(o.geometry);
+      if (c === 'fitting:fir') tiers += n; if (o.geometry === env.BM.G.cone && /^(pine|pineDark|yew)$/.test(name)) coneTrees += n;
+      if (/^plant:/.test(c) && /_l$/.test(c)) { leaves++; if (o.customDepthMaterial && o.customDepthMaterial.alphaTest > 0 && o.geometry.attributes.bmShade) leafShadow++; } });
+    assert(coneTrees === 0 && tiers === 0, `conifers: ${coneTrees} plain cones, ${tiers} built tiers`);
+    assert(leaves > 20 && leafShadow === leaves, `every leaf piece throws its own cut-out shadow and carries its shade: ${leafShadow} of ${leaves}`); }
+  // the field (33-plants): everything planted many times over is drawn only where the camera can see it, the distant
+  // trees in the simple far form baked from the same scan, and flowers and grass not at all beyond their reach
+  { const F = game.plantField, of = re => F.kinds.filter(K => re.test(K.pid)).reduce((a, K) => a + K.N, 0);
+    assert(F && F.kinds.length > 30 && F.stats.copies > 3000, 'the plant field holds ' + (F && F.stats.copies) + ' plants');
+    assert(of(/^(fir|pine)_.*_l$/) > 900, 'the forest is scanned firs and pines: ' + of(/^(fir|pine)_.*_l$/));
+    for (const id of ['tree_small_02', 'island_tree_01', 'island_tree_02', 'jacaranda_tree', 'fir_a', 'fir_b', 'pine_a']) for (const part of ['_w', '_l']) {
+      const K = F.kinds.find(k => k.pid === id + part); assert(K && K.far, id + part + ' has a far form');
+      assert(K.far.geometry.index.count < K.near.geometry.index.count * 0.5, id + part + ': the far form is much the lighter (' + K.far.geometry.index.count / 3 + ' of ' + K.near.geometry.index.count / 3 + ' triangles)'); }
+    const look = (x, z, yaw) => { game.teleport(x, 0, z, yaw); game.frame(1 / 60, 16); let n = 0; for (const K of F.kinds) n += K.near.userData.draw + (K.far ? K.far.userData.draw : 0); assert(n === F.stats.shown, 'the field draws what it counted: ' + n + ' and ' + F.stats.shown); return { shown: F.stats.shown, far: F.stats.far }; };
+    const north = look(0, 60, 0), south = look(0, 60, Math.PI);
+    assert(north.shown > 300 && north.shown < F.stats.copies * 0.6 && south.shown > 20 && south.shown < F.stats.copies * 0.6, `only the plants in view are drawn: ${north.shown} looking at the house and ${south.shown} away from it, of ${F.stats.copies}`);
+    assert(north.far > 100, 'distant trees are drawn in their far form: ' + north.far);
+    // the avenue tree beside you is whole, and the same tree from the far end of the drive is not
+    const av = F.kinds.find(k => k.pid === 'tree_small_02_w'); look(0, 60, 0); const nearWhole = av.near.userData.draw; look(-60, -50, -2.4);
+    assert(nearWhole >= 4 && av.far.userData.draw + av.near.userData.draw > 0, 'avenue trees near you are whole: ' + nearWhole);
+    // a lower graphics level draws less of it, and going back up restores it
+    const hi = look(0, 60, 0); game.applyQuality(env.BM.QUALITY_LEVELS[0]); const lo = look(0, 60, 0); game.applyQuality(env.BM.QUALITY_LEVELS[game.quality.level]); const again = look(0, 60, 0);
+    assert(lo.shown < hi.shown && lo.far > hi.far && again.shown === hi.shown, `the low level draws fewer plants (${lo.shown} of ${hi.shown}) and more of them simply (${lo.far} of ${hi.far})`); }
   assert(realTris < 240000, 'triangles in real pieces ' + realTris);
   assert(game.optStats.instancedMeshes > 10, 'instancing pass did not run');
   // draw calls from every interactable's approach, plus the walk. The real pieces are counted apart: each one in view
   // is a draw of its own in the frame and again in each lamp's shadow pass (copies of four or more share one), where the
   // boxes they replaced rode along with every other box in the house. They have their own allowance on top of the rest.
-  let worst = 0, worstAt = '', worstReal = 0, worstRealAt = '', realNow = 0;
+  // The scanned plants are counted apart in the same way: each kind is one draw for all its copies (wood, and leaves),
+  // whichever way you look, and again in a shadow pass.
+  let worst = 0, worstAt = '', worstReal = 0, worstRealAt = '', realNow = 0, plantNow = 0, worstPlant = 0, worstPlantAt = '', leafNow = 0, worstLeaf = 0, worstLeafAt = '';
   { const r = game.renderer, rbd = r.renderBufferDirect;
-    r.renderBufferDirect = function (camera, scene, geometry) { if (isReal(geometry)) realNow++; return rbd.apply(this, arguments); }; }
+    r.renderBufferDirect = function (camera, scene, geometry, material, object) { if (isReal(geometry)) realNow++; else if (isPlant(geometry)) { plantNow++; leafNow += (object.userData.field ? object.userData.draw : object.isInstancedMesh ? object.count : 1) * geometry.index.count / 3; } return rbd.apply(this, arguments); }; }
   const views = game.interactables.map(it => ({ id: it.id, x: it.approach.x, y: it.approach.y, z: it.approach.z, yaw: Math.atan2(it.n.x, it.n.z) }));
   for (let yaw = 0; yaw < 6.28; yaw += 0.785) views.push({ id: 'drive ' + yaw.toFixed(1), x: 0, y: 0, z: 40, yaw }, { id: 'hall ' + yaw.toFixed(1), x: 0, y: 0, z: 10.5, yaw }, { id: 'balcony ' + yaw.toFixed(1), x: 0, y: 4.2, z: 1, yaw });
   for (const v of views) {
     game.teleport(v.x, v.y, v.z, v.yaw);
-    realNow = 0;
+    realNow = 0; plantNow = 0; leafNow = 0;
     game.frame(1 / 60, 16);
-    if (game.lastDrawCalls - realNow > worst) { worst = game.lastDrawCalls - realNow; worstAt = v.id; }
+    if (leafNow > worstLeaf) { worstLeaf = leafNow; worstLeafAt = v.id; }
+    if (game.lastDrawCalls - realNow - plantNow > worst) { worst = game.lastDrawCalls - realNow - plantNow; worstAt = v.id; }
     if (realNow > worstReal) { worstReal = realNow; worstRealAt = v.id; }
+    if (plantNow > worstPlant) { worstPlant = plantNow; worstPlantAt = v.id; }
   }
   assert(worst < 2200, `draw calls ${worst} at ${worstAt}`);
   assert(worstReal <= 72, `draw calls for real pieces ${worstReal} at ${worstRealAt}`);
+  assert(worstPlant <= 130, `draw calls for plants ${worstPlant} at ${worstPlantAt}`);
+  assert(worstLeaf < 900000, `triangles of plants in one frame ${Math.round(worstLeaf)} at ${worstLeafAt}`);
   // a lightning flash tints the sky towards blue-grey, never towards a light's colour
   game.teleport(0, 0, 45, 0); game.fx.strike(true);
   for (let i = 0; i < 4; i++) game.frame(1 / 60, 16);
   const sky = game.scene.background;
   assert(sky.b >= sky.r, 'sky colour during a flash went ' + sky.getHexString());
   assert(game.frameErrors === 0, 'frame errors');
-  return `worst ${worst} draw calls (${worstAt}) over ${views.length} views, and ${worstReal} more for real pieces (${worstRealAt}); ${geos.size - real} unique geometries, ${Math.round(tris)} tris; ${real} real pieces, ${Math.round(realTris)} tris; ${game.optStats.instancedMeshes} instanced meshes absorbing ${game.optStats.instancesAbsorbed}`;
+  return `worst ${worst} draw calls (${worstAt}) over ${views.length} views, and ${worstReal} more for real pieces (${worstRealAt}) and ${worstPlant} for plants (${worstPlantAt}), ${Math.round(worstLeaf / 1000)}k plant triangles at most in a frame (${worstLeafAt}); ${geos.size - real} unique geometries, ${Math.round(tris)} tris; ${real} real pieces, ${Math.round(realTris)} tris; ${game.optStats.instancedMeshes} instanced meshes absorbing ${game.optStats.instancesAbsorbed}`;
 });
 
 suite('random', () => {
@@ -1884,6 +1916,16 @@ suite('quality', () => {
   const L = BM.QUALITY_LEVELS;
   game.applyQuality(L[0]); assert(game.fx.quality.rain === L[0].rain && game.fx.quality.shadowEvery === 0 && !game.fx.quality.mirrors, 'low applied');
   game.applyQuality(L[2]); assert(game.fx.quality.rain === L[2].rain && game.fx.quality.shadowEvery === 1, 'high applied');
+  // Ultra: a fourth level above High, for a powerful computer, and only ever chosen by hand
+  assert(L.length === 4 && L[3].name === 'ultra' && L[3].post === 3 && L[3].minRatio > 1 && L[3].plantK > L[2].plantK && L[3].plantReach > L[2].plantReach, 'there is an Ultra level above High');
+  game.applyQuality(L[3]); assert(game.plantField.k === L[3].plantK && game.plantField.reach === L[3].plantReach && game.fx.quality.mirrors, 'Ultra draws whole trees and flowers further off');
+  if (game.fx.mirrors && game.fx.mirrors.length) assert(game.fx.mirrors[0].rt.width === 512, 'and the looking-glasses at twice the size: ' + game.fx.mirrors[0].rt.width);
+  game.applyQuality(L[2]); assert(game.plantField.k === L[2].plantK, 'and High puts it back');
+  if (game.fx.mirrors && game.fx.mirrors.length) assert(game.fx.mirrors[0].rt.width === 256, 'the looking-glasses too');
+  { const q2 = new BM.Quality(null, 2); for (let c = 0; c < 8; c++) { for (let i = 0; i < 90; i++) q2.sample(5); q2.update(2.1); } assert(q2.level === 2, 'left to itself the game never goes above High: ' + q2.level); }
+  { const was = game.menu.settings.quality; game.menu.settings.quality = 'ultra'; game.menu.apply(); assert(game.quality.fixed && game.quality.level === 3, 'the menu chooses Ultra, and it stays');
+    for (let i = 0; i < 200; i++) game.frame(1 / 60, 45); assert(game.quality.level === 3, 'a level chosen by hand is not stepped down');
+    game.menu.settings.quality = was; game.menu.apply(); game.quality.fixed = false; game.quality.level = 2; game.applyQuality(L[2]); }
   // and the frame loop feeds it raw frame times
   game.quality.level = 2; game.quality.samples = [];
   for (let i = 0; i < 200; i++) game.frame(1 / 60, 45);
@@ -2115,7 +2157,10 @@ suite('wet and body', () => {
   // grass, moss, hedges and leaves soak the rain up (no shine, few puddles); stone, gravel and slate take the film
   { const soft = {}, hard = {};
     for (const z of Object.values(game.B.zones)) z.traverse(o => { const m = o.material; if (!m || !m.userData || !m.userData.wet) return; ((m.defines && 'WT_SOFT' in m.defines) ? soft : hard)[m.name] = 1; });
-    for (const k of ['grass', 'hedge', 'moss', 'ivy', 'leaves']) assert(soft[k] && !hard[k], 'the ' + k + ' soaks the rain up');
+    for (const k of ['grass', 'hedge', 'moss']) assert(soft[k] && !hard[k], 'the ' + k + ' soaks the rain up');
+    // (the trees, the ivy and the flowers are scanned plants now: 33-plants. They are left as they are: a leaf takes no film of water.)
+    { let leaves = 0, wetLeaves = 0; for (const z of Object.values(game.B.zones)) z.traverse(o => { const m = o.material; if (m && /^plant:/.test(m.name || '')) { leaves++; if (m.userData.wet) wetLeaves++; } });
+      assert(leaves > 40 && wetLeaves === 0, 'the scanned plants keep their own look in the rain: ' + wetLeaves + ' of ' + leaves + ' taken for wet ground'); }
     for (const k of ['gravel', 'stone', 'slate', 'brick']) assert(hard[k] && !soft[k], 'the ' + k + ' takes a film of water');
     for (const k in soft) assert(/grass|turf|lawn|moss|hedge|leaves|ivy|yew|fern|shrub|planting|meadow/i.test(k), 'nothing hard is taken for soft ground: ' + k); }
   assert(BM.WET_UNIFORMS.wtAmt.value > 0.5, 'a storm night starts wet: ' + BM.WET_UNIFORMS.wtAmt.value);

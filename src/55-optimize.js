@@ -47,6 +47,7 @@ BM.dedupe = function (root) {
 };
 
 /* Merge 12+ static copies of the same geometry+material into an InstancedMesh. */
+const UPY = new THREE.Vector3(0, 1, 0);
 BM.instance = function (zoneGroup, min) {
   min = min || 12;
   const groups = new Map();
@@ -58,18 +59,43 @@ BM.instance = function (zoneGroup, min) {
     l.push(o);
   }
   let made = 0, absorbed = 0;
-  for (const list of groups.values()) {
-    if (list.length < min) continue;
-    const im = new THREE.InstancedMesh(list[0].geometry, list[0].material, list.length);
+  const one = (list, geo, cull) => {
+    const im = new THREE.InstancedMesh(geo, list[0].material, list.length);
+    if (list[0].customDepthMaterial) im.customDepthMaterial = list[0].customDepthMaterial;   // (leaves throw their own cut-out shadow)
+    if (list[0].userData.noShadow) im.userData.noShadow = true;
+    if (list[0].userData.noSun) im.userData.noSun = true;
     list.forEach((m, i) => { m.updateMatrix(); im.setMatrixAt(i, m.matrix); });
     im.instanceMatrix.needsUpdate = true;
     im.castShadow = list.some(m => m.castShadow); im.receiveShadow = true;
-    im.frustumCulled = false;
+    im.frustumCulled = cull;
     im.userData.instanced = list.length;
     im.matrixAutoUpdate = false; im.updateMatrix();
     for (const m of list) zoneGroup.remove(m);
     zoneGroup.add(im);
     made++; absorbed += list.length;
+  };
+  for (const list of groups.values()) {
+    // plants go to the field (33-plants), which draws of each kind only the copies in view, the far ones in a simpler
+    // form: every kind planted often, and any big tree however few of it there are
+    { const g0 = list[0].geometry, c0 = (g0.userData && g0.userData.canonical) || '';
+      if (BM.plantField && /^plant:/.test(c0) && g0.index && (list.length >= min || g0.index.count / 3 >= 1500) && BM.plantField.add(zoneGroup, list)) { made++; absorbed += list.length; continue; } }
+    if (list.length < min) continue;
+    const g = list[0].geometry, heavy = /^plant:/.test((g.userData && g.userData.canonical) || '') && g.index && g.index.count / 3 * list.length > 40000;
+    if (!heavy) { one(list, g, false); continue; }
+    // The trees are the one thing here with enough triangles for it to matter which of them are in view: they are
+    // instanced by the patch of ground they stand on, each patch with its own bounds, so a patch behind you is not drawn.
+    // (The patches share the one set of buffers; only the bounds are their own.)
+    const cells = new Map(), R = g.boundingSphere;
+    for (const m of list) { const k = Math.floor(m.position.x / 64) + ',' + Math.floor(m.position.z / 64); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(m); }
+    for (const l of cells.values()) {
+      const c = new THREE.Vector3(), q = new THREE.Vector3(); let r = 0;
+      const centre = m => q.copy(R.center).multiply(m.scale).applyAxisAngle(UPY, m.rotation.y).add(m.position);
+      for (const m of l) c.add(centre(m)); c.divideScalar(l.length);
+      for (const m of l) r = Math.max(r, centre(m).distanceTo(c) + R.radius * Math.max(m.scale.x, m.scale.y, m.scale.z));
+      const sg = new THREE.BufferGeometry(); sg.setIndex(g.index); for (const k in g.attributes) sg.setAttribute(k, g.attributes[k]);
+      sg.userData = Object.assign({}, g.userData, { shared: true }); sg.boundingSphere = new THREE.Sphere(c, r * 1.03 + 0.5);
+      one(l, sg, true);
+    }
   }
   return { made, absorbed };
 };
@@ -96,7 +122,8 @@ BM.instanceDynamic = function (game, min) {
     });
     for (const list of groups.values()) {
       if (list.length < min) continue;
-      const im = new THREE.InstancedMesh(list[0].geometry, list[0].material, list.length);
+      const im = new THREE.InstancedMesh(list[0].geometry, list[0].material, list.length); if (list[0].customDepthMaterial) im.customDepthMaterial = list[0].customDepthMaterial;   // (leaves throw their own cut-out shadow)
+    if (list[0].userData.noShadow) im.userData.noShadow = true;
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       im.frustumCulled = false; im.castShadow = list.some(o => o.castShadow); im.receiveShadow = true;
       im.matrixAutoUpdate = false; im.updateMatrix();
@@ -144,7 +171,7 @@ BM.optimize = function (game) {
   game.scene.traverse(o => {
     if (!o.isMesh) return;
     o.receiveShadow = !o.material.transparent;
-    if (o.userData.wall === undefined && !o.material.transparent && !(o.material.isMeshBasicMaterial)) o.castShadow = true;
+    if (o.userData.wall === undefined && !o.userData.noShadow && !o.material.transparent && !(o.material.isMeshBasicMaterial)) o.castShadow = true;
     // the ground itself casts nothing: a road, a lawn, a paved floor laid on the slab has nothing beneath it to shade
     if (o.castShadow && !o.isInstancedMesh && GROUND[o.material.name] && o.scale.y <= 0.4 && o.scale.x * o.scale.z >= 9 && o.geometry === BM.G.box) o.castShadow = false;
   });
@@ -176,15 +203,44 @@ BM.cullDetails = function (game, cam) {
 /* Put every detail right at once (after a teleport). */
 BM.cullDetailsAll = function (game, cam) { const D = game.details; if (!D) return; for (const d of D) { const dx = d.x - cam.x, dy = d.y - cam.y, dz = d.z - cam.z; d.o.visible = dx * dx + dy * dy + dz * dz < d.d2; } };
 
+/* How sharp the photographed surfaces stay at a glancing angle. Textures are made at 4 (30-build); Ultra asks for 16
+   (or the most the graphics card has). Only pictures are touched: never a render target or a data texture. */
+BM.setAnisotropy = function (game, want) {
+  const r = game.renderer, max = r && r.capabilities && r.capabilities.getMaxAnisotropy ? r.capabilities.getMaxAnisotropy() : 1;
+  const a = Math.max(1, Math.min(want, max || 1));
+  if (game.anisoNow === undefined) game.anisoNow = 4;
+  if (a === game.anisoNow || (a <= 4 && game.anisoNow <= 4)) return 0;
+  const seen = new Set(), KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'emissiveMap'];
+  let n = 0;
+  game.scene.traverse(o => {
+    if (!o.material) return;
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material])) for (const k of KEYS) {
+      const t = m[k]; if (!t || seen.has(t)) continue; seen.add(t);
+      const im = t.image; if (!im || t.isDataTexture || t.isCompressedTexture || !(im.tagName || (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap))) continue;
+      if (t.anisotropy <= 1 && a > 4) continue;   // (one that was made plain on purpose stays plain)
+      const next = a > 4 ? a : 4; if (t.anisotropy !== next) { t.anisotropy = next; t.needsUpdate = true; n++; }
+    }
+  });
+  game.anisoNow = a; return n;
+};
+
 /* --------------------------------------------------------------------------
    Adaptive quality. Watches the MEDIAN of recent frame times so a single
    hitch cannot drop the level; steps pixel ratio, rain density, shadows.
    -------------------------------------------------------------------------- */
 const LEVELS = [
-  { name: 'low', pixelRatio: 0.7, rain: 1500, shadowEvery: 0, mirrors: false, post: 0 },
-  { name: 'medium', pixelRatio: 1.0, rain: 4500, shadowEvery: 3, mirrors: true, post: 1 },
-  { name: 'high', pixelRatio: 1.5, rain: 9000, shadowEvery: 1, mirrors: true, post: 2 },
+  // (plantK, plantCap: a tree is drawn whole within that many times the spread of its crown (and no further than the
+  //  cap, in metres), and as its simple far form beyond;
+  //  plantReach: metres beyond which flowers, ferns and grass are not drawn at all: 33-plants)
+  { name: 'low', pixelRatio: 0.7, rain: 1500, shadowEvery: 0, mirrors: false, post: 0, plantK: 3.2, plantCap: 24, plantReach: 34 },
+  { name: 'medium', pixelRatio: 1.0, rain: 4500, shadowEvery: 3, mirrors: true, post: 1, plantK: 4.6, plantCap: 34, plantReach: 52 },
+  { name: 'high', pixelRatio: 1.5, rain: 9000, shadowEvery: 1, mirrors: true, post: 2, plantK: 6.5, plantCap: 46, plantReach: 75 },
+  // Ultra is for a powerful computer and is only ever chosen in the menu: the picture is drawn finer than the screen
+  // and scaled down (minRatio), the sun's shadows are twice as sharp and reach further, every tree is whole out to
+  // twice the distance, textures stay sharp at a glancing angle, and the looking-glasses are drawn at twice the size.
+  { name: 'ultra', pixelRatio: 2, minRatio: 1.5, rain: 9000, shadowEvery: 1, mirrors: true, post: 3, plantK: 14, plantCap: 95, plantReach: 130, aniso: 16, mirror: 2 },
 ];
+const AUTO_MAX = 2;   // (left to itself the game goes no higher than High)
 BM.QUALITY_LEVELS = LEVELS;
 
 class Quality {
@@ -221,7 +277,7 @@ class Quality {
       return true;
     }
     if (med < this.fastMs) {
-      if (++this.goodStreak >= 3 && this.level < LEVELS.length - 1) {
+      if (++this.goodStreak >= 3 && this.level < Math.min(AUTO_MAX, LEVELS.length - 1)) {
         this.level++; this.goodStreak = 0; this.samples.length = 0;
         this.history.push({ to: this.level, median: med }); this.apply(this.settings);
         return true;

@@ -122,7 +122,10 @@ BM.halcyonCctvRender = function (game, r) {
   if (!inRoom) return;
   const C = HC.cams[HC.cctv.rr = (HC.cctv.rr + 1) % HC.cams.length];
   const prev = r.getRenderTarget();
+  // (the garden is drawn as that camera sees it, then put back as you see it: 33-plants)
+  const F = game.plantField; if (F) { F.dirty = true; F.update(game, C.cam); }
   r.setRenderTarget(C.rt); r.render(game.scene, C.cam); r.setRenderTarget(prev);
+  if (F) { F.dirty = true; F.update(game); }
 };
 
 BM.updateHalcyonTech = function (game, dt) {

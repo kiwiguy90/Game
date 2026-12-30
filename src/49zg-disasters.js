@@ -144,9 +144,8 @@ BM.buildDisasters = function (B, game) {
   // the ash by the conservatory: it stands until the gale
   B.zone = 'exterior';   // (outside, with the other trees: its parts share their draw calls)
   { const g = D.ash = new THREE.Group(); g.position.set(ASH.x, 0, ASH.z); B.root.add(g);
-    B.mesh(G.post, 'bark', 0, ASH.h * 0.36, 0, 0.55, ASH.h * 0.72, 0.55, 0, g);
-    for (const [a, h, l] of [[0.5, 5.5, 2.6], [2.4, 6.2, 2.4], [4.1, 5.8, 2.8], [5.5, 6.6, 2.2]]) { const m = B.mesh(G.post, 'bark', -Math.cos(a) * l * 0.3, h + 0.6, Math.sin(a) * l * 0.3, 0.2, l, 0.2, 0, g); m.rotation.set(Math.sin(a) * 0.7, 0, Math.cos(a) * 0.7); }
-    for (let i = 0; i < 9; i++) { const a = i * 0.7; B.mesh(G.lowSphere, i % 2 ? 'leaves' : 'leavesDark', Math.cos(a) * 1.8, ASH.h * 0.78 + (i % 3) * 0.5, Math.sin(a) * 1.8, 2.6, 1.8, 2.4, 0, g); }
+    // (a real tree, scanned: 33-plants; it goes over whole, leaves and all)
+    if (!B.plant || !B.plant('tree_small_02', 0, 0, ASH.h / 4.6, 0, { parent: g, soft: true })) B.mesh(G.post, 'bark', 0, ASH.h * 0.36, 0, 0.55, ASH.h * 0.72, 0.55, 0, g);
     g.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
     D.ashWall = P.addWall(ASH.x - 0.3, ASH.x + 0.3, ASH.z - 0.3, ASH.z + 0.3, 0, 4, { kind: 'tree', occludes: false, tag: 'ash' });
     // the root plate it tears up, and the broken glass, hidden until it goes

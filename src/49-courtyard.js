@@ -55,9 +55,10 @@ BM.buildCourtyard = function (B, game) {
     B.box('iron', 0, 0.3, 0.75, 0.04, 0.05, 1.4, 0, g); B.box('iron', 0, 1.8, 0.75, 0.04, 0.05, 1.4, 0, g); }
   B.boxE('gothicTrim', W.x0 - 0.3, W.x1 + 0.3, H, H + 0.12, W.z0 - 0.3, W.z0 + 0.3);
   B.boxE('gothicTrim', W.x0 - 0.3, W.x0 + 0.3, H, H + 0.12, W.z0, W.z1); B.boxE('gothicTrim', W.x1 - 0.3, W.x1 + 0.3, H, H + 0.12, W.z0, W.z1);
-  for (let i = 0; i < 14; i++) { const x = W.x0 + 1 + i * 2.6; if (Math.abs(x + 4.5) < 2) continue; B.mesh(G.lowSphere, 'ivy', x, H - 0.3 - (i % 3) * 0.6, W.z0 + 0.25, 1.2 + (i % 2) * 0.6, 1.4, 0.5); }
-  for (let i = 0; i < 6; i++) B.mesh(G.lowSphere, 'ivy', W.x0 + 0.25, H - 0.5 - (i % 3) * 0.4, W.z0 + 2 + i * 2.6, 0.5, 1.6, 1.3);
-  for (let i = 0; i < 5; i++) B.mesh(G.lowSphere, 'ivy', W.x1 - 0.25, H - 0.5 - (i % 3) * 0.4, W.z0 + 2 + i * 2.6, 0.5, 1.6, 1.3);
+  // ivy hanging over the walls from outside (real leaves: 33-plants), in curtains of different lengths
+  for (let i = 0; i < 14; i++) { const x = W.x0 + 1 + i * 2.6; if (Math.abs(x + 4.5) < 2) continue; const w = 1.3 + (i % 2) * 0.6, h = 1.0 + (i % 3) * 0.45; B.leafPanel('ivy', x, H - h, W.z0 + 0.17, w, h, 0, i % 2 === 1); B.leafPanel('ivy_trail', x + 0.2, H - h - 0.55, W.z0 + 0.17, 0.6, 0.7, 0, i % 2 === 0); }
+  for (let i = 0; i < 6; i++) { const z = W.z0 + 2 + i * 2.6, h = 1.1 + (i % 3) * 0.4; B.leafPanel('ivy', W.x0 + 0.17, H - h, z, 1.3, h, Math.PI / 2, i % 2 === 1); }
+  for (let i = 0; i < 5; i++) { const z = W.z0 + 2 + i * 2.6, h = 1.1 + (i % 3) * 0.4; B.leafPanel('ivy', W.x1 - 0.17, H - h, z, 1.3, h, -Math.PI / 2, i % 2 === 1); }
 
   /* ---- the service yard: pump, coal store, water butt, bins, the washing line ---- */
   B.mesh(G.post, 'iron', -9.5, 0.6, -21.0, 0.2, 1.2, 0.2); B.mesh(G.cyl, 'iron', -9.5, 1.25, -21.0, 0.26, 0.12, 0.26);
@@ -91,17 +92,20 @@ BM.buildCourtyard = function (B, game) {
   balustrade(-3.8, 5.4); balustrade(6.6, 17.8);
   for (const x of [-3.7, 5.3, 6.7]) { BM.plinth(B, x, -15, 0.5, 1.05, 'gothicTrim'); BM.urn(B, x, 1.05, -15, 0.6); }
   B.furniture('iron', 12.0, -12.7, 0, 1.6, 0.9, 0.6, 'garden seat');
-  for (const [x, z] of [[2.5, -12.6], [9.0, -12.6], [16.6, -12.6]]) { B.mesh(G.cyl, 'brick', x, 0.25, z, 0.5, 0.5, 0.5); B.mesh(G.lowSphere, 'deadStalk', x, 0.6, z, 0.4, 0.4, 0.4); }
+  for (const [x, z] of [[2.5, -12.6], [9.0, -12.6], [16.6, -12.6]]) { B.plant('pot_plant_1', x, z, 1.0, x * 1.7, { soft: true }); P.addWall(x - 0.25, x + 0.25, z - 0.25, z + 0.25, 0, 0.55, { kind: 'furniture', tag: 'plant pot' }); }
 
-  /* ---- the formal garden, gone wild: four box-edged beds round a sundial, roses, a ruined glasshouse ---- */
+  /* ---- the formal garden: four box-edged beds round a sundial, bedded out in blocks of colour, and a glasshouse ---- */
+  let bedN = 0;
   const bed = (x0, x1, z0, z1) => {
     for (const [a0, a1, b0, b1] of [[x0, x1, z0, z0 + 0.4], [x0, x1, z1 - 0.4, z1], [x0, x0 + 0.4, z0, z1], [x1 - 0.4, x1, z0, z1]]) {
       B.boxE('hedge', a0, a1, 0, 0.55, b0, b1); P.addWall(a0, a1, b0, b1, 0, 0.55, { kind: 'hedge' });
-      for (let k = 0; k < Math.max(a1 - a0, b1 - b0) / 0.9; k++) B.mesh(G.lowSphere, 'hedge', a0 + (a1 - a0) * rnd(), 0.6, b0 + (b1 - b0) * rnd(), 0.6, 0.35, 0.6); // grown shaggy
     }
-    for (let k = 0; k < 6; k++) { const x = x0 + 0.8 + rnd() * (x1 - x0 - 1.6), z = z0 + 0.8 + rnd() * (z1 - z0 - 1.6);
-      B.mesh(G.lowSphere, rnd() < 0.5 ? 'leavesDark' : 'sapLeaves', x, 0.45, z, 1.0 + rnd() * 0.6, 0.8 + rnd() * 0.5, 1.0 + rnd() * 0.6);
-      if (rnd() < 0.6) for (let j = 0; j < 4; j++) B.mesh(G.lowSphere, 'flowersRed', x + (rnd() - 0.5) * 0.8, 0.7 + rnd() * 0.4, z + (rnd() - 0.5) * 0.8, 0.1, 0.08, 0.1); }
+    B.boxE('soil', x0 + 0.4, x1 - 0.4, 0, 0.1, z0 + 0.4, z1 - 0.4);
+    // filled the way a bed is (33-plants: plantBed): a carpet of leaves, two flowers in drifts, a shrub at its heart
+    B.plantBed(x0 + 0.42, x1 - 0.42, z0 + 0.42, z1 - 0.42, 0.09, { seed: 20 + bedN, drift: 2.6, phase: bedN * 1.3,
+      flowers: [['periwinkle_clump', 'celandine_clump'], ['gazania_clump', 'leipoldtia'], ['leipoldtia', 'celandine_clump'], ['celandine_clump', 'periwinkle_clump']][bedN % 4],
+      heart: ['othonna_b', 'didelta_l', 'othonna_b', 'didelta_l'][bedN % 4] });
+    bedN++;
   };
   bed(-2.6, 5.0, -21.0, -15.6); bed(7.0, 15.4, -21.0, -15.6); bed(-2.6, 5.0, -29.2, -23.0); bed(7.0, 11.6, -29.2, -23.0);
   // the sundial where the paths cross
@@ -116,11 +120,11 @@ BM.buildCourtyard = function (B, game) {
   for (let i = 0; i < 4; i++) if (rnd() < 0.7) B.box('glass', GH.x0, 1.3, GH.z0 + 0.8 + i * 1.4, 0.01, 2.0, 1.2);
   for (const [x0, x1, z0, z1] of [[GH.x0 - 0.05, GH.x0 + 0.05, GH.z0, -26.0], [GH.x0 - 0.05, GH.x0 + 0.05, -24.8, GH.z1], [GH.x0, GH.x1, GH.z1 - 0.05, GH.z1 + 0.05]]) P.addWall(x0, x1, z0, z1, 0, 2.4, { kind: 'glass' });
   B.furniture('wood', 16.6, -27.0, 0, 0.9, 0.9, 5.0, 'potting staging');
-  for (let i = 0; i < 9; i++) { const z = -29.2 + i * 0.6; B.mesh(G.cyl, 'brick', 16.6, 1.0, z, 0.24, 0.22, 0.24); B.mesh(G.lowSphere, 'deadStalk', 16.6, 1.2, z, 0.25, 0.3, 0.25); }
-  B.mesh(G.lowSphere, 'sapLeaves', 14.4, 0.9, -26.8, 2.2, 1.8, 2.8); // a vine that took the house
+  for (let i = 0; i < 9; i++) { const z = -29.2 + i * 0.6; B.plant('pot_plant_2', 16.6, z, 0.42 + (i % 3) * 0.04, i * 2.1, { soft: true, y: 0.9 }); }
+  B.plant('pachira', 14.2, -26.6, 1.25, 0.7, { soft: true }); B.plant('calathea', 13.4, -28.2, 1.3, 1.9, { soft: true }); B.plant('anthurium', 14.6, -24.9, 1.1, 0.4, { soft: true }); B.plant('fern_clump', 13.2, -25.4, 0.8, 2.6, { soft: true });   // what is grown under glass
   for (let i = 0; i < 18; i++) B.box('glass', GH.x0 + 0.5 + rnd() * 4.8, 0.035, GH.z0 + 0.4 + rnd() * 5.4, 0.2 + rnd() * 0.3, 0.004, 0.15 + rnd() * 0.25, rnd() * 3); // broken panes on the floor
 
-  /* ---- the orchard behind the yard: old fruit trees, dead, in long grass ---- */
+  /* ---- the orchard behind the yard: small old trees ---- */
   B.room = 'orchard';
   for (const [x, z, s] of [[-15.5, -26.5, 0.5], [-11.0, -27.8, 0.55], [-8.0, -25.6, 0.45], [-16.0, -29.0, 0.4], [-12.6, -25.4, 0.4]]) BM.deadTree(B, x, z, s, game, Math.round(x * z));
   B.room = 'courtyard';

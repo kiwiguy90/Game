@@ -6,7 +6,7 @@
      the house, outside the drawing-room window: a brick plinth, slender
      iron columns, glazing bars at about half a metre, a geometric tiled
      floor with iron heating gratings round the edge, slatted staging with
-     terracotta pots, a Kentia palm grown to the glass, a tree fern, citrus
+     terracotta pots, a Pachira grown to the glass, a tree fern, citrus
      in Versailles tubs, a vine trained under the roof. Fifty years on:
      broken panes, green algae on the glass, a collapsed run of staging,
      smashed pots, dead fronds. Rain is loud on the glass.
@@ -108,39 +108,38 @@ BM.buildPeriod = function (B, game) {
       if (rnd() < 0.2) { for (let q = 0; q < 4; q++) B.box('terracottaPot', px + (rnd() - 0.5) * 0.25, py + 0.02, pz + (rnd() - 0.5) * 0.25, 0.08, 0.03, 0.06, rnd() * 3); continue; }
       B.mesh(G.cyl, 'terracottaPot', px, py + 0.08, pz, 0.2, 0.16, 0.2);
       const dead = rnd() < 0.5;
-      for (let q = 0; q < 5; q++) { const m = B.mesh(G.cone, dead ? 'deadFrond' : 'fernGreen', px + (rnd() - 0.5) * 0.1, py + 0.25, pz + (rnd() - 0.5) * 0.1, 0.06, 0.25 + rnd() * 0.15, 0.06); m.rotation.set((rnd() - 0.5) * 1.2, 0, (rnd() - 0.5) * 1.2); m.updateMatrix(); }
+      for (let q = 0; q < 20; q++) rnd();   // (the draws the old paper fronds took: what comes after keeps its place)
+      // a real plant in the pot (33-plants); some pots stand empty
+      { const kinds = [['fern_clump', 0.3], ['calathea', 0.5], ['anthurium', 0.42], ['fern_clump', 0.36]], kd = kinds[(k + (along ? 0 : 2)) % 4];
+        if (!dead || k % 2) B.plant(kd[0], px, pz, kd[1], k * 1.7, { y: py + 0.14, soft: true, still: true }); }
     }
   };
   stage(x0 + 0.35, x1 - 1.6, z0 + 0.35, z0 + 0.95, false);
   stage(x1 - 0.95, x1 - 0.35, z0 + 1.1, CV.door[0] - 0.4, true);
   stage(x1 - 0.95, x1 - 0.35, CV.door[1] + 0.4, z1 - 0.4, false);
-  /* the plants that lived: a Kentia palm grown to the glass, a tree fern, citrus in their tubs; a vine under the roof */
+  /* the plants that lived: a Pachira (Guiana chestnut) grown to the glass, a tree fern, citrus in their tubs; a vine under the roof */
   const palm = (x, z, h, dead) => {
     B.mesh(G.cyl, 'terracottaPot', x, 0.3, z, 0.7, 0.6, 0.7); B.mesh(G.cyl, 'hSoil', x, 0.59, z, 0.62, 0.02, 0.62);
-    for (let i = 0; i < 3; i++) { const m = B.mesh(G.post, 'bark', x + (i - 1) * 0.12, 0.6 + h * 0.45, z, 0.06, h * 0.9, 0.06); m.rotation.z = (i - 1) * 0.12; m.updateMatrix(); }
-    for (let i = 0; i < 12; i++) {
-      const a = i * 0.52, fx = x + Math.cos(a) * 0.55, fz = z + Math.sin(a) * 0.55, fy = 0.6 + h * (0.8 + (i % 3) * 0.06);
-      const m = B.mesh(G.box, dead && i % 2 ? 'deadFrond' : 'palmFrond', fx, fy, fz, 1.1, 0.01, 0.22); m.rotation.set(0, -a, -0.45 - (i % 3) * 0.15, 'YXZ'); m.updateMatrix();
-    }
-    P.addWall(x - 0.36, x + 0.36, z - 0.36, z + 0.36, 0, 0.6, { kind: 'furniture', tag: 'palm' });
+    B.plant('pachira', x, z, h / 1.9, x * 3, { y: 0.56, soft: true, still: true });   // (a real one, scanned: 33-plants)
+    P.addWall(x - 0.36, x + 0.36, z - 0.36, z + 0.36, 0, 0.6, { kind: 'furniture', tag: 'pot plant' });
   };
   palm(x0 + 1.2, z1 - 1.75, 2.9, false); palm(x0 + 3.4, z1 - 1.6, 2.2, true);
   // the tree fern: a thick fibrous trunk and a crown of long fronds
   { const x = x0 + 2.75, z = 8.9; B.mesh(G.post, 'bark', x, 0.9, z, 0.32, 1.8, 0.32);
-    for (let i = 0; i < 10; i++) { const a = i * 0.63, m = B.mesh(G.box, 'fernGreen', x + Math.cos(a) * 0.6, 1.85, z + Math.sin(a) * 0.6, 1.4, 0.01, 0.3); m.rotation.set(0, -a, -0.35, 'YXZ'); m.updateMatrix(); }
+    B.plant('fern_clump', x, z, 1.7, 0.4, { y: 1.72, soft: true, still: true }); B.plant('fern_clump', x, z, 1.3, 2.2, { y: 1.8, soft: true, still: true });   // (real fronds: 33-plants)
     P.addWall(x - 0.2, x + 0.2, z - 0.2, z + 0.2, 0, 1.8, { kind: 'tree', occludes: false, tag: 'tree fern' }); }
   // citrus in white Versailles tubs either side of the drawing-room window
   for (const z of [6.0, 10.0]) { const x = x0 + 0.6;
     B.box('hWhite', x, 0.3, z, 0.55, 0.6, 0.55); for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) B.mesh(G.sphere, 'hWhite', x + dx, 0.65, z + dz, 0.07);
-    B.mesh(G.post, 'bark', x, 0.95, z, 0.05, 0.7, 0.05); B.mesh(G.lowSphere, 'fernGreen', x, 1.45, z, 0.85, 0.75, 0.85);
+    B.plant('searsia_e', x, z, 0.95, z * 2, { y: 0.6, soft: true, still: true });   // (a real shrub: 33-plants)
     for (let i = 0; i < 7; i++) B.mesh(G.sphere, 'orangeFruit', x + Math.cos(i * 0.9) * 0.36, 1.3 + (i % 3) * 0.12, z + Math.sin(i * 0.9) * 0.36, 0.07);
     P.addWall(x - 0.28, x + 0.28, z - 0.28, z + 0.28, 0, 0.6, { kind: 'furniture', tag: 'orange tree' }); }
   // the vine: old woody stems along the rafters, leaves hanging down through the roof
-  for (let z = z0 + 0.5; z < z1; z += 1.0) for (let k = 0; k < 6; k++) { const t = k / 6, x = x0 + 0.2 + t * (x1 - x0 - 0.4), y = top - (top - eave) * t - 0.12; B.mesh(G.lowSphere, k % 2 ? 'leaves' : 'fernGreen', x, y - 0.05, z + (k % 2 ? 0.15 : -0.15), 0.5, 0.18, 0.4); }
+  for (let z = z0 + 0.5; z < z1; z += 1.0) for (let k = 0; k < 6; k++) { const t = k / 6, x = x0 + 0.2 + t * (x1 - x0 - 0.4), y = top - (top - eave) * t - 0.1; B.leafPanel('ivy_trail', x, y, z + (k % 2 ? 0.15 : -0.15), 0.55, -(0.4 + (k % 3) * 0.14), (k + Math.round(z)) % 2 ? 0 : Math.PI / 2, k % 2 === 0); }   // (real leaves, hanging: 33-plants)
   // a wicker chair, a watering can, Eleanor's notebook
   B.furniture('linen', x0 + 3.2, z0 + 2.2, 0, 0.7, 0.9, 0.7, 'wicker armchair');
   B.mesh(G.cyl, 'metal', x0 + 4.4, 0.15, z0 + 2.0, 0.24, 0.26, 0.24); { const sp = B.box('metal', x0 + 4.62, 0.25, z0 + 2.0, 0.3, 0.03, 0.03); sp.rotation.z = 0.5; sp.updateMatrix(); }
-  B.readable('conservatory-book', 'A planting notebook', 'A school exercise book, swollen with damp. Rows of names in a careful hand — Kentia, Dicksonia, Calamondin, Black Hamburg — and the dates they were potted on.\n\nThe last page, 1974:\n\n"Mother says the orangery is the only room in the house that is properly warm. I come here because nobody else does. The palm is taller than the glass now. If I am gone, somebody please water it."',
+  B.readable('conservatory-book', 'A planting notebook', 'A school exercise book, swollen with damp. Rows of names in a careful hand — Pachira, Dicksonia, Calamondin, Black Hamburg — and the dates they were potted on.\n\nThe last page, 1974:\n\n"Mother says the orangery is the only room in the house that is properly warm. I come here because nobody else does. The palm is taller than the glass now. If I am gone, somebody please water it."',
     [x0 + 1.3, 0.88, z0 + 0.65], [0, 1]);
   /* lights: two lanterns on chains from the rafters, an uplight in the palm; a brass switch by the door */
   const lights = [];
@@ -206,6 +205,6 @@ BM.updatePeriod = function (game, dt) {
   const inside = p.x > CV.x0 && p.x < CV.x1 && p.z > CV.z0 && p.z < CV.z1 && p.y < 3;
   const rain = W ? W.rain * (1 - (W.clear || 0)) : 0;
   if (inside && rain > 0.05 && A.ctx) { C.rainT += dt * 40 * rain; while (C.rainT > 1) { C.rainT -= 1; A.burst(A.white, 'highpass', 3500 + Math.random() * 3000, 2, 0.03 * rain, 0.001, 0.03 + Math.random() * 0.04); } }
-  if (inside && !C.said) { C.said = true; game.ui.say('The conservatory: iron and glass, the rain drumming on it. The palm has grown right up into the roof.', 5); }
+  if (inside && !C.said) { C.said = true; game.ui.say('The conservatory: iron and glass, the rain drumming on it. The old Guiana chestnut has grown right up into the roof.', 5); }
 };
 })();

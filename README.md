@@ -71,6 +71,14 @@ requests. There is no build step.
 | 1 – 0 | Switch an estate lighting group from anywhere (while no panel is open) |
 | Esc | Pause: mouse sensitivity, invert, volume, field of view, graphics, screen effects, motion blur, objective, start again |
 
+**Graphics** can be left on Auto (the game watches how fast it is running and
+settles on Low, Medium or High by itself) or set by hand. **Ultra** is a
+fourth level for a powerful computer, and is only ever chosen by hand: the
+picture is drawn finer than the screen and scaled down, the sun's shadows are
+twice as sharp and reach further, every tree is drawn whole out to twice the
+distance, surfaces stay sharp at a glancing angle, and the mirrors are drawn at
+twice the size.
+
 Settings are remembered between visits in the same browser.
 
 ### Screen effects
@@ -128,10 +136,73 @@ the pool slide, and the lounge chairs in Halcyon House.
 
 The models are from [Poly Haven](https://polyhaven.com), in the public domain
 (CC0), and are listed under *Credits*. Each was thinned to a few thousand
-triangles, with smaller maps, and packed into the game file, which is now about
-19 MB and still runs offline from the one file. Copies of the same piece are
-drawn together; the busiest view in the house draws about sixty more things
-than it did, on a budget of its own.
+triangles, with smaller maps, and packed into the game file, which still runs
+offline from the one file. Copies of the same piece are drawn together; the
+busiest view in the house draws about sixty more things than it did, on a
+budget of its own.
+
+### Real gardens
+The grounds used to be the garden of a house left to die: bare trees, cones for
+firs, green boxes for hedges and a few blobs for shrubs. They have been
+replanted, and every tree, shrub, flower, fern and tuft of grass is now a real
+plant, scanned from life.
+
+The planting follows how English country-house gardens are actually laid out
+(English Heritage, the National Trust, the Royal Horticultural Society and
+Country Life on Victorian gardens and borders):
+
+- **An avenue** of trees lines the drive, with clipped box and flower beds
+  between them, so the house is framed as you walk up to it.
+- **Specimen trees** stand alone on the lawns, old and spreading, with ferns
+  and flowers in the shade under them; firs and pines close the view behind.
+- **Herbaceous borders** run along the front and the sides of the house: one
+  kind of flower to a drift, the drifts repeated along the border, low plants
+  at the front, shrubs at the back against the wall, and leaves covering the
+  soil between. Nothing tall is planted under a window.
+- **The walled garden** behind the house is a formal one: beds edged in
+  clipped box, each planted in two colours round a shrub at its heart.
+- **Ivy** climbs the house, the garden walls and the gravestones in sheets of
+  real leaves, thick at the foot and trailing at the top, and keeps clear of
+  the windows and doors.
+- **The pond** has sedge standing in its shallows, celandine and ferns on its
+  bank, and an old tree leaning over the water.
+- **The glass house and the conservatory** hold what such houses held: orange
+  trees in tubs, a Guiana chestnut grown up into the roof, ferns and foliage
+  plants on the staging.
+- **The forest** beyond the wall is real firs and pines, and the lane has
+  grass verges with ferns in them.
+
+Leaves let the sun through, throw their own cut-out shadows on the grass, and
+move: a tree sways from its foot, a flower nods, ivy and hedges only shiver.
+In snow the crowns go white from the top.
+
+**Halcyon House** is planted the way modern gardens are (the Royal
+Horticultural Society, Homes & Gardens and Gardens Illustrated on modern and
+minimal gardens): few kinds of plant, repeated, in masses, with clean edges.
+
+- **An avenue** of trees comes up both sides of the drive, each one lit from
+  its foot at night.
+- **Long beds** are cut out of the lawn beside the drive, round the forecourt
+  and down both boundaries: mulched, edged in steel, with ornamental grass
+  massed waist-high down the middle and one kind of flower in a ribbon along
+  each edge. The next bed has a different flower.
+- **Groves** of three many-stemmed trees stand close together in round beds
+  on the lawns, with grass and flowers under them.
+- **An evergreen screen** of firs closes the garden in down each side.
+- **Clipped box balls** and hedges stand by the door, and the olives and figs
+  in the big pots indoors and on the roof are real scanned shrubs.
+
+A garden is thousands of plants, so the game draws only the ones you can see.
+A tree near you is drawn whole; a distant one is drawn as a simple version
+made from the same scan; flowers and grass far across the lawn are not drawn
+at all. A tree behind you still throws its shadow in front of you.
+
+Not everything has a free scan to be had. There is none of a willow, a rose,
+a clipped hedge, a reed or a water lily, so: the hedges are the game's own
+clipped shapes covered in real scanned leaves; the sedge at the water's edge is
+real scanned grass drawn tall; the old tree by the pond stands in for the
+willow; and the water lilies are still built by hand. The plants are listed
+under *Credits*. The game file is now about 28 MB.
 
 ### Light
 The lamps were always real lights; now the daylight and the moonlight are too.
@@ -182,8 +253,8 @@ world gets its own sky, worked out from what the weather already decides. You
 see the same sky through the windows, in the mirrors and on the security
 screens. It costs one extra thing to draw.
 
-The fir trees are no longer plain cones: each is five tiers of drooping boughs,
-turned against each other, so the forest has a ragged edge against that sky.
+The fir trees are no longer plain cones: they are real firs and pines (see
+*Real gardens*), so the forest has a ragged edge against that sky.
 
 ### Rain, water and your own body
 In rain everything the sky can reach gets wet: stone, brick, gravel and slate go
@@ -286,8 +357,9 @@ An oil lamp on the pantry's meat safe can be carried (T then turns between
 the lamp, the torch and nothing); candelabra on the dining-room sideboard and
 the drawing-room mantel can be lit from it. A cast-iron conservatory leans
 on the east side of the house outside the drawing-room window — geometric
-tiles, slatted staging, a palm grown into the roof, a tree fern, orange
-trees, a vine, broken panes and rain loud on the glass — with its own lights.
+tiles, slatted staging, a Guiana chestnut grown into the roof, a tree fern,
+orange trees, a vine, broken panes and rain loud on the glass — with its own
+lights.
 The period detail follows research into Victorian and Gothic Revival houses
 (the Victorian Society, Building Conservation, the V&A, the National Trust,
 Historic England): disused gas brackets either side of the chimney breasts,
@@ -371,7 +443,10 @@ packed into the same file as data. So are the real objects in `assets/models/`:
 each one's shape (`.bin`: positions as 16-bit steps across its bounding box,
 normals, mapping and 16-bit indices) and its own three maps; `manifest.json`
 gives each one's box, the height of its flat top and how much of its plan that
-top covers.
+top covers. The plants in `assets/plants/` are packed the same way: each
+piece's shape (`.bin`), its leaves on one sheet with their cut-out (`_a.webp`),
+and for wood its bark; `manifest.json` gives each piece's box, how it moves in
+the wind and which sheet it shares.
 
 ## Tests
 
@@ -400,10 +475,10 @@ draw-call counts are what the renderer actually issues.
 | furniture | No furniture penetrates a wall |
 | windows | Every window can be seen out of |
 | readables | No readable item is shadowed by a nearby control |
-| budgets | Draw calls under 2,200 from every interactable and key viewpoint, and at most 72 more for real pieces; canonical geometry only; every conifer is tiers of boughs, none a plain cone, and all of them together stay under a triangle limit |
+| budgets | Draw calls under 2,200 from every interactable and key viewpoint, at most 72 more for real pieces and 130 for plants; canonical geometry only; no tree is a plain cone or built tiers; every leaf piece throws a cut-out shadow; only the plants in view are drawn, the distant trees in their far form, fewer at a lower graphics level, and never more than 900,000 triangles of them in a frame |
 | real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; without the models the house is furnished as before |
 | random | 10,000 random interactions with no exceptions |
-| quality | Adaptive quality steps on the median frame time; one bad frame cannot stop the loop |
+| quality | Adaptive quality steps on the median frame time and never above High by itself; Ultra is a fourth level chosen in the menu, and stays; one bad frame cannot stop the loop |
 | wet and body | Rain soaks the open ground and dries after; grass, moss, hedges, ivy and leaves soak it up while stone, gravel, slate and brick take a shining film; the torch, lamp and feet appear when they should |
 | screen effects | The effects pipeline runs at every quality level, adds no scene draw calls, follows the menu switches, and shimmers over a lit fire |
 | light | Every lit surface knows roof from sky; sun and moon the same indoors and out; a clear day is mostly sun and an overcast one mostly sky; a room keeps its own warm daylight, and a fill of its own for one frame; the sun's shadow map redrawn only when you move; the bounce probe drawn a face at a time and never read while drawn; the eye opens indoors and at night, and closes further in the modern house's pale rooms; both passes inside their own draw budget |
@@ -423,7 +498,11 @@ The HTML holds one `<script>` per system, in load order:
   mapped in world space, walls with real door and window openings, fittings
   and interactables.
 - `bm-40-grounds`, `bm-41-mansion`, `bm-43-appliances`, `bm-44-haunted` — the world,
-  including the haunted garden (dead trees, yews, willow, blackthorn, ivy, crows).
+  including the garden (`bm-44-haunted`: the trees, the borders, the ivy, the crows).
+- `bm-33-plants` — the scanned plants: each kind's wood and leaves, the wind in
+  them, the beds and borders they are planted in, the leaves hung on hedges and
+  walls, and the field that draws only the plants in view (the distant trees
+  in their simple form).
 - `bm-45-gothic` — the Gothic Revival exterior: corner towers and spires, the clock
   tower, steep slate roof, gables, buttresses, window hoods, gargoyles, the porch;
   angels, the mausoleum, the well and the swing in the grounds.
@@ -523,5 +602,28 @@ Real objects: [Poly Haven](https://polyhaven.com), CC0 (public domain). With tha
 - Wooden Chair 01 (`WoodenChair_01`), by Jake Mobley
 - Wooden Table 01 (`WoodenTable_01`), by Ethan Place
 - Wooden Table 03 (`WoodenTable_03`), by Gabriel Radić
+
+Real plants: [Poly Haven](https://polyhaven.com), CC0 (public domain). With thanks to the people who made them:
+
+- Anthurium Botany 01 (`anthurium_botany_01`), by Rob Tuytel and Rico Cilliers
+- Calathea Orbifolia 01 (`calathea_orbifolia_01`), by Rob Tuytel and Rico Cilliers
+- Celandine 01 (`celandine_01`), by Rob Tuytel and Rico Cilliers
+- Didelta Spinosa (`didelta_spinosa`), by Jenelle van Heerden
+- Fern 02 (`fern_02`), by Rob Tuytel and Rico Cilliers
+- Fir Tree 01 (`fir_tree_01`), by Rob Tuytel and Rico Cilliers
+- Flower Gazania (`flower_gazania`), by James Ray Cock and Jenelle van Heerden
+- Grass Medium 01 (`grass_medium_01`), by Rob Tuytel and Rico Cilliers
+- Island Tree 01, 02 and 03 (`island_tree_01`, `island_tree_02`, `island_tree_03`), by Rob Tuytel and Rico Cilliers
+- Jacaranda Tree (`jacaranda_tree`), by Rob Tuytel and Rico Cilliers
+- Leipoldtia Schultzei (`leipoldtia_schultzei`), by Jenelle van Heerden
+- Othonna Cerarioides (`othonna_cerarioides`), by James Ray Cock and Jenelle van Heerden
+- Pachira Aquatica 01 (`pachira_aquatica_01`), by Rob Tuytel and Rico Cilliers
+- Periwinkle Plant (`periwinkle_plant`), by Amal Kumar
+- Pine Tree 01 (`pine_tree_01`), by Rob Tuytel and Rico Cilliers
+- Potted Plant 01 and 02 (`potted_plant_01`, `potted_plant_02`), by Rico Cilliers
+- Searsia Lucida (`searsia_lucida`), by James Ray Cock and Jenelle van Heerden
+- Tree Small 02 (`tree_small_02`), by Rico Cilliers
+
+Ivy leaves: Leaf Set 017 (`LeafSet017`) from [ambientCG](https://ambientcg.com), CC0 (public domain).
 
 Three.js r128 (MIT licence) is included in `vendor/`.

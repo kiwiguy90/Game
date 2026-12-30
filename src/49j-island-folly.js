@@ -56,7 +56,7 @@ BM.buildIslandFolly = function (B, game) {
       const landing = Math.abs(Math.sin(a) + 1) < 0.08 && Math.cos(a) > -0.2;               // the west side, where the landing stage is
       if (!landing) B.mesh(G.lowSphere, 'stone', x, 0.1, z, 0.8, 0.35, 0.7);
       P.addWall(x - 0.36, x + 0.36, z - 0.36, z + 0.36, 0, 1.2, { kind: 'rail', occludes: false, tag: 'the island\'s edge' });
-      if (i % 4 === 1) for (let k = 0; k < 4; k++) B.mesh(G.cone, 'longGrass', x + Math.sin(k * 2.1 + i) * 0.3, 0.65, z + Math.cos(k * 2.1 + i) * 0.3, 0.06, 1.3, 0.06);
+      if (i % 4 === 1) B.plant('grass_clump', x, z, 0.5, i * 1.3, { tall: 3.4, soft: true, y: -0.05 });   // (tall sedge: 33-plants)
     }
     // the landing stage, and the punt tied up alongside
     const LX = cx - r - 0.6;
@@ -73,12 +73,9 @@ BM.buildIslandFolly = function (B, game) {
       links: [ashore], act: g => { g.climb(ashore, -Math.PI / 2, { dur: 3.2, sound: 'oars' }); g.ui.say('You climb down into the boat and pull out across the black water. The rain hisses on the lake all round you. The island comes up out of the dark.', 5); } });
     B.interactable({ id: 'row-to-jetty', kind: 'ladder', label: 'Row back to the jetty', pos: [cx - r - 0.1, 0.5, cz + 0.5], n: [1, 0], approachDist: 0.95,
       links: [jettyEnd], act: g => { g.climb(jettyEnd, Math.PI / 2, { dur: 3.2, sound: 'oars' }); g.ui.say('You push off in the punt and pole back across to the jetty lanterns.', 4); } });
-    // a weeping willow over the water
+    // an old tree over the water
     const WX = cx - 1.9, WZ = cz + 3.9;   // (clear of the summerhouse columns)
-    B.mesh(G.cyl, 'bark', WX, 1.4, WZ, 0.4, 2.8, 0.4);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2;
-      B.mesh(G.cone, 'leaves', WX + Math.sin(a) * 1.25, 1.75, WZ + Math.cos(a) * 1.25, 0.75, 2.6, 0.75); }
-    B.mesh(G.sphere, 'leaves', WX, 3.0, WZ, 2.6, 1.3, 2.6);
+    B.plant('island_tree_03', WX, WZ, 1.7, 0.9, { soft: true });   // (a small real tree leaning out over the water: 33-plants)
     P.addWall(WX - 0.2, WX + 0.2, WZ - 0.2, WZ + 0.2, 0, 3, { kind: 'tree', tag: 'willow' });
 
     // the summerhouse: six columns in a ring on a round plinth, an entablature, a shallow dome

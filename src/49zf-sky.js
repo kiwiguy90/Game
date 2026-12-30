@@ -102,24 +102,22 @@ BM.buildSky = function (B, game) {
     S.hail = Array.from({ length: N }, () => ({ x: 0, y: -10, z: 0, vy: 0, bounced: 0 })); }
   /* ---- the oak by the drive that the lightning will find ---- */
   { const x = -26, z = 46; const g = new THREE.Group(); g.position.set(x, 0, z); root.add(g);
-    B.mesh(G.post, 'bark', 0, 2.2, 0, 0.9, 4.4, 0.9, 0, g);
-    for (const [a, l, t] of [[0.4, 3.6, 0.7], [2.3, 3.2, 0.8], [4.1, 3.8, 0.6], [5.4, 2.8, 0.9]]) { const m = B.mesh(G.post, 'bark', Math.cos(a) * Math.sin(t) * l / 2, 4.0 + Math.cos(t) * l / 2, Math.sin(a) * Math.sin(t) * l / 2, 0.35, l, 0.35, 0, g); m.rotation.set(Math.sin(a) * t, 0, -Math.cos(a) * t); }
-    for (let i = 0; i < 10; i++) { const a = i * 0.63; B.mesh(G.lowSphere, i % 2 ? 'leaves' : 'leavesDark', Math.cos(a) * 2.4, 6.2 + (i % 3) * 0.6, Math.sin(a) * 2.4, 3.2, 2.0, 3.0, 0, g); }
+    // (a real tree, scanned: 33-plants. The lightning leaves its wood standing, black, and brings a limb of it down.)
+    const OAK = 'island_tree_01', oakS = 1.95, oakR = 0.6, trunk = BM.plantTrunk ? BM.plantTrunk(OAK, oakS, oakR) : () => [0, 0];
+    if (!B.plant || !B.plant(OAK, 0, 0, oakS, oakR, { parent: g, soft: true })) B.mesh(G.post, 'bark', 0, 2.2, 0, 0.9, 4.4, 0.9, 0, g);
     g.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
     B.phys.addWall(x - 0.45, x + 0.45, z - 0.45, z + 0.45, 0, 4, { kind: 'tree', occludes: false, tag: 'oak' });
     // the split: hidden until it happens — a scorched cleft, a fallen limb, embers
     const split = new THREE.Group(); split.position.set(x, 0, z); split.visible = false; root.add(split);
-    // two halves of the trunk, leaning apart from a charred cleft; a limb down on the grass
-    for (const sd of [-1, 1]) { const h = B.box('bark', sd * 0.3, 2.1, 0, 0.42, 4.2, 0.9, 0, split); h.rotation.z = -sd * 0.18; const c = B.box('black', sd * 0.08, 2.1, 0, 0.06, 4.0, 0.8, 0, split); c.rotation.z = -sd * 0.18;   // leaning apart
-      // what is left of the crown rides on each half: a limb out from the top, and a ragged clump of leaves on it
-      const tx = sd * (0.3 + Math.sin(0.18) * 2.1), ty = 2.1 + Math.cos(0.18) * 2.1;
-      const lm = B.mesh(G.post, 'bark', tx + sd * 0.55, ty + 0.3, 0, 0.26, 1.4, 0.26, 0, split); lm.rotation.z = -sd * 0.9;
-      B.mesh(G.lowSphere, 'leavesDark', tx + sd * 1.15, ty + 0.75, 0.2, 2.2, 1.3, 1.9, 0, split); B.mesh(G.lowSphere, 'leaves', tx + sd * 0.8, ty + 1.05, -0.5, 1.4, 0.9, 1.3, 0, split); }
-    { const lb = B.mesh(G.post, 'bark', 2.6, 0.3, 1.2, 0.38, 4.2, 0.38, 0, split); lb.rotation.set(0.25, 0, Math.PI / 2 - 0.12); }
-    const ember = new THREE.MeshBasicMaterial({ color: 0xff5010 }); for (let i = 0; i < 7; i++) B.mesh(G.lowSphere, ember, (Math.random() - 0.5) * 0.15, 0.6 + i * 0.45, (Math.random() - 0.5) * 0.5, 0.1, 0.22, 0.1, 0, split);
+    // the same tree with its leaves burnt off and its bark black; the limb it lost down on the grass, still green
+    { const t = B.plant && B.plant(OAK, 0, 0, oakS, oakR, { parent: split, soft: true, bare: true });
+      if (t) for (const m of t.meshes) { const cm = m.material.clone(); cm.color.setRGB(0.17, 0.15, 0.14); cm.name = 'plant:charred'; m.material = cm; }
+      // (the limb: a whole leafy bough, snapped off clean and lying where it fell, its twigs crushed into the grass)
+      if (B.plant) { const limb = new THREE.Group(); limb.position.set(2.1, 0.55, 1.5); limb.rotation.set(0.12, 2.1, 1.36); split.add(limb); B.plant('tree_small_02', 0, 0, 0.8, 0.7, { parent: limb, soft: true, still: true }); } }
+    const ember = new THREE.MeshBasicMaterial({ color: 0xff5010 }); for (let i = 0; i < 7; i++) { const h = 0.6 + i * 0.45, c = trunk(h), a = i * 2.4; B.mesh(G.lowSphere, ember, c[0] + Math.cos(a) * 0.3, h, c[1] + Math.sin(a) * 0.3, 0.1, 0.22, 0.1, 0, split); }
     split.traverse(o => { o.userData.dynamic = true; o.matrixAutoUpdate = true; });
     const flames = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const fl = []; for (let i = 0; i < 8; i++) { const f = new THREE.Mesh(G.cone, flames); f.position.set(x + (Math.random() - 0.5) * 0.2, 1.2 + i * 0.42, z + (i % 2 ? 0.5 : -0.5)); f.scale.set(0.5, 1.0, 0.5); f.userData.dynamic = true; root.add(f); fl.push(f); }
+    const fl = []; for (let i = 0; i < 8; i++) { const f = new THREE.Mesh(G.cone, flames), fh = 1.2 + i * 0.42, fc = trunk(fh); f.position.set(x + fc[0] + (Math.random() - 0.5) * 0.2, fh, z + fc[1] + (i % 2 ? 0.4 : -0.4)); f.scale.set(0.5, 1.0, 0.5); f.userData.dynamic = true; root.add(f); fl.push(f); }
     S.oak = { g, x, z, split, ember, flames, fl, light: B.fixture({ id: 'oak-fire', name: 'Burning oak', circuit: 'fire', kind: 'fire', style: 'none', pos: [x, 2.5, z], colour: 0xff7a2a, target: 2.2, range: 18, on: false, lightType: 'flicker', noFail: true }) };
   }
   /* ---- the weathervane on the clock tower, and wind chimes in the porch ---- */

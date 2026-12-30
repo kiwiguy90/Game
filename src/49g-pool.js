@@ -109,7 +109,7 @@ BM.buildPoolGarden = function (B, game) {
     if (!(B.rock && B.rock(x, D.y - h * 0.1, z, sx, h * 1.1, sz, ry))) B.mesh(G.lowSphere, mat, x, D.y + h * 0.45, z, sx, h * 1.1, sz, ry);   // (real boulders: 32-models)
   }
   P.addWall(-33.8, -28.2, 69.2, 72.6, D.y, 1.6, { kind: 'furniture', tag: 'rocks' });
-  for (let i = 0; i < 6; i++) B.mesh(G.lowSphere, rnd() < 0.5 ? 'sapLeaves' : 'leavesDark', -33.6 + rnd() * 5.2, D.y + 1.2 + rnd() * 0.3, 70.4 + rnd() * 1.8, 0.7, 0.4, 0.7); // ferns in the cracks
+  for (let i = 0; i < 6; i++) { rnd(); const fx = -33.6 + rnd() * 5.2, fy = D.y + 1.2 + rnd() * 0.3, fz = 70.4 + rnd() * 1.8; B.plant('fern_clump', fx, fz, 0.5 + (i % 3) * 0.12, i * 1.3, { y: fy - 0.2, soft: true }); } // real ferns in the cracks (33-plants)
   const fibre = new THREE.MeshPhongMaterial({ color: 0x2a78b0, shininess: 90, specular: 0x6688aa });
   const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-30.9, D.y + 2.0, 71.1), new THREE.Vector3(-32.6, D.y + 1.45, 70.5), new THREE.Vector3(-32.9, D.y + 0.85, 69.4), new THREE.Vector3(-31.9, D.y + 0.25, 68.5), new THREE.Vector3(-30.8, LO.water + 0.15, 67.6)]);
   const N = 18, up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), slideFlow = [];
@@ -130,17 +130,12 @@ BM.buildPoolGarden = function (B, game) {
   for (const s of [-1, 1]) B.mesh(G.post, 'chrome', -30.75 + s * 0.3, D.y + 1.2, 72.25, 0.05, 2.4, 0.05);     // the ladder
   for (let k = 0; k < 6; k++) B.box('chrome', -30.75, D.y + 0.3 + k * 0.35, 72.25, 0.6, 0.03, 0.05);
 
-  /* ---- planting: cypresses down the west, willows at the corners, shrubs along the rim ---- */
+  /* ---- planting: a row of young firs down the west, an old tree at two corners, shrubs along the rim ---- */
   B.room = 'grounds';
-  for (let z = D.z0 + 1.2; z < D.z1; z += 3.0) { const x = D.x0 - 1.4, h = 4.6 + rnd() * 1.6; B.mesh(G.cyl, 'bark', x, 0.5, z, 0.2, 1.0, 0.2); B.mesh(G.fir, 'pineDark', x, 0.7 + h / 2, z, 1.2, h, 1.2, BM.firTurn(x, z, 0)); B.mesh(G.fir, 'pine', x + 0.1, 1.5 + h * 0.55, z, 0.8, h * 0.5, 0.8, BM.firTurn(x, z, 1)); P.addWall(x - 0.3, x + 0.3, z - 0.3, z + 0.3, 0, h, { kind: 'tree' }); }
-  const willow = (x, z) => {
-    B.mesh(G.cyl, 'bark', x, 1.5, z, 0.55, 3.0, 0.55); P.addWall(x - 0.4, x + 0.4, z - 0.4, z + 0.4, 0, 6, { kind: 'tree' });
-    for (let i = 0; i < 4; i++) { const a = i * 1.6; B.mesh(G.post, 'bark', x + Math.sin(a) * 0.8, 3.4, z + Math.cos(a) * 0.8, 0.18, 1.8, 0.18).rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); B.root.children[B.root.children.length - 1].updateMatrix(); }
-    B.mesh(G.lowSphere, 'sapLeaves', x, 4.6, z, 5.2, 2.4, 5.2);
-    for (let i = 0; i < 22; i++) { const a = i / 22 * 6.3, r = 2.0 + rnd() * 0.6; B.mesh(G.cone, rnd() < 0.5 ? 'sapLeaves' : 'leavesDark', x + Math.sin(a) * r, 2.6 + rnd() * 0.5, z + Math.cos(a) * r, 0.9, -3.6 - rnd() * 1.2, 0.9); }
-  };
+  for (let z = D.z0 + 1.2; z < D.z1; z += 3.0) { const x = D.x0 - 1.4, h = 4.6 + rnd() * 1.6; B.plant('fir_b', x, z, h / 12.5, z * 1.3); }
+  const willow = (x, z) => { for (let i = 0; i < 88; i++) rnd(); BM.gardenTree(B, x, z, 0.56, game, 5, 'old'); };   // (an old spreading tree at each corner; the draws keep everything after where it was)
   willow(D.x0 - 2.0, D.z0 - 2.2); willow(D.x0 - 2.0, D.z1 + 2.2);
-  for (let i = 0; i < 14; i++) { const t2 = i / 13, x = D.x0 + 0.6 + t2 * (D.x1 - D.x0 - 1.2); for (const z of [D.z0 - 0.9, D.z1 + 0.9]) if (Math.abs(x + 31) > 3.2 || z < 60) B.mesh(G.lowSphere, rnd() < 0.5 ? 'leavesDark' : 'sapLeaves', x, 0.45, z + (rnd() - 0.5) * 0.3, 1.3 + rnd() * 0.5, 0.9 + rnd() * 0.4, 1.0); }
+  for (let i = 0; i < 14; i++) { const t2 = i / 13, x = D.x0 + 0.6 + t2 * (D.x1 - D.x0 - 1.2); for (const z of [D.z0 - 0.9, D.z1 + 0.9]) if (Math.abs(x + 31) > 3.2 || z < 60) { const k = rnd() < 0.5 ? 'searsia_e' : (i % 2 ? 'othonna_e' : 'didelta_s'); B.plant(k, x, z + (rnd() - 0.5) * 0.3, 0.95 + rnd() * 0.3, rnd() * 6.283, { soft: true }); } }
 
   /* ---- the lights ---- */
   B.room = 'sunken pool';

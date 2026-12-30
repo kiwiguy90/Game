@@ -240,6 +240,7 @@ class Game {
     // which world: the haunted manor, or Halcyon House (the modern one, just for exploring)
     this.world = this.opts.world || (BM.storedWorld ? BM.storedWorld() : 'manor');
     if (this.world === 'modern') this.buildModern(); else this.buildManor();
+    if (BM.leafHedges) BM.leafHedges(this.B, this);   // every hedge is hung with real leaves, now they are all planted (33-plants)
     this.realStats = BM.settleReal ? BM.settleReal(this.B) : null;   // real furniture is chosen and turned to the walls, tables and fires now they are all there (32-models)
     this.interactables = this.B.interactables;
     this.byId = {};
@@ -251,6 +252,7 @@ class Game {
     this.clock_ = this.towerClock ? new BM.TowerClock(this) : null;
     this.ui = new UI(this);
     this.coplanarFixed = BM.resolveCoplanar ? BM.resolveCoplanar(this) : 0;   // (no two surfaces in one plane: no flicker)
+    this.plantField = BM.plantField = BM.PlantField ? new BM.PlantField() : null;   // (the plants planted many times over: 33-plants)
     this.optStats = BM.optimize(this);
     this.quality = new BM.Quality(s => this.applyQuality(s), this.opts.quality !== undefined ? this.opts.quality : 2);
     this.post = BM.Post && (!this.headless || this.opts.post) ? new BM.Post(this) : null;   // screen effects (56-post)
@@ -333,7 +335,8 @@ class Game {
 
   applyQuality(s) {
     const dpr = window.devicePixelRatio || 1;
-    this.renderer.setPixelRatio(Math.min(dpr, s.pixelRatio));
+    // (Ultra draws the picture finer than the screen and scales it down: smoother edges, steadier leaves)
+    this.renderer.setPixelRatio(Math.max(s.minRatio || 0, Math.min(dpr, s.pixelRatio)));
     this.fx.quality.rain = s.rain;
     this.fx.quality.mirrors = s.mirrors;
     this.fx.quality.shadowEvery = s.shadowEvery;
@@ -342,6 +345,10 @@ class Game {
     if (this.post) this.post.setLevel(s.post || 0);
     if (this.light) this.light.setLevel(s.post || 0);
     if (this.dome) this.dome.setLevel(s.post || 0);
+    if (this.plantField) this.plantField.setLevel(s);
+    // how sharp a surface stays seen at a glancing angle (the gravel of the drive, a long floor), and the size of the looking-glasses' pictures
+    if (BM.setAnisotropy) BM.setAnisotropy(this, s.aniso || 4);
+    if (this.fx.mirrors) for (const m of this.fx.mirrors) { const k = s.mirror || 1; if (m.rt.width !== 256 * k) m.rt.setSize(256 * k, 512 * k); }
     // on High the nearest open flame (a hearth, candles) casts shadows too: a cube map of its own, refreshed when it changes and twice a second
     if (!this.fireShadow) { this.fireShadow = new THREE.PointLight(0xffa850, 0, 8, 2); this.scene.add(this.fireShadow); }
     const want = (s.post || 0) >= 2 && !this.headless, SL = this.fireShadow;
@@ -1252,6 +1259,7 @@ class Game {
     else BM.cullDetails(this, cp);
     if (this._lastCam.distanceToSquared(cp) > 4) this._lastCam.copy(cp);
     BM.updateDynamicInstances(this);
+    if (this.plantField) this.plantField.update(this);   // (only the plants in view, the far ones in their simple form: 33-plants)
     if (this.world === 'modern') BM.halcyonCctvRender(this, r);
     if (this.post && this.post.active) { this.lastDrawCalls = this.post.render(); return this.lastDrawCalls; }
     r.render(this.scene, this.camera);

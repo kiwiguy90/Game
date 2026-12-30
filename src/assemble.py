@@ -29,7 +29,18 @@ if os.path.exists(os.path.join(A, 'manifest.json')):
                 fp = os.path.join(MD, mid + suffix)
                 if os.path.exists(fp): e[key] = 'data:%s;base64,%s' % (mime, base64.b64encode(open(fp, 'rb').read()).decode())
             models[mid] = e
-    parts.append('<script id="bm-assets">\nwindow.BM_ASSETS = %s;\n</script>' % json.dumps({'tex': tex, 'models': models}, separators=(',', ':')))
+    # real plants (assets/plants): each one's wood and leaves, with the sheet its boughs are cut from
+    plants = {}
+    PD = os.path.join(S, '..', 'assets', 'plants')
+    if os.path.exists(os.path.join(PD, 'manifest.json')):
+        for pid, info in sorted(json.load(open(os.path.join(PD, 'manifest.json'))).items()):
+            e = dict(info)
+            e['g'] = base64.b64encode(open(os.path.join(PD, pid + '.bin'), 'rb').read()).decode()
+            for key, suffix, mime in (('a', '_a.webp', 'image/webp'), ('n', '_n.jpg', 'image/jpeg'), ('r', '_r.jpg', 'image/jpeg')):
+                fp = os.path.join(PD, pid + suffix)
+                if os.path.exists(fp): e[key] = 'data:%s;base64,%s' % (mime, base64.b64encode(open(fp, 'rb').read()).decode())
+            plants[pid] = e
+    parts.append('<script id="bm-assets">\nwindow.BM_ASSETS = %s;\n</script>' % json.dumps({'tex': tex, 'models': models, 'plants': plants}, separators=(',', ':')))
 for f in sorted(glob.glob(os.path.join(S, '*.js'))):
     name = os.path.basename(f)[:-3]
     parts.append('<script id="bm-%s">\n%s</script>' % (name, open(f).read()))

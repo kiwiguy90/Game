@@ -28,7 +28,7 @@ BM.buildIcehouse = function (B, game) {
   for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 1 + (i * 1.37) % 3.6, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d * 0.9;
     if (z > cz + 3.2 && Math.abs(x - cx) < 1.8) continue;
     const y = -0.4 + 3.6 * Math.sqrt(Math.max(0, 1 - (d / IH.mound) * (d / IH.mound)));
-    B.mesh(G.cone, i % 3 ? 'longGrass' : 'weed', x, y + 0.3, z, 0.12, 0.7, 0.12); }
+    B.plant(i % 4 === 3 ? 'fern_clump' : 'grass_clump', x, z, 0.55 + (i % 3) * 0.12, i * 1.9, { y: y - 0.06, soft: true }); }   // (real grass and fern on the mound: 33-plants)
   for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, x = cx + Math.sin(a) * 5.0, z = cz + Math.cos(a) * 5.0;
     if (Math.cos(a) > 0.93) continue;                                        // the doorway face closes this side
     P.addWall(x - 0.4, x + 0.4, z - 0.4, z + 0.4, 0, 3.5, { kind: 'wall', tag: 'the ice house mound' }); }

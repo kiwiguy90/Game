@@ -76,11 +76,11 @@ BM.buildPond = function (B, game) {
     const kind = Math.floor((s / 3.3) % 3), ox = (x - PD.cx) / Math.hypot(x - PD.cx, z - PD.cz), oz = (z - PD.cz) / Math.hypot(x - PD.cx, z - PD.cz);
     if (k % 2) continue;
     const px = x - ox * 0.45, pz = z - oz * 0.45;
-    if (kind === 0) for (let r = 0; r < 6; r++) B.mesh(G.cone, 'longGrass', px + (rnd() - 0.5) * 0.5, 0.75, pz + (rnd() - 0.5) * 0.5, 0.05, 1.5 + rnd() * 0.5, 0.05);
-    else if (kind === 1) { for (let r = 0; r < 5; r++) { const l = B.mesh(G.cone, 'leaves', px + (rnd() - 0.5) * 0.4, 0.5, pz + (rnd() - 0.5) * 0.4, 0.09, 1.0, 0.03); l.rotation.y = rnd() * 3; l.updateMatrix(); }
-      for (let r = 0; r < 3; r++) B.mesh(G.sphere, BM.Basic(0xd8b820), px + (rnd() - 0.5) * 0.4, 0.95 + rnd() * 0.15, pz + (rnd() - 0.5) * 0.4, 0.09, 0.07, 0.09); }
-    else for (let r = 0; r < 4; r++) { const bx = px + (rnd() - 0.5) * 0.5, bz = pz + (rnd() - 0.5) * 0.5, h = 1.3 + rnd() * 0.4;
-      B.mesh(G.post, 'longGrass', bx, h / 2, bz, 0.025, h, 0.025); B.mesh(G.cyl, 'bark', bx, h - 0.15, bz, 0.06, 0.24, 0.06); }
+    // (real planting, 33-plants: tall sedge drawn from scanned grass, ferns on the bank, a low yellow flower in the shallows like kingcup)
+    const bx = x + ox * 0.6, bz = z + oz * 0.6;
+    if (kind === 0) { for (let r = 0; r < 18; r++) rnd(); B.plant('grass_clump', px, pz, 0.5, s, { tall: 3.2, soft: true, y: -0.05 }); B.plant('grass_clump', px - oz * 0.5, pz + ox * 0.5, 0.42, s + 2, { tall: 2.4, soft: true, y: -0.05 }); }
+    else if (kind === 1) { for (let r = 0; r < 24; r++) rnd(); B.plant('celandine_clump', px, pz, 0.62, s, { soft: true, y: -0.02 }); B.plant('fern_clump', bx, bz, 0.75, s + 1, { soft: true }); }
+    else { for (let r = 0; r < 12; r++) rnd(); B.plant('grass_clump', px, pz, 0.45, s, { tall: 4.0, soft: true, y: -0.05 }); B.plant('fern_clump', bx, bz, 0.6, s + 3, { soft: true }); }
   }
   // lily pads, some in flower, in drifts on the open water
   const padMat = BM.matte({ color: 0x2c4a22 });
@@ -96,10 +96,16 @@ BM.buildPond = function (B, game) {
   const along = (d, side) => [fx + Math.sin(dir) * d + Math.cos(dir) * side, fz + Math.cos(dir) * d - Math.sin(dir) * side];
   // a back rock holding the upper pool, a step stone half way, and rocks either side of the falls (never in front of them)
   for (const [d, side, w, h] of [[-2.0, 0, 2.2, 1.95], [-1.8, -1.6, 1.5, 1.6], [-1.8, 1.6, 1.5, 1.4], [-0.3, 0, 0.75, 1.0], [-0.4, -1.0, 1.0, 1.2], [-0.4, 1.0, 0.95, 1.05], [0.4, -0.95, 0.8, 0.6], [0.4, 0.95, 0.75, 0.5]]) {
-    const [x, z] = along(d, side); const r = B.mesh(G.lowSphere, side ? 'stone' : 'statueWorn', x, h * 0.48, z, w, h, w * 0.9); r.rotation.y = d + side; r.updateMatrix();
+    const [x, z] = along(d, side);
+    // (real boulders, scanned: 32-models. The back one is the mass the upper pool lies on.)
+    const big = d === -2.0 && !side;
+    if (!(B.rock && B.rock(x, big ? -0.1 : -0.06, z, w * (big ? 1.25 : 1.12), h * (big ? 0.96 : 1.06) + 0.1, w * (big ? 1.2 : 1.02), d + side))) { const r = B.mesh(G.lowSphere, side ? 'stone' : 'statueWorn', x, h * 0.48, z, w, h, w * 0.9); r.rotation.y = d + side; r.updateMatrix(); }
     P.addWall(x - w * 0.42, x + w * 0.42, z - w * 0.42, z + w * 0.42, 0, h, { kind: 'wall', occludes: false, structural: false, tag: 'cascade rocks' });
   }
-  { const [ux, uz] = along(-2.0, 0); B.mesh(G.cyl, 'water', ux, 1.97, uz, 1.3, 0.04, 1.0).userData.dynamic = true; }
+  // the upper pool: held in a ring of stones on the back rock, open at the front where it spills
+  { const [ux, uz] = along(-2.0, 0); const pool = B.mesh(G.cyl, 'water', ux, 1.97, uz, 1.0, 0.04, 1.12, dir); pool.userData.dynamic = true;
+    if (B.rock) for (const [d, side, w, h] of [[-2.74, 0, 0.7, 0.56], [-2.52, 0.62, 0.62, 0.5], [-2.52, -0.62, 0.66, 0.54], [-1.95, 0.8, 0.6, 0.5], [-1.95, -0.8, 0.58, 0.46], [-1.42, 0.62, 0.5, 0.36], [-1.42, -0.62, 0.48, 0.34]]) {
+      const [x, z] = along(d, side); B.rock(x, 1.6, z, w, h, w * 0.9, d * 3 + side * 5); } }
   const fallMat = BM.waterMaterial(); fallMat.uniforms.level.value = 1; fallMat.uniforms.speed.value = 2.6;
   const sheets = [];
   for (const [d0, d1, y0, y1, w] of [[-0.95, -0.62, 1.95, 1.0, 0.8], [0.06, 0.5, 1.0, PD.y + 0.02, 0.95]]) {
@@ -124,19 +130,15 @@ BM.buildPond = function (B, game) {
   /* ---- trees and shrubs round the water ---- */
   // a Japanese maple by the cascade, red even at night, uplit
   const [mx, mz] = along(-1.2, -3.0);
-  B.mesh(G.cyl, 'bark', mx, 0.9, mz, 0.22, 1.8, 0.22);
-  const mapleLeaf = BM.matte({ color: 0x8a2a18, emissive: 0x1a0402 });
-  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = 0.7 + (i % 3) * 0.25; B.mesh(G.lowSphere, mapleLeaf, mx + Math.sin(a) * r, 1.9 + (i % 3) * 0.3, mz + Math.cos(a) * r, 1.0, 0.45, 1.0); }   // layered tiers of leaf
-  B.mesh(G.lowSphere, mapleLeaf, mx, 2.55, mz, 1.3, 0.5, 1.3);
-  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4, br = B.mesh(G.post, 'bark', mx + Math.sin(a) * 0.35, 1.75, mz + Math.cos(a) * 0.35, 0.06, 0.9, 0.06); br.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); br.updateMatrix(); }
+  B.plant('island_tree_02', mx, mz, 0.9, 0.7, { soft: true, tint: [2.3, 0.42, 0.3] });   // (a real small tree, its leaves turned crimson: 33-plants)
   P.addWall(mx - 0.2, mx + 0.2, mz - 0.2, mz + 0.2, 0, 2, { kind: 'tree', tag: 'maple' });
   // clipped box and rounded shrubs in groups round the back of the pond
   for (let i = 0; i < 14; i++) {
     const a = i / 14 * Math.PI * 2 + 0.2; if (nearAng(a, TERRACE, 0.55) || nearAng(a, FALL, 0.45) || nearAng(a, 0.75, 0.3) || nearAng(a, 4.71, 0.4)) continue;   // (not on the terrace, the cascade, under the willow, or where the walk arrives)
     const [x, z] = shore(a, 1.32), s = 0.8 + rnd() * 0.6;
-    B.mesh(G.sphere, i % 3 ? 'hedge' : 'leavesDark', x, s * 0.45, z, s * 1.2, s * 0.9, s * 1.1);
+    B.plant(i % 3 ? 'searsia_a' : 'didelta_l', x, z, s * (i % 3 ? 0.55 : 0.6), a * 3, { soft: true });   // (real shrubs: 33-plants)
     P.addWall(x - s * 0.45, x + s * 0.45, z - s * 0.45, z + s * 0.45, 0, s, { kind: 'hedge', tag: 'shrub' });
-    if (i % 2) for (let f = 0; f < 3; f++) B.mesh(G.cone, 'leaves', x + (rnd() - 0.5) * 1.4, 0.3, z + (rnd() - 0.5) * 1.4, 0.4, 0.6, 0.4);   // ferns at their feet
+    if (i % 2) { for (let f = 0; f < 6; f++) rnd(); B.plant('fern_clump', x + Math.cos(i * 2.1) * 0.9, z + Math.sin(i * 2.1) * 0.9, 0.7, i, { soft: true }); }   // ferns at their feet
   }
 
   /* ---- the lights ---- */

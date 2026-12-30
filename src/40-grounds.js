@@ -16,7 +16,7 @@ BM.buildGrounds = function (B, game) {
   /* ---- ground ---- */
   B.floor('grass', -64, 64, -54, 100, 0, 0.5, [[-18, 18, -12, 12], [-46, -24, 53, 71], [-13.4, -10.6, -16.8, -12], [-50.5, -45.5, -46.5, -38.8]]);
   // the lane's verges (the road itself, out into the forest, is laid in 49-road)
-  B.boxE('soil', -64, 64, 0, 0.02, 89.5, 100.6, null);
+  B.boxE('grass', -64, 64, 0, 0.02, 89.5, 100.6, null);   // (the lane's verges are grass)
   // limestone carriage drive, turning circle ring and paths (visual overlays)
   B.boxE('limestone', -3, 3, 0, 0.03, 33, 89.5);
   // the turning circle: one smooth ring of limestone, kerbed round the lawn in its middle
@@ -235,28 +235,24 @@ BM.buildGrounds = function (B, game) {
 
   /* ---- avenue trees, box and flower beds ---- */
   B.room = 'grounds';
-  // haunted planting: gnarled dead trees (see 44-haunted); a few black yews
+  // an avenue of young standards down the drive, and specimen trees about the lawns (see 44-haunted)
   const tree = (x, z, s) => BM.deadTree(B, x, z, s || 1, game);
-  for (let z = 40; z <= 84; z += 8) { if (z < 78) tree(-6.5, z); tree(6.5, z); }   // (the lodge stands where the last west one would)
-  for (const [x, z, s] of [[-24, 12, 1.2], [-35, 14, 1.3], [53, 9, 1.2], [-50, 70, 1.1], [52, 52, 1.3], [-52, -20, 1.4], [40, -30, 1.2], [-26, -42, 1.3], [16, 78, 0.9], [-18, 80, 1.0]]) tree(x, z, s);
+  for (let z = 40; z <= 84; z += 8) { if (z < 78) BM.deadTree(B, -6.5, z, 1, game, 0, 'avenue'); BM.deadTree(B, 6.5, z, 1, game, 0, 'avenue'); }   // (the lodge stands where the last west one would)
+  for (const [x, z, s] of [[-24, 12, 1.2], [-35, 14, 1.3], [53, 9, 1.2], [-50, 70, 1.1], [52, 52, 1.3], [-52, -20, 1.4], [40, -30, 1.2], [-26, -42, 1.3], [16, 78, 0.9], [-24, 77.5, 1.0]]) tree(x, z, s);   // (the last one stands well clear of the lodge's back window)
   // clipped box along the drive (gaps where the walks cross at z=62)
   for (let z = 34; z <= 86; z += 2) {
     if (z >= 60 && z <= 64) continue;
-    // the clipped box has grown out: ragged, uneven, nobody has touched it since 1974
-    for (const sx of [-1, 1]) { const hb = B.box('hedge', sx * 3.6, 0.3 + ((z * 7) % 5) * 0.03, z, 0.58 + ((z * 3) % 4) * 0.03, 0.6 + ((z * 11) % 7) * 0.05, 0.6, ((z * 13) % 9) * 0.04); P.addWall(sx * 3.6 - 0.3, sx * 3.6 + 0.3, z - 0.3, z + 0.3, 0, 0.6, { kind: 'hedge', occludes: false }); }
+    // clipped box, a block every two paces
+    for (const sx of [-1, 1]) { B.box('hedge', sx * 3.6, 0.34, z, 0.64, 0.68, 0.64, 0); P.addWall(sx * 3.6 - 0.3, sx * 3.6 + 0.3, z - 0.3, z + 0.3, 0, 0.6, { kind: 'hedge', occludes: false }); }
   }
   // flower beds between the trees
-  const flowerMats = ['flowersRed', 'flowersWhite', 'flowersPurple'];
   for (let z = 42; z <= 82; z += 8) {
     if (z >= 58 && z <= 66) continue;
     for (const sx of [-1, 1]) {
       B.box('soil', sx * 4.8, 0.08, z + 2, 1.0, 0.16, 5.0);
-      // withered beds: dead stalks, the odd blood-red rose still hanging on
-      for (let i = 0; i < 6; i++) {
-        const st = B.mesh(G.post, 'deadStalk', sx * (4.55 + (i % 2) * 0.5), 0.4, z + i * 0.8, 0.03, 0.55, 0.03);
-        st.rotation.z = (i % 3 - 1) * 0.35; st.rotation.x = ((i + z) % 2 - 0.5) * 0.4; st.updateMatrix();
-        B.mesh(G.lowSphere, flowerMats[(i + z) % 3], sx * (4.55 + (i % 2) * 0.5) + (i % 3 - 1) * 0.1, 0.62, z + i * 0.8, 0.14, 0.1, 0.14);
-      }
+      // bedding in blocks of one colour, a different one in each bed down the drive
+      const kind = ['gazania_clump', 'periwinkle_clump', 'celandine_clump', 'leipoldtia'][((z - 42) / 8 + (sx > 0 ? 2 : 0)) % 4];
+      B.plantBed(sx * 4.8 - 0.5, sx * 4.8 + 0.5, z - 0.5, z + 4.5, 0.15, { seed: z + sx, flowers: [kind], heart: 'didelta_s', spacing: 0.8 });   // (33-plants)
     }
   }
 

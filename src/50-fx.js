@@ -481,7 +481,11 @@ class FX {
     const beamVis = this.beam.visible; this.beam.visible = false;
     renderer.setRenderTarget(m.rt);
     renderer.clear();
+    // (the garden's trees are not worth drawing a second time for a looking-glass indoors)
+    if (!this._plants) { this._plants = []; this.scene.traverse(o => { if (o.isInstancedMesh && /^plant:/.test((o.geometry.userData && o.geometry.userData.canonical) || '')) this._plants.push(o); }); }
+    const shown = this._plants.filter(o => o.visible); for (const o of shown) o.visible = false;
     renderer.render(this.scene, vc);
+    for (const o of shown) o.visible = true;
     renderer.setRenderTarget(null);
     mesh.visible = true; this.beam.visible = beamVis;
     return 1;

@@ -145,17 +145,75 @@ BM.buildHalcyonGrounds = function (B, game) {
 
   /* ================= NATURAL PLANTING AND MOONLIGHTING ================= */
   const rnd = BM.mulberry32(77);
-  const drift = (x0, x1, z0, z1, n) => {
-    for (let i = 0; i < n; i++) {
-      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
-      const k = rnd();
-      if (k < 0.55) { for (let j = 0; j < 4; j++) { const b = B.mesh(G.cone, rnd() < 0.5 ? 'longGrass' : 'dryGrass', x + (rnd() - 0.5) * 0.4, 0.45, z + (rnd() - 0.5) * 0.4, 0.05, 0.9 + rnd() * 0.5, 0.05); b.rotation.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5); b.updateMatrix(); } }
-      else B.mesh(G.lowSphere, ['flowersWhite', 'flowersPurple', 'flowersRed'][Math.floor(rnd() * 3)], x, 0.15, z, 0.4 + rnd() * 0.3, 0.35, 0.4 + rnd() * 0.3);
+  // Real plants, scanned (33-plants), and planted the way a modern garden is: few kinds, repeated, in masses, in beds with
+  // a clean edge. Each drift is a long bed cut out of the lawn, mulched and edged in steel: ornamental grass massed down
+  // the middle of it, standing waist high and moving in the wind, and one kind of flower in a ribbon along both edges;
+  // the next bed has another flower.
+  const FLOWER = ['periwinkle_clump', 'leipoldtia', 'gazania_clump', 'celandine_clump'];
+  const GRASS_TINT = [[1.32, 1.24, 0.82], [1.05, 1.16, 0.86]];          // (feather grass gone straw-gold, and a greener one)
+  const bed = BM.mulberry32(78);
+  let driftN = 0;
+  const drift = (x0, x1, z0, z1, n, gaps) => {
+    // (the draws the scattered clumps took, so whatever is placed after still falls where it did)
+    for (let i = 0; i < n; i++) { rnd(); rnd(); const k = rnd(); for (let j = 0; j < (k < 0.55 ? 24 : 3); j++) rnd(); }
+    const flower = FLOWER[driftN % FLOWER.length], tint = GRASS_TINT[driftN % GRASS_TINT.length]; driftN++;
+    const cx = (x0 + x1) / 2, hw = Math.min(1.7, (x1 - x0) / 2 - 0.3), a0 = cx - hw, a1 = cx + hw;
+    const open = z => !(gaps || []).some(g => z > g[0] && z < g[1]);
+    // the bed itself, in lengths between the gaps where a path crosses
+    const cuts = [z0].concat(...(gaps || []).map(g => [g[0], g[1]]), [z1]);
+    for (let i = 0; i < cuts.length; i += 2) {
+      const b0 = cuts[i], b1 = cuts[i + 1]; if (b1 - b0 < 0.5) continue;
+      B.boxE('hSoil', a0, a1, 0, 0.035, b0, b1);
+      for (const [e0, e1, f0, f1] of [[a0 - 0.02, a0, b0, b1], [a1, a1 + 0.02, b0, b1], [a0 - 0.02, a1 + 0.02, b0 - 0.02, b0], [a0 - 0.02, a1 + 0.02, b1, b1 + 0.02]]) B.boxE('hBlackSteel', e0, e1, 0, 0.06, f0, f1);
+    }
+    // grass massed down the middle: three staggered rows
+    for (let r = 0; r < 3; r++) for (let z = z0 + 0.5 + (r % 2) * 0.4; z < z1 - 0.4; z += 0.8) {
+      if (!open(z)) { bed(); bed(); bed(); bed(); continue; }
+      const x = cx + (r - 1) * hw * 0.48 + (bed() - 0.5) * 0.3;
+      B.plant('grass_clump', x, z + (bed() - 0.5) * 0.3, 0.62 + bed() * 0.2, bed() * 6.283, { y: 0.03, soft: true, tall: 2.0 + (r === 1 ? 0.7 : 0) + ((z * 7.3) % 1) * 0.5, tint });
+    }
+    // the flower, in a ribbon down each edge
+    for (const sx of [-1, 1]) for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.66) {
+      if (!open(z)) { bed(); bed(); bed(); continue; }
+      B.plant(flower, cx + sx * (hw - 0.34) + (bed() - 0.5) * 0.16, z + (bed() - 0.5) * 0.2, 0.62 + bed() * 0.16, z * 2.4 + sx, { y: 0.03, soft: true });
     }
   };
   // along both sides of the drive, round the forecourt, along the boundary, round the pavilion
-  drift(-14, -8, 48, 96, 50); drift(14, 22, 48, 96, 50); drift(-22, -16, 16, 44, 30); drift(16, 24, 26, 44, 26);
+  drift(-14, -8, 48, 96, 50); drift(14, 22, 48, 96, 50, [[68.0, 72.0]]); drift(-22, -16, 16, 44, 30); drift(16, 24, 26, 44, 26);
   drift(-68, -62, -36, 26, 50); drift(62, 68, -36, 90, 70); drift(-48, -44, -40, -24, 20);
+  /* ---- more trees, as such a garden has them: an avenue up the drive, groves on the lawns, an evergreen screen down each side ---- */
+  { const KT = BM.KIT, D = HC.drive; let nAv = 0;
+    const up = (id, x, z, ox, oz, target) => led({ group: 'htrees', id, name: 'Tree uplight', pos: [x + ox, 0.1, z + oz], spot: true, dir: [-ox * 0.3, 1, -oz * 0.3], colour: 0xffe2c0, target: target || 0.8, range: 9, corona: 0.2, glow: [x + ox, 0.04, z + oz, 0.16, 0.03, 0.16], glowGeo: 'cyl' });
+    // the avenue: a tree every nine metres on both sides, well back from the kerb, each lit from its foot
+    let carry = 4.5;
+    for (let i = 1; i < D.length - 2; i++) {
+      const [ax, az] = D[i], [bx, bz] = D[i + 1], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+      for (let d = carry; d < len; d += 9) {
+        for (const sd of [-1, 1]) {
+          const x = ax + ux * d + uz * sd * 6.8, z = az + uz * d - ux * sd * 6.8;
+          if (x > 10 && z > 65.5 && z < 74.5) continue;                       // (the path to the guest house comes through here)
+          KT.tree(B, x, z, 0.92 + ((nAv * 7) % 5) * 0.035, 'round'); up('avenue-' + nAv, x, z, sd * -0.9, 0.5, 0.7); nAv++;
+        }
+        carry = d + 9 - len;
+      }
+    }
+    // groves: three many-stemmed trees close together in a round bed, grass and one flower under them
+    const grove = (cx, cz, n, flower, tint) => {
+      const r = 4.2;
+      B.mesh(G.cyl, 'hBlackSteel', cx, 0.03, cz, r * 2 + 0.04, 0.06, r * 2 + 0.04); B.mesh(G.cyl, 'hSoil', cx, 0.0325, cz, r * 2, 0.065, r * 2);
+      for (let i = 0; i < 3; i++) { const a = n * 1.3 + i * 2.094, x = cx + Math.sin(a) * 1.9, z = cz + Math.cos(a) * 1.9; KT.tree(B, x, z, 0.95 + i * 0.09, 'multi'); }
+      up('grove-' + n, cx, cz, 0, 0, 1.0);
+      for (let ring = 0; ring < 3; ring++) { const rr = 1.0 + ring * 1.05, m = Math.round(rr * 6.283 / 0.85);
+        for (let i = 0; i < m; i++) { const a = i / m * 6.283 + ring * 0.4; B.plant('grass_clump', cx + Math.sin(a) * rr + (bed() - 0.5) * 0.25, cz + Math.cos(a) * rr + (bed() - 0.5) * 0.25, 0.6 + bed() * 0.2, bed() * 6.283, { y: 0.06, soft: true, tall: 1.7 + bed() * 0.9, tint }); } }
+      { const rr = r - 0.42, m = Math.round(rr * 6.283 / 0.66); for (let i = 0; i < m; i++) { const a = i / m * 6.283; B.plant(flower, cx + Math.sin(a) * rr, cz + Math.cos(a) * rr, 0.62 + bed() * 0.16, a * 3.1, { y: 0.06, soft: true }); } }
+    };
+    grove(-36, 84, 0, 'gazania_clump', GRASS_TINT[1]); grove(-37, 37, 1, 'periwinkle_clump', GRASS_TINT[0]); grove(44, 93, 2, 'leipoldtia', GRASS_TINT[1]);
+    // the screens: firs between the long beds and the fence, so the garden is closed in on both sides
+    for (let z = -30, i = 0; z <= 96; z += 14, i++) {
+      KT.pine(B, 68.3, z, 0.72 + (i % 3) * 0.08);
+      if (z < 24 || z > 73) KT.pine(B, -68.3, z + 3, 0.72 + ((i + 1) % 3) * 0.08);                    // (the sport court stands against the west fence in between)
+    }
+  }
   // the big round trees get a soft light high in their crowns, shining down
   HC.trees.forEach((t, i) => { if (i % 2) return; led({ group: 'htrees', id: 'moon-' + i, name: 'Moonlight', pos: [t.x, 5.2, t.z], spot: true, dir: [0, -1, 0], colour: 0xc8d8ff, target: 0.55, range: 11, corona: 0 }); });
 

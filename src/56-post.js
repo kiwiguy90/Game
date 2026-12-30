@@ -54,8 +54,8 @@ void main() {
   float asp = uTan.y / uTan.x;
   float a0 = hash(gl_FragCoord.xy) * 6.2832;
   float occ = 0.0;
-  for (int i = 0; i < 12; i++) {
-    float f = (float(i) + 0.5) / 12.0;
+  for (int i = 0; i < AO_N; i++) {
+    float f = (float(i) + 0.5) / float(AO_N);
     float a = a0 + float(i) * 2.39996;
     vec2 off = vec2(cos(a) * asp, sin(a)) * rad * sqrt(f);
     vec3 v = viewPos(vUv + off) - P;
@@ -63,7 +63,7 @@ void main() {
     float fall = 1.0 - smoothstep(uRadius * uRadius * 0.6, uRadius * uRadius * 2.5, vv);
     occ += max(0.0, dot(v, N) * inversesqrt(vv + 1e-4) - 0.12) * fall;
   }
-  float ao = clamp(1.0 - occ / 12.0 * uStrength, 0.0, 1.0);
+  float ao = clamp(1.0 - occ / float(AO_N) * uStrength, 0.0, 1.0);
   ao = mix(ao, 1.0, smoothstep(25.0, 45.0, -P.z));
   gl_FragColor = vec4(ao, ao, ao, 1.0);
 }`;
@@ -105,17 +105,17 @@ const RAYS_FRAG = `
 uniform sampler2D tScene; uniform sampler2D tDepth; uniform vec2 uLight; uniform vec3 uSun; uniform float uAspect;
 varying vec2 vUv;
 void main() {
-  vec2 delta = (vUv - uLight) * (0.92 / 40.0);
+  vec2 delta = (vUv - uLight) * (0.92 / float(RAY_N));
   vec2 tc = vUv; float decay = 1.0; vec3 acc = vec3(0.0);
-  for (int i = 0; i < 40; i++) {
+  for (int i = 0; i < RAY_N; i++) {
     tc -= delta;
     float sky = step(0.99995, texture2D(tDepth, tc).x);
     float dl = length((tc - uLight) * vec2(uAspect, 1.0));
     vec3 s = texture2D(tScene, tc).rgb * 0.08 + uSun * exp(-dl * 12.0);
     acc += s * sky * decay;
-    decay *= 0.957;
+    decay *= RAY_DECAY;
   }
-  gl_FragColor = vec4(acc / 40.0, 1.0);
+  gl_FragColor = vec4(acc / float(RAY_N), 1.0);
 }`;
 
 /* ---- depth of field helpers ---- */
@@ -313,11 +313,11 @@ class Post {
     const U = (v) => ({ value: v });
     const depthU = () => ({ uNear: U(0.05), uFar: U(240) });
     this.m = {
-      ao: mat(AO_FRAG, Object.assign({ tDepth: U(null), uTexel: U(new THREE.Vector2()), uTan: U(new THREE.Vector2()), uRadius: U(0.55), uStrength: U(1.3) }, depthU())),
+      ao: mat(AO_FRAG, Object.assign({ tDepth: U(null), uTexel: U(new THREE.Vector2()), uTan: U(new THREE.Vector2()), uRadius: U(0.55), uStrength: U(1.3) }, depthU()), { AO_N: 12 }),
       pre: mat(PREFILTER_FRAG, { tScene: U(null), uTexel: U(new THREE.Vector2()), uThreshold: U(0.78), uKnee: U(0.18) }),
       down: mat(DOWN_FRAG, { tSrc: U(null), uTexel: U(new THREE.Vector2()) }),
       up: mat(UP_FRAG, { tSrc: U(null), tAdd: U(null), uTexel: U(new THREE.Vector2()) }),
-      rays: mat(RAYS_FRAG, { tScene: U(null), tDepth: U(null), uLight: U(new THREE.Vector2(0.5, 0.5)), uSun: U(new THREE.Color()), uAspect: U(1) }),
+      rays: mat(RAYS_FRAG, { tScene: U(null), tDepth: U(null), uLight: U(new THREE.Vector2(0.5, 0.5)), uSun: U(new THREE.Color()), uAspect: U(1) }, { RAY_N: 40, RAY_DECAY: '0.957' }),
       focus: mat(FOCUS_FRAG, Object.assign({ tDepth: U(null), tPrev: U(null), uK: U(0.1), uReset: U(1) }, depthU())),
       half: mat(HALF_FRAG, { tSrc: U(null), uTexel: U(new THREE.Vector2()) }),
       comp: mat(COMPOSITE_FRAG, Object.assign({
@@ -389,6 +389,10 @@ class Post {
     if (c.defines.AO !== hi || c.defines.DOF !== hi || c.defines.MOTION !== mo) {
       c.defines.AO = hi; c.defines.DOF = hi; c.defines.MOTION = mo; c.needsUpdate = true;
     }
+    // Ultra: more samples in the corner shading, and finer steps in the shafts of light (fading over the same length)
+    const ultra = this.level >= 3, ao = this.m.ao, rays = this.m.rays, aoN = ultra ? 20 : 12, rayN = ultra ? 64 : 40;
+    if (ao.defines.AO_N !== aoN) { ao.defines.AO_N = aoN; ao.needsUpdate = true; }
+    if (rays.defines.RAY_N !== rayN) { rays.defines.RAY_N = rayN; rays.defines.RAY_DECAY = ultra ? '0.9729' : '0.957'; rays.needsUpdate = true; }
   }
 
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.pScene, this.pCam); }

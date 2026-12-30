@@ -74,6 +74,12 @@ const FRAG_PARS = [
 const FRAG_OPEN = [
   'float bmOpen = bmSkyOpen(bmWP + normalize(bmWN) * 0.6);',
   'float bmSunMask = mix(bmLight.x, 1.0, bmOpen);',
+  // The floor of a wood is under its trees wherever it is. Near you the shadow map draws their shadows on it; beyond the
+  // map's reach it would lie in full sun, a bright carpet with trees standing on it, so there it has the share of the
+  // sun that comes down through a canopy (a material's `canopy`: 30-build), which is what the near floor averages.
+  '#ifdef BM_CANOPY',
+  'bmSunMask *= BM_CANOPY;',
+  '#endif',
   'vec3 bmSunLit = vec3(0.0);',     // (the sun as it reaches this spot, kept for leaves that let it through: 33-plants)
   '#if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 0 )',
   // where the sun's shadow map reaches, it alone decides what the sun touches
@@ -116,16 +122,17 @@ function patch(L, mat) {
   if (!mat || DONE.has(mat) || !(mat.isMeshPhongMaterial || mat.isMeshStandardMaterial)) return;
   DONE.add(mat); L.mats.push(mat);
   const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '', leaf = /^plant:/.test(mat.name || '');
+  const canopy = mat.userData && mat.userData.canopy ? '#define BM_CANOPY ' + (+mat.userData.canopy).toFixed(3) + '\n' : '';
   mat.onBeforeCompile = function (shader, renderer) {
     if (prev) prev.call(this, shader, renderer);
     Object.assign(shader.uniforms, U);
     BM.worldVaryings(shader); BM.skyMapPars(shader);
     const probe = L.probeOn ? '#define BM_PROBE\n#define BM_SKYLIGHT\n' : '';
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n#define BM_LIT\n' + probe + FRAG_PARS)
+      .replace('#include <common>', '#include <common>\n#define BM_LIT\n' + probe + canopy + FRAG_PARS)
       .replace('#include <lights_fragment_begin>', FRAG_OPEN + '\n' + CHUNK + '\n' + (leaf ? FRAG_AMBIENT_LEAF : FRAG_AMBIENT_ALL));
   };
-  mat.customProgramCacheKey = () => prevKey + '|lt' + (L.probeOn ? 1 : 0) + (leaf ? 'f' : '');
+  mat.customProgramCacheKey = () => prevKey + '|lt' + (L.probeOn ? 1 : 0) + (leaf ? 'f' : '') + (canopy ? 'c' : '');
   mat.needsUpdate = true;
 }
 

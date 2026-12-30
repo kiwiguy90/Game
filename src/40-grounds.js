@@ -31,7 +31,8 @@ BM.buildGrounds = function (B, game) {
     }
   };
   const PATHS = [
-    { id: 'drive', pts: [[0, 92], [0, 33]], w: 6, y: 0 },
+    { id: 'drive', pts: [[0, 86.8], [0, 33]], w: 6, y: 0 },
+    { id: 'gateway', pts: [[0, 92], [0, 86.8]], w: 3.4, y: 0 },   // (between the gate piers: the way in is narrower than the drive)
     { id: 'forecourt', pts: [[0, 15.2], [0, 16.4]], w: 6, y: 0 },
     { id: 'turning-circle', ring: { cx: 0, cz: 24, r: 6.75 }, w: 4, y: 0 },
     { id: 'maze-walk', pts: [[-9, 24], [-20, 24], [-20, 38.5], [-39.3, 38.5]], w: 2, y: 0 },
@@ -54,7 +55,7 @@ BM.buildGrounds = function (B, game) {
     { id: 'pool-walk', pts: [[-3.1, 62], [-18.8, 62]], w: 2, y: 0 },
     { id: 'lane', pts: [[-60, 94], [60, 94]], w: 4.2, y: 0 }, // your car is parked on the far verge
   ];
-  for (const p of PATHS) { if (p.pts && p.id !== 'drive' && p.id !== 'lane' && p.id !== 'forecourt' && p.id !== 'jetty') gravelPath(p.pts, p.w); B.paths.push(p); }
+  for (const p of PATHS) { if (p.pts && p.id !== 'drive' && p.id !== 'gateway' && p.id !== 'lane' && p.id !== 'forecourt' && p.id !== 'jetty') gravelPath(p.pts, p.w); B.paths.push(p); }
 
   /* ---- boundary ---- */
   const wallH = 2.4;
@@ -65,26 +66,77 @@ BM.buildGrounds = function (B, game) {
   P.addWall(-64, 64, 100.6, 101.2, 0, 4, { kind: 'hedge', tag: 'forest' });
   for (const x of [-64.6, 64]) P.addWall(x, x + 0.6, 88.2, 100.6, 0, 4, { kind: 'hedge', tag: 'the road on' });
   B.solid('stone', -64, -14, 0, wallH, 87.8, 88.2);             // estate wall
-  B.solid('stone', -6, -4.2, 0, wallH, 87.8, 88.2);
-  B.solid('stone', 4.2, 5.4, 0, wallH, 87.8, 88.2);              // (the side gate for people on foot goes in the gap; built in 49r)
-  B.solid('stone', 6.6, 64, 0, wallH, 87.8, 88.2);
-  // gate piers with ball finials
-  for (const sx of [-1, 1]) {
-    B.solid('stone', sx * 3.8 - 0.4, sx * 3.8 + 0.4, 0, 3.2, 87.6, 88.4);
-    B.mesh(G.sphere, 'stone', sx * 3.8, 3.5, 88, 0.6);
+  B.solid('stone', -6, -5.4, 0, wallH, 87.8, 88.2);              // (between the lodge and the west end of the gate screen)
+  B.solid('stone', 6.6, 64, 0, wallH, 87.8, 88.2);               // (the side gate for people on foot stands in the gap before it; built in 49r)
+  // a coping of dressed stone along the top of the wall on the lane, and a pier every so often to break its length
+  for (const [a, b] of [[-64.4, -14], [-6, -5.4], [6.9, 64.4]]) B.boxE('gothicTrim', a, b, wallH, wallH + 0.09, 87.72, 88.28);
+  for (const x of [-56, -46, -36, -26, -18, 14, 22, 32, 42, 52, 60]) {
+    B.boxE('stone', x - 0.35, x + 0.35, 0, wallH + 0.09, 88.2, 88.36);
+    B.boxE('gothicTrim', x - 0.41, x + 0.41, wallH + 0.09, wallH + 0.2, 87.7, 88.42);
   }
-  // the gates: two wrought-iron leaves hinged on the piers
-  const gateWall = P.addWall(-3.4, 3.4, 87.85, 88.15, 0, 2.8, { kind: 'gate', occludes: false });
-  const gates = [];
+
+  /* ---- the entrance: an ashlar pier either side, a screen of railings on a low wall out to a smaller pier, and the gates ----
+     Set out the way such gateways are (Historic England's list entries for country-house gates and lodges): square piers
+     with a moulded plinth, sunk panels and a stepped cap; wrought-iron leaves rising to the middle; railings on a dwarf wall
+     either side. The opening is a carriage's width, twelve feet, not the full breadth of the drive. */
+  const GATE = BM.GATEWAY = { half: 1.78, pier: 2.34, cap: 3.76, lantern: 1.05, open: 1.5 };   // (half the opening; where the piers stand; the top of a pier; the lanterns' size; how far the leaves swing)
+  GATE.lampY = GATE.cap + 0.395 * GATE.lantern;
   for (const sx of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(sx * 3.4, 0, 88); B.root.add(pivot);
+    const px = sx * GATE.pier;
+    B.solid('gothicStone', px - 0.5, px + 0.5, 0, 3.2, 87.5, 88.5);
+    B.boxE('gothicTrim', px - 0.6, px + 0.6, 0, 0.28, 87.4, 88.6);                    // the plinth, in two steps
+    B.boxE('gothicTrim', px - 0.55, px + 0.55, 0.28, 0.42, 87.45, 88.55);
+    for (const ax of [-1, 1]) for (const az of [-1, 1]) B.box('gothicTrim', px + ax * 0.46, 1.78, 88 + az * 0.46, 0.16, 2.36, 0.16);   // the margins round a sunk panel on each face
+    B.boxE('gothicTrim', px - 0.54, px + 0.54, 0.42, 0.6, 87.46, 88.54);
+    B.boxE('gothicTrim', px - 0.54, px + 0.54, 2.96, 3.2, 87.46, 88.54);
+    B.boxE('gothicTrim', px - 0.56, px + 0.56, 3.2, 3.3, 87.44, 88.56);               // the cap: a neck, a cornice, a weathered top
+    B.boxE('gothicTrim', px - 0.66, px + 0.66, 3.3, 3.44, 87.34, 88.66);
+    B.boxE('gothicTrim', px - 0.6, px + 0.6, 3.44, 3.5, 87.4, 88.6);
+    B.mesh(G.pyramid, 'gothicTrim', px, 3.61, 88, 1.7, 0.22, 1.7);
+    B.boxE('gothicTrim', px - 0.17, px + 0.17, 3.62, GATE.cap, 87.83, 88.17);         // the lantern's seat
+    for (const y of [0.55, 2.7]) B.box('iron', sx * (GATE.half + 0.01), y, 88, 0.07, 0.09, 0.07);   // the hinge pins
+  }
+  // the house's name, cut in a slate let into the west pier
+  B.box('slate', -GATE.pier, 1.72, 88.508, 0.66, 0.4, 0.016);
+  B.mesh(G.plane, BM.labelMat('BLACKTHORN\nMANOR', { w: 256, h: 150, size: 40, bg: '#2c3036', fg: '#c9c2a8' }), -GATE.pier, 1.72, 88.518, 0.6, 0.35, 1);
+  // the smaller pier at the west end of the screen, to match the side gate's at the east end (49r)
+  B.solid('stone', -5.4, -5.1, 0, 2.6, 87.75, 88.25, { kind: 'wall' });
+  B.box('gothicTrim', -5.25, 2.66, 88, 0.4, 0.12, 0.6); B.mesh(G.pyramid, 'stone', -5.25, 2.86, 88, 0.3, 0.3, 0.3);
+  // the screens: a low wall with a dressed coping, and spear-headed railings standing on it
+  for (const [a, b] of [[-5.1, -GATE.pier - 0.5], [GATE.pier + 0.5, 5.1]]) {
+    B.solid('stone', a, b, 0, 0.7, 87.78, 88.22);
+    B.boxE('gothicTrim', a, b, 0.7, 0.79, 87.72, 88.28);
+    P.addWall(a, b, 87.9, 88.1, 0.7, 2.6, { kind: 'gate', occludes: false });
+    const n = Math.round((b - a) / 0.14), step = (b - a) / n;
+    for (let i = 0; i < n; i++) {
+      const x = a + step * (i + 0.5);
+      B.mesh(G.post, 'iron', x, 1.57, 88, 0.028, 1.56, 0.028);
+      B.mesh(G.cone, 'iron', x, 2.42, 88, 0.06, 0.14, 0.06);
+    }
+    for (const y of [0.94, 2.22]) B.boxE('iron', a, b, y - 0.02, y + 0.02, 87.98, 88.02);
+  }
+  // the gates: two wrought-iron leaves hinged on the piers. The leaf is a real one (assets/models: iron_gate_leaf), scanned
+  // hanging from its left edge and rising to its right: as it comes for the west leaf, turned over for the east
+  const gateWall = P.addWall(-GATE.half, GATE.half, 87.85, 88.15, 0, 3.2, { kind: 'gate', occludes: false });
+  const gates = [];
+  GATE.len = GATE.half - 0.016;
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(sx * GATE.half, 0, 88); B.root.add(pivot);
     pivot.userData.dynamic = true;
-    for (let i = 0; i < 10; i++) B.mesh(G.post, 'iron', -sx * (0.15 + i * 0.34), 1.3, 0, 0.04, 2.6, 0.04, 0, pivot);
-    B.box('iron', -sx * 1.7, 0.25, 0, 3.4, 0.07, 0.05, 0, pivot);
-    B.box('iron', -sx * 1.7, 2.4, 0, 3.4, 0.07, 0.05, 0, pivot);
+    if (BM.hasModel('iron_gate_leaf')) {
+      const [w] = BM.modelSize('iron_gate_leaf'), k = GATE.len / w;
+      const m = B.mesh(BM.modelGeo('iron_gate_leaf'), BM.modelMat('iron_gate_leaf'), -sx * GATE.len / 2, 0.04, 0, -sx * k, k, k, 0, pivot);
+      m.userData.model = 'iron_gate_leaf';
+    } else {
+      for (let i = 0; i < 8; i++) B.mesh(G.post, 'iron', -sx * (0.08 + i * 0.23), 1.45 + i * 0.03, 0, 0.04, 2.9 + i * 0.06, 0.04, 0, pivot);
+      B.box('iron', -sx * GATE.len / 2, 0.25, 0, GATE.len, 0.07, 0.05, 0, pivot);
+      B.box('iron', -sx * GATE.len / 2, 2.4, 0, GATE.len, 0.07, 0.05, 0, pivot);
+    }
     pivot.traverse(o => { o.userData.dynamic = true; });
     gates.push(pivot);
   }
+  B.boxE('gothicTrim', -0.14, 0.14, 0, 0.035, 87.86, 88.14);                          // the stop the leaves shut against, let into the drive
+  B.box('iron', 0, 0.04, 88, 0.07, 0.02, 0.07);
   game.gates = { wall: gateWall, leaves: gates, open: false, t: 0, closing: false, lockedIn: false, escaping: false };
   B.interactable({
     id: 'gates', label: () => game.gates.open ? '' : game.gates.lockedIn ? 'Gates: shut and bolted' : 'Gates: locked', pos: [0, 1.4, 88.2], n: [0, 1], kind: 'door',
@@ -94,7 +146,7 @@ BM.buildGrounds = function (B, game) {
   // the closing contact let into the drive: a worn brass strip, and the cable duct to the gate post
   B.room = 'drive';
   B.box('brass', 0, 0.035, 85.0, 6.0, 0.012, 0.12);
-  B.box('metalDark', 3.2, 0.03, 86.5, 0.06, 0.01, 3.0);
+  B.box('metalDark', 2.62, 0.03, 86.25, 0.06, 0.01, 2.5);
   B.room = 'grounds';
 
   /* ---- the lane's street lights (council supply; one is faulty) ---- */
@@ -120,23 +172,23 @@ BM.buildGrounds = function (B, game) {
     { at: -10, w: 1.2, type: 'window', id: 'lodge-window-n', sill: 1.0, head: 2.3 }]);
   B.wall('z', L.x0, L.z0, L.z1, { t: 0.4, mat: 'plaster', matOut: 'brick', outSign: -1, y1: L.h }, [{ at: 83.05, w: 0.9, type: 'door', head: 2.1, id: 'lodge-back' }]);
   B.wall('z', L.x1, L.z0, L.z1, { t: 0.4, mat: 'plaster', matOut: 'brick', outSign: 1, y1: L.h });
-  B.boxE('stone', L.x0 + 0.2, L.x1 - 0.2, 0, 0.04, L.z0 + 0.2, L.z1 - 0.2);
+  B.boxE('flag', L.x0 + 0.2, L.x1 - 0.2, 0, 0.04, L.z0 + 0.2, L.z1 - 0.2);                        // stone flags underfoot
   // the lodge door: a plain four-panel door, hinged on the left, opening into the room
   game.lodgeDoor = B.hingedDoor({ id: 'lodge-door', axis: 'x', at: -10, c: 88, w: 1.2, h: 2.1, hinge: 'low', swing: -1, style: 'ledged', mat: 'shutter', dur: 1.4, sound: 'creak', label: 'the lodge door', wallT: 0.4 });
   P.rect(L.x0 - 0.4, L.x1 + 0.4, L.z0 - 0.4, L.z1 + 0.4, L.h + 0.2, L.h, 'lodge-roof');
   B.boxE('plaster', L.x0, L.x1, L.h, L.h + 0.2, L.z0, L.z1);
-  for (const s of [-1, 1]) {
-    const r = B.box('roof', -10, L.h + 1.0, 84 + s * 2.2, 9.2, 0.18, 5.2);
-    r.rotation.x = s * 0.42; r.updateMatrix();
-  }
-  // the gable ends: brick triangles at each end of the ridge (the roof runs along the lane)
-  for (const x of [L.x0 + 0.1, L.x1 - 0.1]) { B.mesh(G.wedge, 'brick', x, L.h + 0.15, 84, 0.3, 1.85, 8.2); }
-  B.box('darkWood', -10, L.h + 2.0, 84, 9.3, 0.12, 0.18);                                       // the ridge board
+  // the roof, the gables, the chimney, the porch and the stone dressings: 40b-lodge
+  const lodgeOut = BM.lodgeOutside(B, game, L);
   B.furniture('darkWood', -8.0, 82.0, 0, 1.6, 0.78, 0.8, 'lodge desk');
   B.furniture('wood', -7.0, 86.6, 0, 0.6, 0.45, 0.6, 'lodge stool');
   const lodgeLamp = B.fixture({ id: 'lodge-lamp', name: 'Lodge lamp', circuit: 'lodge', kind: 'incandescent', style: 'pendant', pos: [-10, 2.5, 84], ceiling: L.h, colour: 0xffc27a, target: 1.4, range: 8 });
   B.lightSwitch('sw-lodge', 'Lodge light', [-8.9, 1.4, 87.75], [0, -1], ['lodge-lamp']);
-  B.fixture({ id: 'lodge-porch', name: 'Lodge porch lantern', circuit: 'lodge', on: false, kind: 'incandescent', style: 'lantern', pos: [-11.2, 2.4, 88.45], nz: 1, colour: 0xffb060, target: 0.9, range: 7 });
+  { // the lantern hung in the porch: its light lies on the step and on the wall either side of the door
+    const l = B.fixture({ id: 'lodge-porch', name: 'Lodge porch lantern', circuit: 'lodge', on: false, kind: 'incandescent', style: 'lantern', pos: lodgeOut.porch, colour: 0xffb060, target: 1.2, range: 7 });
+    const [lx, , lz] = lodgeOut.porch;
+    if (l) l.pool = [{ x: lx, z: lz + 0.1, y: 0.09, r: 1.9, gain: 0.5 },
+      { wall: [0, 1], x: lx - 0.92, z: 88.262, y: 0.34, h: 2.3, r: 0.36, gain: 0.34, down: true }, { wall: [0, 1], x: lx + 0.92, z: 88.262, y: 0.34, h: 2.3, r: 0.36, gain: 0.34, down: true }];
+  }
   /* ---- estate lighting, all controlled from the lodge lighting panel ---- */
   const ESTATE_GROUPS = [
     ['street', 'Street lighting (lane)'], ['gate', 'Gate lights'], ['flood', 'Floodlights (house and yard)'],
@@ -148,14 +200,50 @@ BM.buildGrounds = function (B, game) {
   const estateLight = (group, o) => { const l = B.fixture(Object.assign({ circuit: 'lodge', on: false, chain: 'estate:' + group }, o)); estate[group].push(l.id); return l; };
   B.room = 'grounds';
   for (const [x] of street) estate.street.push('street' + x);
-  for (const sx of [-1, 1]) estateLight('gate', { id: 'gate-lantern' + sx, name: 'Gate lantern', kind: 'incandescent', style: 'lantern', pos: [sx * 3.8, 2.7, 88.55], nz: 1, colour: 0xffb866, target: 1.1, range: 8 });
+  /* The gate's own lights, set out the way a gateway is lit (see the README's sources): a lantern on each pier, a matching
+     pair, about a quarter of the pier's height; a small lamp let into the ground at the foot of each pier, washing the
+     stone from below, so the gateway reads from the lane without a glare in a driver's eyes; and the first trees of the
+     avenue lit from their roots, to draw the eye up the drive to the house. All one warm colour. */
+  const wellMat = () => { const m = new THREE.MeshBasicMaterial({ color: 0x15110c }); m.userData.unique = true; return m; };
+  const uplight = (group, o, tilt) => {
+    const l = estateLight(group, Object.assign({ kind: 'led', style: 'none', noFail: true, colour: 0xffc890, corona: 0.16 }, o));
+    const [x, y, z] = o.pos;
+    if (tilt) {   // a spike lamp in the grass, its head turned up at a tree
+      B.mesh(G.post, 'metalDark', x, y / 2, z, 0.03, y, 0.03);
+      const h = B.mesh(G.cyl, 'metalDark', x, y, z, 0.13, 0.16, 0.13); h.rotation.set(tilt[1] * 0.5, 0, -tilt[0] * 0.5); h.updateMatrix();
+      l.bulb = B.mesh(G.lowSphere, wellMat(), x + tilt[0] * 0.035, y + 0.075, z + tilt[1] * 0.035, 0.11, 0.05, 0.11);
+    } else {      // a well light: a bronze ring flush with the ground, the lens in it
+      B.mesh(G.cyl, 'brass', x, 0.045, z, 0.24, 0.03, 0.24);
+      l.bulb = B.mesh(G.cyl, wellMat(), x, 0.052, z, 0.17, 0.022, 0.17);
+    }
+    l.bulb.userData.dynamic = true;
+    return l;
+  };
+  for (const sx of [-1, 1]) {
+    const px = sx * GATE.pier;
+    const top = estateLight('gate', { id: 'gate-lantern' + sx, name: 'Gate lantern', kind: 'incandescent', style: 'pier', size: GATE.lantern, pos: [px, GATE.lampY, 88], colour: 0xffb866, target: 1.25, range: 10 });
+    top.pool = [{ x: px + sx * 0.4, z: 90.6, y: 0.06, r: 3.6, gain: 0.34 }, { x: px + sx * 0.4, z: 85.5, y: 0.06, r: 3.6, gain: 0.34 }];
+    for (const sz of [-1, 1]) {
+      const z = 88 + sz * 1.0, wz = 88 + sz * 0.56;
+      const l = uplight('gate', { id: 'gate-up' + (sx < 0 ? 'w' : 'e') + (sz < 0 ? 'n' : 's'), name: 'Gate pier uplight', pos: [px, 0.12, z], target: 0.7, range: 4.5 });
+      l.pool = [{ wall: [0, sz], x: px, z: wz, y: 0.42, h: 3.0, r: 0.56, gain: 0.5 }, { x: px, z, y: 0.05, r: 0.9, gain: 0.26 }];
+    }
+    // …and one at the outer pier of each screen, on the lane side
+    const ox = sx * 5.25, o = uplight('gate', { id: 'gate-up-outer' + (sx < 0 ? 'w' : 'e'), name: 'Gate screen uplight', pos: [ox, 0.12, 88.75], target: 0.55, range: 4 });
+    o.pool = [{ wall: [0, 1], x: ox, z: 88.27, y: 0.1, h: 2.5, r: 0.3, gain: 0.45 }, { wall: [0, 1], x: sx * 4.0, z: 88.24, y: 0.05, h: 0.7, r: 1.2, gain: 0.3 }];
+  }
   estate.gate.push('lodge-porch');
+  for (const [tx, tz] of [[6.5, 80], [-6.5, 72], [6.5, 72]]) {
+    const dx = tx > 0 ? -1 : 1, l = uplight('drive', { id: 'avenue-up' + (tx > 0 ? 'e' : 'w') + tz, name: 'Avenue tree uplight', pos: [tx + dx * 0.75, 0.22, tz + 0.2], target: 1.15, range: 9, corona: 0.1 }, [-dx, 0]);
+    l.pool = [{ x: tx + dx * 0.3, z: tz + 0.1, y: 0.05, r: 1.3, gain: 0.3 }];
+  }
   for (const x of [-14, -7.5, 7.5, 14]) {
     estateLight('flood', { id: 'flood' + x, name: 'Floodlight', kind: 'incandescent', style: 'flood', pos: [x, 0.35, 14.2], colour: 0xe8eeff, target: 2.6, range: 18, spot: true, dir: [0, 0.75, -0.66] });
   }
   for (const [x, px] of [[27, 34.9], [33, 43.1]]) estateLight('flood', { id: 'yard-flood' + x, name: 'Yard floodlight', kind: 'incandescent', style: 'bulkhead', pos: [px, 2.9, 4.25], nz: 1, colour: 0xe8eeff, target: 2.2, range: 16, spot: true, dir: [0, -0.6, 0.8] });
-  for (const z of [39, 56, 68, 87]) for (const sx of [-1, 1]) {
-    estateLight('drive', { id: 'drive-lamp' + sx * z, name: 'Drive lamp', kind: 'incandescent', style: 'street', pos: [sx * 4.6, 3.2, z], colour: 0xffc070, target: 1.3, range: 10 });
+  // (the last pair stood at the gates themselves, hard by the piers and their lanterns; they stand four metres in now. Each keeps its name)
+  for (const [z, tag] of [[39, 39], [56, 56], [68, 68], [84, 87]]) for (const sx of [-1, 1]) {
+    estateLight('drive', { id: 'drive-lamp' + sx * tag, name: 'Drive lamp', kind: 'incandescent', style: 'street', pos: [sx * 4.6, 3.2, z], colour: 0xffc070, target: 1.3, range: 10 });
     P.addWall(sx * 4.6 - 0.1, sx * 4.6 + 0.1, z - 0.1, z + 0.1, 0, 3, { kind: 'tree', occludes: false });
   }
   for (let i = 0; i < 4; i++) {

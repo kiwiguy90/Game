@@ -218,7 +218,7 @@ BM.buildHauntedGarden = function (B, game) {
   for (const x of [-17.4, -12, -6.2, 6.2, 12, 17.4]) ivy('z+', 12.2, x, 0.3, 2 + rnd() * 5.5);
   for (const z of [-11, -5, 4, 11]) { ivy('x-', -18.2, z, 0.3, 2 + rnd() * 5); ivy('x+', 18.2, z, 0.3, 2 + rnd() * 5); }
   for (const x of [-15, -6, 6, 15]) ivy('z-', -12.2, x, 0.3, 2 + rnd() * 5);
-  for (let x = -60; x <= 60; x += 7 + rnd() * 6) if (Math.abs(x) > 5 && (x < -16 || x > -4)) ivy('z-', 87.8, x, 0.3, 1.6 + rnd() * 0.6);
+  for (let x = -60; x <= 60; x += 7 + rnd() * 6) if (Math.abs(x) > 7.5 && (x < -16 || x > -4)) ivy('z-', 87.8, x, 0.3, 1.6 + rnd() * 0.6);   // (not on the gate screens' railings)
   for (let z = -50; z <= 84; z += 8 + rnd() * 7) { ivy('x+', -64, z, 0.3, 1.5 + rnd() * 0.8); ivy('x-', 64, z, 0.3, 1.5 + rnd() * 0.8); }
 
   /* ---- crows in the dead branches ---- */

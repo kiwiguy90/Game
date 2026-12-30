@@ -957,7 +957,7 @@ class Game {
       // bolts first, then a slow inward swing that drags and catches on the hinges
       g.wait = (g.wait || 0) + dt;
       if (g.wait > GATE.delay) g.t = Math.min(1, g.t + dt / (g.swing || GATE.swing));
-      const e = (1 - Math.cos(g.t * Math.PI)) / 2, a = (e + Math.sin(g.t * Math.PI * 7) * 0.012 * (1 - g.t)) * 1.65;
+      const e = (1 - Math.cos(g.t * Math.PI)) / 2, a = (e + Math.sin(g.t * Math.PI * 7) * 0.012 * (1 - g.t)) * (BM.GATEWAY ? BM.GATEWAY.open : 1.65);
       g.leaves[0].rotation.y = a; g.leaves[1].rotation.y = -a;
       if (g.t > 0.45) g.wall.enabled = false;
       if (g.escaping && g.t >= 1 && !g.saidOpen) { g.saidOpen = true; this.ui.say('The motor stops. Out at the lane, the gates stand wide.', 5); }
@@ -973,7 +973,7 @@ class Game {
     if (g.closing) {
       g.closeWait += dt;
       if (g.closeWait > 0.6) g.closeT = Math.min(1, g.closeT + dt / GATE.close);
-      const u = g.closeT, e = 1 - (1 - Math.cos(u * Math.PI)) / 2, a = (e + Math.sin(u * Math.PI * 9) * 0.01 * u) * 1.65;
+      const u = g.closeT, e = 1 - (1 - Math.cos(u * Math.PI)) / 2, a = (e + Math.sin(u * Math.PI * 9) * 0.01 * u) * (BM.GATEWAY ? BM.GATEWAY.open : 1.65);
       g.leaves[0].rotation.y = a; g.leaves[1].rotation.y = -a;
       // the leaves become solid again once they are mostly shut, unless you are standing in the gap
       if (u > 0.55 && !g.wall.enabled && !(Math.abs(p.z - 88) < 1.2 && Math.abs(p.x) < 3.8)) g.wall.enabled = true;

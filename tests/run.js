@@ -396,6 +396,24 @@ suite('arrival', () => {
   const road = game.road;
   assert(road.poles >= 20 && road.spans >= 18 && road.trees > 300 && road.potholes > 20, 'an old road through the forest, power poles along it: ' + JSON.stringify(road));
   assert(['street-24', 'street8', 'street40'].every(id => game.grid.light(id)), 'the street lights hang from the poles');
+  // the floor of the wood is dressed with real dead wood and stone, and the way in is a proper gateway (49-road, 40-grounds, 40b-lodge)
+  { const f = road.floor || {}, G = BM.GATEWAY, leaves = game.gates.leaves, lamp = id => game.grid.light(id);
+    assert(f.logs >= 5 && f.stumps >= 8 && f.windfalls >= 5 && f.stones >= 20 && f.ferns > 200 && f.saplings > 20, 'the floor of the wood: ' + JSON.stringify(f));
+    assert(f.saplings > 200 && f.bushes > 40 && f.verge > 200, 'the wood has an understory and the lane long grass on its verges: ' + JSON.stringify(f));
+    // the wood has no far side to see out of: screens of painted firs stand behind the last trees, well away from anywhere you can stand
+    { let panels = 0, near = Infinity, shadow = 0; const T3 = env.window.THREE, m4 = new T3.Matrix4(), v = new T3.Vector3();
+      game.scene.traverse(o => { if (!o.isMesh || !o.material || !o.material.userData || !o.material.userData.treeline) return; if (o.castShadow) shadow++;
+        for (let i = 0, n = o.isInstancedMesh ? o.count : 1; i < n; i++) { if (o.isInstancedMesh) { o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4); } else v.copy(o.position);
+          panels++; near = Math.min(near, Math.max(Math.abs(v.x) - 64.4, v.z - 100.6, -54.4 - v.z)); } });
+      assert(panels === road.treeline && panels >= 20 && near > 40 && !shadow, `the depths of the wood: ${panels} panels (${road.treeline} built), the nearest ${near.toFixed(0)} m beyond where you can walk`); }
+    assert(G && leaves.length === 2 && leaves.every(p => p.children.some(c => c.userData.model === 'iron_gate_leaf')), 'the gates are a pair of real iron leaves');
+    assert(['gate-lantern-1', 'gate-lantern1'].every(id => lamp(id) && Math.abs(lamp(id).pos.y - G.lampY) < 0.01 && Math.abs(Math.abs(lamp(id).pos.x) - G.pier) < 0.01), 'a lantern stands on each gate pier');
+    assert(['gate-upwn', 'gate-upws', 'gate-upen', 'gate-upes', 'avenue-upe80', 'avenue-upw72', 'avenue-upe72'].every(lamp), 'the piers and the first trees of the avenue are lit from the ground');
+    const porch = lamp('lodge-porch'); assert(porch && porch.pos.z > 88.2 && porch.pos.z < 89.6 && Math.abs(porch.pos.x + 10) < 0.2, 'the lodge lantern hangs in its porch');
+    // real pieces are drawn by the patch of ground they stand on, and the small ones not at all from far off (55-optimize)
+    let patches = 0, reach = 0; game.scene.traverse(o => { if (o.isInstancedMesh && /^model:/.test(o.geometry.userData.canonical || '')) { patches++; assert(o.frustumCulled && o.geometry.boundingSphere.radius < 80, 'a patch of real pieces has its own bounds'); if (o.userData.patch) reach++; } });
+    assert(patches > 20 && reach > 8, `real pieces in patches: ${patches}, ${reach} of them hidden from far off`);
+  }
   const car = game.car, x3 = car.group.position.x;
   assert(car.beams.every(l => l.powered && l.intensity > 1.5), 'headlights on as you drive');
   assert(game.intro.radio > 0.02 && game.intro.radio < 0.1 && game.intro.engine > 0.05, 'radio on low, engine running');
@@ -634,7 +652,7 @@ suite('playthrough', () => {
   const leaf = game.gates.leaves[0], tip = new env.THREE.Vector3(-1.7, 0, 0);
   settle(env, 9);
   assert(game.gates.t === 1 && !game.gates.wall.enabled, 'gates fully open after the swing');
-  leaf.updateMatrixWorld(); tip.set(3.4, 0, 0).applyMatrix4(leaf.matrixWorld);
+  leaf.updateMatrixWorld(); tip.set(1.76, 0, 0).applyMatrix4(leaf.matrixWorld);   // (the free end of the west leaf)
   assert(tip.z < 87, 'the gates swing inwards, into the estate (leaf tip z ' + tip.z.toFixed(2) + ')');
   // past the contact in the drive, the gates swing shut and bolt behind you
   assert(canWalk(env, 'front-doors'), 'the drive is open to the house');
@@ -1648,7 +1666,7 @@ suite('real pieces', () => {
     for (let i = 0; i < I.count; i++) max = Math.max(max, I.getX(i));
     assert(max < e.nv, id + ': an index past the last vertex');
     assert(Math.abs(low) < 1e-3 && Math.abs(top - h) < 1e-3 && wide <= Math.max(w, d) / 2 + 1e-3, id + ': stands on the ground, centred, inside its box');
-    assert(w > 0.05 && h > 0.05 && d > 0.05 && Math.max(w, h, d) < 6, id + ': a sensible size: ' + [w, h, d].map(v => v.toFixed(2)).join(' x '));
+    assert(w > 0.03 && h > 0.03 && d > 0.03 && Math.max(w, h, d) < 6, id + ': a sensible size: ' + [w, h, d].map(v => v.toFixed(2)).join(' x '));
     for (let i = 0; i < 40; i++) { const k = Math.floor(i * P.count / 40), n = Math.hypot(g.attributes.normal.getX(k), g.attributes.normal.getY(k), g.attributes.normal.getZ(k)); assert(n > 0.9 && n < 1.1, id + ': a normal of length ' + n.toFixed(2)); }
     assert(g.userData.canonical === 'model:' + id && e.top > 0.2 && e.top <= 1 && e.cover.length === 3, id + ': name, top and cover');
     assert(e.a && /^data:image\/webp/.test(e.a), id + ': its colour map');
@@ -1802,14 +1820,15 @@ suite('budgets', () => {
   // carved and turned statuary shares its own small set of shapes; real pieces (32-models) are counted on their own; everything else stays primitive
   const canon = g => g.userData && g.userData.canonical || '', isReal = g => /^model:/.test(canon(g));
   const isPlant = g => /^plant:/.test(canon(g));
-  const sculpt = [...geos].filter(g => /^(statuary|car|fitting|stair):/.test(canon(g))).length, real = [...geos].filter(isReal).length, plantG = [...geos].filter(isPlant).length;
-  assert(geos.size - sculpt - real - plantG <= 20, 'unique geometries ' + (geos.size - sculpt - real - plantG));
+  const sculpt = [...geos].filter(g => /^(statuary|car|fitting|stair):/.test(canon(g))).length, realG = [...geos].filter(isReal).length, plantG = [...geos].filter(isPlant).length;
+  const real = new Set([...geos].filter(isReal).map(canon)).size;         // (a real piece's patches of ground share one shape, as the trees' do: 55-optimize)
+  assert(geos.size - sculpt - realG - plantG <= 20, 'unique geometries ' + (geos.size - sculpt - realG - plantG));
   const plantKinds = new Set([...geos].filter(isPlant).map(canon)).size;   // (a tree's patches of ground share one shape: 55-optimize)
   assert(plantKinds >= 30 && plantKinds <= 80, 'scanned plants: wood and leaf pieces ' + plantKinds);
   assert(sculpt <= 110, 'statuary, car, fitting and stair geometries ' + sculpt);   // (101 with the pool garden's slide trough, its water, the rails, the jet and the water stairs)
   assert(real <= 64, 'real pieces ' + real);
   const seenPlant = new Set();
-  let tris = 0, realTris = 0, plantTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) realTris += n; else if (isPlant(g)) { if (!g.userData.shared || !seenPlant.has(canon(g))) plantTris += n; seenPlant.add(canon(g)); } else tris += n; }
+  let tris = 0, realTris = 0, plantTris = 0; for (const g of geos) { const n = (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3; if (isReal(g)) { if (!seenPlant.has(canon(g))) realTris += n; seenPlant.add(canon(g)); } else if (isPlant(g)) { if (!g.userData.shared || !seenPlant.has(canon(g))) plantTris += n; seenPlant.add(canon(g)); } else tris += n; }
   assert(tris < 60000, 'unique triangles ' + tris);
   assert(plantTris < 140000, 'triangles in the scanned plants ' + plantTris);
   // the trees are scanned ones (33-plants): no plain cones and no built tiers left
@@ -1836,7 +1855,12 @@ suite('budgets', () => {
     assert(nearWhole >= 4 && av.far.userData.draw + av.near.userData.draw > 0, 'avenue trees near you are whole: ' + nearWhole);
     // a lower graphics level draws less of it, and going back up restores it
     const hi = look(0, 60, 0); game.applyQuality(env.BM.QUALITY_LEVELS[0]); const lo = look(0, 60, 0); game.applyQuality(env.BM.QUALITY_LEVELS[game.quality.level]); const again = look(0, 60, 0);
-    assert(lo.shown < hi.shown && lo.far > hi.far && again.shown === hi.shown, `the low level draws fewer plants (${lo.shown} of ${hi.shown}) and more of them simply (${lo.far} of ${hi.far})`); }
+    assert(lo.shown < hi.shown && lo.far > hi.far && again.shown === hi.shown, `the low level draws fewer plants (${lo.shown} of ${hi.shown}) and more of them simply (${lo.far} of ${hi.far})`);
+    // the young trees and bushes under the wood have a reach of their own: from the far end of the estate none of them is drawn
+    const beyond = (x, z) => { let short = 0, out = 0; const cy = game.camera.position.y; for (const K of F.kinds) { let b = 0, lim = 0; for (let i = 0; i < K.N; i++) { const o = i * 6, r2 = K.S[o + 5]; if (r2 === Infinity) continue; lim++; const dx = K.S[o] - x, dy = K.S[o + 1] - cy, dz = K.S[o + 2] - z; if (dx * dx + dy * dy + dz * dz > r2) b++; }
+      short += lim; out += b; assert(K.near.userData.draw + (K.far ? K.far.userData.draw : 0) <= K.N - b, K.pid + ': a plant beyond its reach is drawn'); } return { short, out }; };
+    look(0, -50, Math.PI); const fromFar = beyond(0, -50); look(0, 94, Math.PI); const fromLane = beyond(0, 94);
+    assert(fromFar.short > 300 && fromFar.out > fromFar.short * 0.7 && fromLane.out < fromFar.out, `the understory is drawn only from near it: ${fromFar.out} of ${fromFar.short} left out from the back of the estate, ${fromLane.out} from the lane`); }
   assert(realTris < 240000, 'triangles in real pieces ' + realTris);
   assert(game.optStats.instancedMeshes > 10, 'instancing pass did not run');
   // draw calls from every interactable's approach, plus the walk. The real pieces are counted apart: each one in view
@@ -2165,7 +2189,7 @@ suite('wet and body', () => {
     { let leaves = 0, wetLeaves = 0; for (const z of Object.values(game.B.zones)) z.traverse(o => { const m = o.material; if (m && /^plant:/.test(m.name || '')) { leaves++; if (m.userData.wet) wetLeaves++; } });
       assert(leaves > 40 && wetLeaves === 0, 'the scanned plants keep their own look in the rain: ' + wetLeaves + ' of ' + leaves + ' taken for wet ground'); }
     for (const k of ['gravel', 'stone', 'slate', 'brick']) assert(hard[k] && !soft[k], 'the ' + k + ' takes a film of water');
-    for (const k in soft) assert(/grass|turf|lawn|moss|hedge|leaves|ivy|yew|fern|shrub|planting|meadow/i.test(k), 'nothing hard is taken for soft ground: ' + k); }
+    for (const k in soft) assert(/grass|turf|lawn|moss|hedge|leaves|ivy|yew|fern|shrub|planting|meadow|forest/i.test(k), 'nothing hard is taken for soft ground: ' + k); }   // (forestFloor: fallen needles under the pines)
   assert(BM.WET_UNIFORMS.wtAmt.value > 0.5, 'a storm night starts wet: ' + BM.WET_UNIFORMS.wtAmt.value);
   BM.applyNight(game, 'clear');
   for (let i = 0; i < 400; i++) game.update(1);

@@ -129,7 +129,7 @@ const REAL = [
   [/^hall table$/, 'WoodenTable_03', CASE],
   [/^(console|serving) table$|^sideboard$/, 'ClassicConsole_01', CASE],
   [/^tea table$/, 'gothic_coffee_table', { fit: 'box', face: 'long', stretch: 1.35 }],
-  [/^table$|^dining table$/, q => Math.max(q.sx, q.sz) <= 2 ? 'wooden_table_02' : null, { fit: 'box', face: 'long', stretch: 1.45 }],
+  [/^table$|^dining table$|^lodge desk$/, q => Math.max(q.sx, q.sz) <= 2 ? 'wooden_table_02' : null, { fit: 'box', face: 'long', stretch: 1.45 }],
   [/^lamp stand$|^(hall|library|gallery|cellar|bedside) stand$|^stand$|^(landing|nursery|side) table$/, q => q.sy >= 0.62 && Math.max(q.sx, q.sz) <= 0.55 ? 'side_table_tall_01' : q.sy < 0.5 ? 'small_wooden_table_01' : null, { fit: 'box', face: 'long', stretch: 1.6 }],
   [/^bedside table$/, 'ClassicNightstand_01', CASE],
   [/^wardrobe$|^linen press$/, 'GothicCabinet_01', CASE],

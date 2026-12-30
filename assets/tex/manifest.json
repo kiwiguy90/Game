@@ -505,6 +505,34 @@
   "rough": 0.285,
   "size": 2.5
  },
+ "needles": {
+  "ao": 0.599,
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "grain": 1.03,
+  "grey": 0,
+  "id": "forest_leaves_04",
+  "mean": [
+   0.2264,
+   0.1177,
+   0.0461
+  ],
+  "meanS": [
+   0.508,
+   0.373,
+   0.231
+  ],
+  "metal": 0.015,
+  "name": "Forest Leaves 04",
+  "res": [
+   1024,
+   512,
+   512
+  ],
+  "rough": 0.759,
+  "size": 1.5
+ },
  "oak": {
   "ao": 0.978,
   "authors": [

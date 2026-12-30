@@ -101,7 +101,7 @@ function drawBase(game) {
       if (p.water) { g.fillStyle = water; g.fill(); g.stroke(); }
       else if (p.isle) { g.fillStyle = '#d0bc90'; g.fill(); g.stroke(); g.beginPath(); g.arc(X(55.1), Y(-37.5), 1.8 * S, 0, Math.PI * 2); g.stroke(); }
       else if (p.mound) { g.fillStyle = 'rgba(90,110,60,0.3)'; g.fill(); g.stroke(); g.fillStyle = ink; g.fillRect(X(cx) - 6, Y(cz + r) - 6, 12, 7); }
-      else if (p.mark) { g.lineWidth = 3; g.beginPath(); g.moveTo(X(-3.8), Y(88)); g.lineTo(X(3.8), Y(88)); g.stroke(); }
+      else if (p.mark) { g.lineWidth = 3; g.beginPath(); g.moveTo(X(-2.8), Y(88)); g.lineTo(X(2.8), Y(88)); g.stroke(); }
     }
   }
   // the title, a north arrow and a scale

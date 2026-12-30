@@ -34,9 +34,27 @@ function glowing(rec, hex, shin) {
 const bulbMat = () => new THREE.MeshBasicMaterial({ color: 0x15110c });
 function dyn(m) { m.userData.dynamic = true; return m; }
 
+/* A real lamp (assets/models): a Victorian cast-iron post with its ladder bar and its lantern ('street'), or the lantern
+   alone, to stand on a gate pier ('pier'). The scan's lantern is an open frame: the panes that glow, and the bulb, are
+   put into it here. The light itself hangs in the middle of the glass, so a post is scaled to bring its lantern to the
+   height asked for. Returns false where the piece is not on board (the drawn lantern stands in). */
+const LAMPS = { street: { id: 'street_lamp_01', mid: 3.3 }, pier: { id: 'pier_lantern', mid: 0.395 } };
+function realLamp(B, style, o, rec) {
+  const K = LAMPS[style];
+  if (!K || !BM.hasModel || !BM.hasModel(K.id)) return false;
+  const [x, y, z] = o.pos, k = style === 'pier' ? (o.size || 1) : y / K.mid, y0 = y - K.mid * k, ry = o.ry || 0;
+  const m = B.mesh(BM.modelGeo(K.id), BM.modelMat(K.id), x, y0, z, k, k, k, ry); m.userData.model = K.id;
+  const pane = glowing(rec, 0xf2e2b8, 80);
+  B.mesh(lathe('lanternGlass', [[0.1, -0.16], [0.13, 0.14]], 4), pane, x, y + 0.011 * k, z, 1.5 * k, 1.1 * k, 1.5 * k, Math.PI / 4 + ry);
+  rec.bulb = dyn(B.mesh(G.lowSphere, bulbMat(), x, y - 0.05 * k, z, 0.075 * k, 0.12 * k, 0.075 * k));
+  return true;
+}
+
 /* Returns the bulb size the builder should add itself (0 when the fitting made its own), or undefined to fall back. */
 BM.drawFitting = function (B, style, o, rec) {
   const [x, y, z] = o.pos, nx = o.nx || 0, nz = o.nz || 0;
+  if ((style === 'street' || style === 'pier') && realLamp(B, style, o, rec)) return 0;
+  if (style === 'pier') style = 'lantern';
   const ceilingOf = () => o.ceiling || Math.ceil((y + 0.6) / 4) * 4;
   switch (style) {
     case 'pendant': {

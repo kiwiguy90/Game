@@ -39,6 +39,7 @@ function glowAtlas() {
   return t;
 }
 const UV_POOL = [0.01, 0.01, 0.49, 0.99], UV_WINDOW = [0.51, 0.01, 0.99, 0.99];
+const UV_WASH_UP = [0.01, 0.5, 0.49, 0.99], UV_WASH_DOWN = [0.01, 0.01, 0.49, 0.5];   // half the pool: brightest along the foot of a wall lit from below (or the head of one lit from above)
 
 class LightLook {
   constructor(fx, game) {
@@ -62,6 +63,11 @@ class LightLook {
       if (l.pool) {   // set out by hand, where the rule below cannot know the ground (the sunken pool garden: 49g-pool): [{ x, y, z, r, gain }]
         for (const q of l.pool) {
           const r = q.r, cx = q.x === undefined ? l.pos.x : q.x, cz = q.z === undefined ? l.pos.z : q.z;
+          if (q.wall) {   // a wash on a wall instead: { wall: [nx, nz] the way the wall faces, y its foot, h how high, r half its width, down: lit from above }
+            const ux = q.wall[1], uz = -q.wall[0], h = q.h || r * 2;
+            this.pools.push({ l, i: quad([[cx - ux * r, q.y, cz - uz * r], [cx + ux * r, q.y, cz + uz * r], [cx + ux * r, q.y + h, cz + uz * r], [cx - ux * r, q.y + h, cz - uz * r]], q.down ? UV_WASH_DOWN : UV_WASH_UP, l.colour), gain: q.gain || 0.42 });
+            continue;
+          }
           this.pools.push({ l, i: quad([[cx - r, q.y, cz - r], [cx + r, q.y, cz - r], [cx + r, q.y, cz + r], [cx - r, q.y, cz + r]], UV_POOL, l.colour), gain: q.gain || 0.42 });
         }
         continue;

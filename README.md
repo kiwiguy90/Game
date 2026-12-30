@@ -110,7 +110,7 @@ domain (CC0); the list is under *Credits* below. They are packed inside the game
 file, so it still runs offline from one file.
 
 ### Real objects
-The furniture is no longer put together from boxes. Ninety-six pieces in the
+The furniture is no longer put together from boxes. Ninety-eight pieces in the
 manor are real objects, modelled or scanned from real furniture, each with its
 own photographed colour, relief and gloss: the sofas and armchairs, the dining
 chairs and the two tall carved ones at the ends of the long table, the beds,
@@ -203,7 +203,8 @@ a clipped hedge, a reed or a water lily, so: the hedges are the game's own
 clipped shapes covered in real scanned leaves; the sedge at the water's edge is
 real scanned grass drawn tall; the old tree by the pond stands in for the
 willow; and the water lilies are still built by hand. The plants are listed
-under *Credits*. The game file is now about 30 MB.
+under *Credits*. With the gate, the lodge and the lane (below) the game file
+is now about 34 MB.
 
 ### The pool garden
 The sunken garden west of the avenue is now a real swimming-pool garden, built
@@ -253,6 +254,74 @@ slide and the jets. The sofas, the rocking chair, the cushions, the table and
 chairs, the bench, the fire pit, the lanterns, the clay pots and the boulders
 are real scanned objects. No free scan exists of a sun lounger or a parasol,
 so those two are built by hand.
+
+### The gate, the lodge and the lane
+The way in used to be a gap in a rubble wall with a gate of plain bars, and a
+brick box beside it. It is now built the way the entrances to real country
+houses were, from the records of ones that survive (the listings of Historic
+England and the Irish buildings survey) and from what lighting designers say
+about lighting an entrance.
+
+- **The gateway.** Two tall piers of dressed stone, each on a stepped plinth,
+  with sunk panels, a cornice and a pointed cap, and a lantern standing on top.
+  Between them hangs a pair of real wrought-iron gates with scrolled tops.
+  Either side, a low wall carries iron railings with spear heads out to a
+  smaller pier, so you see into the park before you enter it. The estate wall
+  has a stone coping and buttresses along the lane, and the house's name is cut
+  in a slate on the left-hand pier. The gates work exactly as before.
+- **The gate lodge** is the same building, dressed as such lodges were: a steep
+  slate roof with a clay ridge, fretted white bargeboards and finials on the
+  gables, a tall brick chimney with two pots over the stove, stone corners, a
+  stone band under the eaves and stone heads over the door and windows, and an
+  open timber porch with its own little gable over the door. A flagged path
+  runs from the lane to the step. By the door: a bench, two planters in flower,
+  the keeper's boots, his spade against the wall, a bucket and a watering can.
+  Ivy climbs the gable, and a cottage border runs along the wall.
+- **Inside**, someone lived here. Stone flags underfoot; a round table laid for
+  tea under the garden window with two painted chairs; a kettle on the stove
+  and the coal bucket beside it; a proper desk. In the back room: an iron
+  bedstead with its mattress, blanket and pillow, an alarm clock on the chest
+  of drawers, a crate and a pair of boots.
+- **Light after dark** (the estate lights, on the panel in the lodge). The two
+  pier lanterns are lit; small lights let into the ground wash up the faces of
+  the piers; the first trees of the avenue are lit from their feet; the porch
+  lantern hangs in the porch; and the lamp posts along the drive, round the
+  turning circle and through the gardens are all now a real Victorian post
+  with a glazed lantern. It follows the designers' rules: matching lanterns
+  on both piers, warm light, nothing glaring, and the house lit at the far
+  end of the drive as the place you are going.
+- **The lane and the wood.** The floor of the forest is fallen needles, not
+  bare earth. Along the edge of the wood lie fallen logs, stumps, dead trunks
+  caught up in their neighbours, mossed stones in groups and dry brash, with
+  ferns at the feet of the trees. Under the tall trees there is now an
+  understory, which is what makes a wood look like one: evergreen bushes in
+  clumps and young firs of every height. And the wood no longer has a far
+  side you can see out of: behind the last real trees, right round the estate
+  and across the lane at both ends, stand the painted depths of the forest
+  (two screens of dark firs, one behind the other, so they slide against each
+  other as you walk). Far off, where the sun's shadows are no longer drawn,
+  the floor of the wood keeps the shade of its trees instead of lying in full
+  sun like a carpet. The verges of the lane are no longer mown lawn: long
+  grass stands along the edge of the wood and round the feet of the poles,
+  with bracken and small flowers in it. The foot of the estate wall is planted
+  the length of the lane with ferns, grasses and small flowers, with ivy over
+  the wall, and there is a post box let into the wall by the lodge.
+
+The gates, the lanterns and lamp posts, the logs, stumps, stones and brash, the
+bed, the table and chairs, the tea set, the kettle, the boots, the hat, the
+bucket, the planters, the crate, the watering can, the spade and the clock are
+real scanned objects, and the forest floor is a photograph, all from Poly Haven
+(see *Credits*). There is no free scan of cow parsley or the other white
+flowers of an English lane, so the verge has the celandine and periwinkle the
+gardens use.
+
+These pieces cost more to draw than the boxes they replaced (a scanned lamp
+post is three thousand triangles), so the game now draws real pieces by the
+patch of ground they stand on, only when that patch is in view, and leaves
+the small ones out altogether from far away. It draws fewer of them in a
+frame than it did before the new ones were added. The young trees and bushes
+under the wood are likewise not drawn from across the estate, and the painted
+depths of the forest are a single draw.
 
 ### Light
 The lamps were always real lights; now the daylight and the moonlight are too.
@@ -513,7 +582,7 @@ draw-call counts are what the renderer actually issues.
 | Suite | Checks |
 | --- | --- |
 | builds | Boots and runs with no frame errors or network use; 27 house windows; light count constant |
-| arrival | The old road, poles and forest; a blowout, a pop and smoke under the bonnet; the SUV pulls over, stalls, its lights and radio die; you get out and walk; skippable |
+| arrival | The old road, poles and forest; the floor of the wood, its understory and painted depths, and the long grass of the verges; the gateway (real iron gates, a lantern on each pier, lights in the ground) and the lodge's porch lantern; real pieces drawn by the patch; a blowout, a pop and smoke under the bonnet; the SUV pulls over, stalls, its lights and radio die; you get out and walk; skippable |
 | hud | The side lighting panel switches estate groups and rooms from anywhere; number keys; L; walking and running speeds |
 | appliances | Lodge and house appliances: switching, boiling, cycling, clocks stopping, coming back by themselves |
 | circuits | Lodge → estate lights and hall → MAIN, start-up behaviours, storm trip, appliances, fire, blown and faulty bulbs |
@@ -525,7 +594,7 @@ draw-call counts are what the renderer actually issues.
 | furniture | No furniture penetrates a wall |
 | windows | Every window can be seen out of |
 | readables | No readable item is shadowed by a nearby control |
-| budgets | Draw calls under 2,200 from every interactable and key viewpoint, at most 72 more for real pieces and 130 for plants; canonical geometry only; no tree is a plain cone or built tiers; every leaf piece throws a cut-out shadow; only the plants in view are drawn, the distant trees in their far form, fewer at a lower graphics level, and never more than 900,000 triangles of them in a frame |
+| budgets | Draw calls under 2,200 from every interactable and key viewpoint, at most 72 more for real pieces and 130 for plants; canonical geometry only; no tree is a plain cone or built tiers; every leaf piece throws a cut-out shadow; only the plants in view are drawn, the distant trees in their far form, fewer at a lower graphics level, the young trees under the wood not at all from across the estate, and never more than 900,000 triangles of them in a frame |
 | real pieces | Every packed model unpacks whole; each piece stands on the floor inside its box, near its real size and in shape, square to the room; chairs face their table, cupboards and beds have their backs to a wall; everything resting on a real top has the top under it; nothing real under a dust sheet; without the models the house is furnished as before |
 | random | 10,000 random interactions with no exceptions |
 | quality | Adaptive quality steps on the median frame time and never above High by itself; Ultra is a fourth level chosen in the menu, and stays; one bad frame cannot stop the loop |
@@ -549,6 +618,10 @@ The HTML holds one `<script>` per system, in load order:
   and interactables.
 - `bm-40-grounds`, `bm-41-mansion`, `bm-43-appliances`, `bm-44-haunted` — the world,
   including the garden (`bm-44-haunted`: the trees, the borders, the ivy, the crows).
+- `bm-40b-lodge` — the gate lodge's dress: its roof, gables, chimney, porch and
+  stone dressings, and the things of the keeper's life inside and out.
+- `bm-49-road` — the lane, the power poles and the forest: the trees, and the
+  floor of the wood (logs, stumps, stones, ferns, the understory).
 - `bm-33-plants` — the scanned plants: each kind's wood and leaves, the wind in
   them, the beds and borders they are planted in, the leaves hung on hedges and
   walls, and the field that draws only the plants in view (the distant trees
@@ -566,7 +639,8 @@ The HTML holds one `<script>` per system, in load order:
   built (which real piece, how it is fitted to its box, which way it faces,
   whether it will carry what stands on it; the built piece if not).
 - `bm-55-optimize` — start-up de-duplication and instancing, and adaptive
-  quality.
+  quality. Real pieces are instanced by the patch of ground they stand on, each
+  patch with its own bounds, so only the patches in view are drawn.
 - `bm-49zn-wet` — wet surfaces, puddles, ripples, water reflections and rain
   splashes, using the snow's map of what can see the sky.
 - `bm-56-post` — screen effects: the scene drawn once into a colour + depth
@@ -598,6 +672,7 @@ Photographed materials: [Poly Haven](https://polyhaven.com), CC0 (public domain)
 - Dirty Concrete (`dirty_concrete`), by Rob Tuytel
 - Fabric Leather 01 (`fabric_leather_01`), by Rob Tuytel
 - Floor Tiles 06 (`floor_tiles_06`), by Rob Tuytel
+- Forest Leaves 04 (`forest_leaves_04`), by Rob Tuytel
 - Gravel Floor 02 (`gravel_floor_02`), by Dimitrios Savva, Jenelle van Heerden
 - Grey Roof Tiles 02 (`grey_roof_tiles_02`), by Rob Tuytel
 - Herringbone Parquet (`herringbone_parquet`), by Jenelle van Heerden, Sergej Majboroda
@@ -625,39 +700,59 @@ Photographed materials: [Poly Haven](https://polyhaven.com), CC0 (public domain)
 
 Real objects: [Poly Haven](https://polyhaven.com), CC0 (public domain). With thanks to the people who made them:
 
+- Alarm Clock 01 (`alarm_clock_01`), by James Ray Cock, Yann Kervran
 - Arm Chair 01 (`ArmChair_01`), by Kirill Sannikov
 - Boulder 01 (`boulder_01`), by Rico Cilliers
 - Classic Console 01 (`ClassicConsole_01`), by Kirill Sannikov
 - Classic Nightstand 01 (`ClassicNightstand_01`), by Kirill Sannikov
+- Dead Tree Trunk (`dead_tree_trunk`), by Rob Tuytel
+- Dead Tree Trunk 02 (`dead_tree_trunk_02`), by Jenelle van Heerden, Rico Cilliers
 - Dining Chair 02 (`dining_chair_02`), by James Ray Cock
+- Dry Branches Medium 01 (`dry_branches_medium_01`), by Rico Cilliers
+- Fishermans Hat (`fishermans_hat`), by PierreB3D
 - Gallinera Chair (`gallinera_chair`), by Ulan Cabanilla
 - Garden chair and table, from Outdoor Table Chair Set 01 (`outdoor_table_chair_set_01`), by James Ray Cock
-- Gothic Coffee Table (`gothic_coffee_table`), by Ulan Cabanilla
 - Gothic Bed 01 (`GothicBed_01`), by Kirill Sannikov
 - Gothic Cabinet 01 (`GothicCabinet_01`), by Kirill Sannikov
+- Gothic Coffee Table (`gothic_coffee_table`), by Ulan Cabanilla
 - Gothic Commode 01 (`GothicCommode_01`), by Kirill Sannikov
 - Green Chair 01 (`GreenChair_01`), by Kirill Sannikov
 - Lantern 01 (`Lantern_01`), by Rajil Jose Macatangay
+- Large Iron Gate (`large_iron_gate`), by Josh Dean
 - Mid Century Lounge Chair (`mid_century_lounge_chair`), by Kuutti Siitonen
+- Old Bed Frame (`old_bed_frame`), by Luca B
 - Painted Wooden Bench (`painted_wooden_bench`), by Kirill Sannikov
 - Painted Wooden Cabinet (`painted_wooden_cabinet`), by Kirill Sannikov
+- Painted Wooden Chair 01 (`painted_wooden_chair_01`), by Kuutti Siitonen
 - Painted Wooden Chair 02 (`painted_wooden_chair_02`), by Kirill Sannikov
 - Painted Wooden Sofa (`painted_wooden_sofa`), by Kirill Sannikov
+- Planter Box 01 (`planter_box_01`), by James Ray Cock
 - Planter Pot Clay (`planter_pot_clay`), by Amal Kumar
+- Rock Moss Set 01 (`rock_moss_set_01`), by Kless Gyzen
 - Rockingchair 01 (`Rockingchair_01`), by Jorge Camacho
+- Round Wooden Table 02 (`round_wooden_table_02`), by Ulan Cabanilla
+- Rubber Boots (`rubber_boots`), by L
+- Rusted Spade 01 (`rusted_spade_01`), by Blemonade
 - Side Table Tall 01 (`side_table_tall_01`), by James Ray Cock
 - Small Wooden Table 01 (`small_wooden_table_01`), by Ulan Cabanilla
 - Sofa 02 (`sofa_02`), by Kirill Sannikov
 - Sofa 03 (`sofa_03`), by Fran Calvente
 - Stone Fire Pit (`stone_fire_pit`), by Sebastian Platen
+- Street Lamp 01 and 02 (`street_lamp_01`, `street_lamp_02`), by Josh Dean
+- Tea Set 01 (`tea_set_01`), by James Ray Cock, Jurita Burger, Rico Cilliers
 - Throw Pillows 01 (`throw_pillows_01`), by Serhii Khromov
 - Treasure Chest (`treasure_chest`), by Rico Cilliers
+- Tree Stump 01 and 02 (`tree_stump_01`, `tree_stump_02`), by Rob Tuytel
 - Vintage Day Bed (`vintage_day_bed`), by Aron Łyczek
+- Vintage Electric Kettle (`vintage_electric_kettle`), by SV Garip
+- Watering Can Metal 01 (`watering_can_metal_01`), by Charles Nderitu
 - Wine Barrel 01 (`wine_barrel_01`), by James Ray Cock
-- Wooden Stool 01 (`wooden_stool_01`), by Kuutti Siitonen
-- Wooden Table 02 (`wooden_table_02`), by Serhii Khromov
+- Wooden Bucket 01 (`wooden_bucket_01`), by James Ray Cock
 - Wooden Chair 01 (`WoodenChair_01`), by Jake Mobley
+- Wooden Crate 01 (`wooden_crate_01`), by James Ray Cock
+- Wooden Stool 01 (`wooden_stool_01`), by Kuutti Siitonen
 - Wooden Table 01 (`WoodenTable_01`), by Ethan Place
+- Wooden Table 02 (`wooden_table_02`), by Serhii Khromov
 - Wooden Table 03 (`WoodenTable_03`), by Gabriel Radić
 
 Real plants: [Poly Haven](https://polyhaven.com), CC0 (public domain). With thanks to the people who made them:

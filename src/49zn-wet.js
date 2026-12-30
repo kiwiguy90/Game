@@ -119,7 +119,7 @@ const FRAG_OUT = [
   '#endif',
 ].join('\n');
 
-const SOFT = /grass|turf|lawn|moss|hedge|leaves|ivy|yew|fern|shrub|planting|meadow/i;   // ground and growth that soaks the rain up
+const SOFT = /grass|turf|lawn|moss|hedge|leaves|ivy|yew|fern|shrub|planting|meadow|forest/i;   // ground and growth that soaks the rain up
 function patch(mat, water) {
   if (!mat || mat.userData.wet || !(mat.isMeshPhongMaterial || mat.isMeshLambertMaterial || mat.isMeshStandardMaterial)) return;
   if (mat.userData.sway) return;   // grass and leaves stay as they are

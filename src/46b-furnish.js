@@ -335,21 +335,23 @@ BM.buildFurnishings = function (B, game) {
   B.wall('z', BR.x0, BR.z0, BR.z1, { t: 0.3, mat: 'plaster', matOut: 'brick', outSign: -1, y1: BR.h }, [{ at: 83.6, w: 0.9, type: 'window', id: 'lodge-back-window', sill: 1.0, head: 2.1 }]);
   B.wall('x', BR.z0, BR.x0 - 0.15, BR.x1 - 0.2, { t: 0.3, mat: 'plaster', matOut: 'brick', outSign: -1, y1: BR.h });
   B.wall('x', BR.z1, BR.x0 - 0.15, BR.x1 - 0.2, { t: 0.3, mat: 'plaster', matOut: 'brick', outSign: 1, y1: BR.h });
-  B.boxE('stone', BR.x0 + 0.15, BR.x1 - 0.2, 0, 0.04, BR.z0 + 0.15, BR.z1 - 0.15);
+  B.boxE('floor', BR.x0 + 0.15, BR.x1 - 0.2, 0, 0.04, BR.z0 + 0.15, BR.z1 - 0.15);   // boards underfoot in the bedroom
   P.rect(BR.x0 - 0.3, BR.x1, BR.z0 - 0.3, BR.z1 + 0.3, BR.h + 0.2, BR.h, 'lodge-back-roof');
   B.boxE('plaster', BR.x0, BR.x1 - 0.2, BR.h, BR.h + 0.15, BR.z0, BR.z1);
   { const r = B.box('roof', (BR.x0 + BR.x1) / 2 - 0.1, BR.h + 0.45, (BR.z0 + BR.z1) / 2, 3.8, 0.16, 6.1); r.rotation.z = 0.22; r.updateMatrix(); }
   game.lodgeBackDoor = B.hingedDoor({ id: 'lodge-back-door', axis: 'z', at: 83.05, c: -14, w: 0.9, h: 2.05, hinge: 'high', swing: -1, outside: 1, style: 'ledged', mat: 'shutter', dur: 1.2, sound: 'creak', label: 'the back room door', wallT: 0.4 });
   game.lodgeBackDoor.open = true; game.lodgeBackDoor.opened = true; game.lodgeBackDoor.t = 1; game.lodgeBackDoor.wall.enabled = false; game.lodgeBackDoor.angle(game.lodgeBackDoor.maxAngle);
   B.room = 'lodge back room';
-  B.furniture('iron', -16.1, 85.7, 0, 1.85, 0.5, 0.85, 'camp bed');
-  B.box('linen', -16.05, 0.55, 85.7, 1.8, 0.08, 0.8); B.box('fabricGreen', -15.7, 0.62, 85.7, 1.1, 0.05, 0.82); B.mesh(G.sphere, 'linen', -16.75, 0.64, 85.7, 0.4, 0.1, 0.55);
+  if (!(BM.lodgeBed && BM.lodgeBed(B, -16.06, 85.88))) {   // (an iron bedstead: 40b-lodge. Without it, the camp bed that stood here)
+    B.furniture('iron', -16.1, 85.7, 0, 1.85, 0.5, 0.85, 'camp bed');
+    B.box('linen', -16.05, 0.55, 85.7, 1.8, 0.08, 0.8); B.box('fabricGreen', -15.7, 0.62, 85.7, 1.1, 0.05, 0.82); B.mesh(G.sphere, 'linen', -16.75, 0.64, 85.7, 0.4, 0.1, 0.55);
+  }
   B.furniture('darkWood', -16.75, 82.0, 0, 0.45, 0.8, 0.9, 'washstand');
   B.mesh(G.sphere, 'porcelain', -16.75, 0.86, 82.0, 0.36, 0.08, 0.36); B.mesh(G.sphere, 'porcelain', -16.7, 1.0, 81.8, 0.12, 0.24, 0.12);
   mirror(-17.02, 1.55, 82.0, Math.PI / 2, 0.36, 0.45);
   B.furniture('darkWood', -14.65, 85.85, 0, 0.88, 0.85, 0.45, 'chest of drawers');
   B.mesh(G.cyl, 'black', -14.65, 0.95, 85.85, 0.12, 0.2, 0.12); label('Woman\'s Realm', -14.45, 0.86, 85.75, 0.3, 0.2, 0.26, { w: 96, h: 128, size: 14, bg: '#c8384a', fg: '#fff' }).rotation.x = -Math.PI / 2;
-  B.box('black', -15.2, 0.12, 81.4, 0.14, 0.24, 0.3); B.box('black', -15.0, 0.12, 81.4, 0.14, 0.24, 0.3); // wellingtons
+  if (!BM.hasModel || !BM.hasModel('rubber_boots')) { B.box('black', -15.2, 0.12, 81.4, 0.14, 0.24, 0.3); B.box('black', -15.0, 0.12, 81.4, 0.14, 0.24, 0.3); } // wellingtons (real ones: 40b-lodge)
   B.box('leather', -17.0, 1.7, 84.8, 0.08, 0.15, 1.1); // the shotgun case on its pegs
   for (const z of [84.4, 85.2]) B.box('darkWood', -17.0, 1.6, z, 0.12, 0.04, 0.04);
   B.fixture({ id: 'lodge-back-bulb', name: 'Back room bulb', circuit: 'lodge', kind: 'incandescent', style: 'pendant', pos: [-15.6, 2.3, 83.8], ceiling: BR.h, colour: 0xffc070, target: 0.9, range: 6 });
@@ -376,6 +378,7 @@ BM.buildFurnishings = function (B, game) {
       if (g.gateMonitor.on) { g.audio.tone('sine', 15600, 15600, 0.02, 0.05, 2.5); g.ui.say('The tube warms with a whine, and a grey picture of the gates rolls up out of the snow.', 4); }
     },
   });
+  if (BM.lodgeInside) BM.lodgeInside(B, game);   // the table, the tea things, the kettle on the stove: 40b-lodge
   B.zone = 'mansion'; B.levelName = 'ground'; B.room = 'house';
 };
 

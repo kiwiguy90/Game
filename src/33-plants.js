@@ -143,7 +143,7 @@ BM.Builder.prototype.plant = function (id, x, z, s, ry, o) {
     const e = DATA[pid]; if (!e || (e.leaf && o.bare)) continue;
     const m = this.mesh(BM.plantGeo(pid), BM.plantMat(pid, (o.still || o.tint) ? o : null), x, y, z, s, s * (o.tall || 1), s, ry, o.parent);
     if (e.leaf) m.customDepthMaterial = depthMat(pid);
-    m.userData.plant = id;
+    m.userData.plant = id; if (o.reach) m.userData.reach = o.reach;   // (reach: not drawn from further off than this: the field, below)
     // (a plant shades the ground from the sun and from nothing else: no lamp indoors is troubled with the garden, and
     //  flowers and grass are too low for their shadows to be missed at all. See 58-light for which is which.)
     m.userData.noShadow = true; if (e.bb[4] < 0.85) m.userData.noSun = true;
@@ -170,14 +170,15 @@ BM.PlantField = class {
   /* what 55-optimize hands over: the static copies of one piece (one geometry, one material) in a zone */
   add(zoneGroup, list) {
     const g = list[0].geometry, mat = list[0].material, pid = g.userData.canonical.slice(6), e = DATA[pid]; if (!e || e.flutter) return false;
-    const N = list.length, M = new Float32Array(N * 16), S = new Float32Array(N * 5), bs = g.boundingSphere, c = new THREE.Vector3();
+    const N = list.length, M = new Float32Array(N * 16), S = new Float32Array(N * 6), bs = g.boundingSphere, c = new THREE.Vector3();
     const id = pid.replace(/_(w|l)$/, ''), tall = Math.max(DATA[id + '_w'] ? DATA[id + '_w'].bb[4] : 0, DATA[id + '_l'] ? DATA[id + '_l'].bb[4] : 0);
     // (how far off a tree keeps its whole form goes by the spread of its crown: a tall thin fir needs less than a broad oak)
     const lf = DATA[id + '_l'] || e, wide = Math.max(lf.bb[3] - lf.bb[0], lf.bb[5] - lf.bb[2]);
     list.forEach((m, i) => {
       m.updateMatrix(); m.matrix.toArray(M, i * 16); c.copy(bs.center).applyMatrix4(m.matrix);
       const sc = Math.max(Math.abs(m.scale.x), Math.abs(m.scale.y), Math.abs(m.scale.z));
-      S[i * 5] = c.x; S[i * 5 + 1] = c.y; S[i * 5 + 2] = c.z; S[i * 5 + 3] = bs.radius * sc * 1.04 + 0.3; S[i * 5 + 4] = wide * Math.abs(m.scale.x);
+      S[i * 6] = c.x; S[i * 6 + 1] = c.y; S[i * 6 + 2] = c.z; S[i * 6 + 3] = bs.radius * sc * 1.04 + 0.3; S[i * 6 + 4] = wide * Math.abs(m.scale.x);
+      S[i * 6 + 5] = m.userData.reach ? m.userData.reach * m.userData.reach : Infinity;      // (its own reach, where its planter gave it one: the young firs under a wood)
     });
     const farPid = pid.replace(/_(w|l)$/, '_far_$1'), hasFar = farPid !== pid && !!DATA[farPid];
     const sun = !list[0].userData.noSun, self = this;
@@ -224,8 +225,8 @@ BM.PlantField = class {
       const max2 = K.low ? (this.reach * K.low) * (this.reach * K.low) : Infinity, tailOn = K.sun && sunR > 0;
       let na = 0, nb = 0; const tail = K.tail || (K.tail = new Uint32Array(N)); let nt = 0;
       for (let i = 0; i < N; i++) {
-        const o = i * 5, x = S[o], y = S[o + 1], z = S[o + 2], r = S[o + 3], dx = x - cx, dy = y - cy, dz = z - cz, d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > max2) continue;
+        const o = i * 6, x = S[o], y = S[o + 1], z = S[o + 2], r = S[o + 3], dx = x - cx, dy = y - cy, dz = z - cz, d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > max2 || d2 > S[o + 5]) continue;
         let inside = true;
         for (let q = 0; q < 24; q += 4) if (pl[q] * x + pl[q + 1] * y + pl[q + 2] * z + pl[q + 3] < -r) { inside = false; break; }
         if (!inside) { if (tailOn) { const ex = x - sx, ey = y - sy, ez = z - sz, rr = sunR + r; if (ex * ex + ey * ey + ez * ez < rr * rr) tail[nt++] = i; } continue; }

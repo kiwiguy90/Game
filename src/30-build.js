@@ -577,6 +577,8 @@ const MAT_DEFS = {
   peel: [0x9a8a70, null, 0, 2, { side: THREE.DoubleSide }],
   deadStalk: [0x3a3226, null, 0, 2],
   soil: [0x2a1e16, 'gravel', 0.4, 2],
+  forestFloor: [0x424242, 'gravel', 0.4, 2],                    // under the pines: fallen needles, cones and twigs, as they lie (a photograph: its own colours)
+  terracotta: [0x9c5236, null, 0, 6],                             // chimney pots and ridge tiles
   statue: [0x9a988f, 'limestone', 0.5, 10],
   statueWorn: [0x8e8c84, 'limestone', 0.62, 6, { bump: 2, weather: true }],
   marble: [0xa8a6a0, 'limestone', 0.6, 60],
@@ -628,6 +630,7 @@ const KIND = {   // by the drawn texture a material used
 };
 const PBR = {   // and by name, where a material wants something of its own
   floor: { r: 0.6 }, flag: { p: 'flag', r: 1.15, c: 0.9 }, tarPatch: { r: 0.8 }, gravelOld: { r: 1.8 }, soil: { r: 2 }, moss: { p: 'foliage' },
+  forestFloor: { p: 'needles', s: 2.6, r: 1.15, c: 0, macro: 0.45, canopy: 0.3 }, terracotta: { r: 0.8 },
   metal: { m: 0.85 }, metalDark: { m: 0.85 }, armour: { m: 1, r: 1.1 }, garageGreen: { m: 0, r: 1.5, c: 1 }, rust: { p: 'rust', m: 0, r: 1.7 },
   longGrass: { flat: true, macro: 0.5 }, dryGrass: { flat: true, macro: 0.5 }, deadGrass: { flat: true, macro: 0.5 }, deadTwig: { flat: true }, thorn: { flat: true },
   pine: { r: 1 }, pineDark: { r: 1 }, birch: { c: 1 },
@@ -704,6 +707,7 @@ function M(name) {
   if (map) o.map = map;
   const m = surface(new THREE.MeshStandardMaterial(o), s);
   m.name = name;
+  if (P.canopy) m.userData.canopy = P.canopy;   // (ground that lies under trees wherever it is: 58-light)
   return MATS[name] = m;
 }
 BM.M = M;

@@ -25,7 +25,7 @@ function jangle(A, v) {               // a sprung house bell on the end of a wir
 BM.buildDoorbells = function (B, game) {
   B.zone = 'exterior'; B.levelName = 'ground'; B.room = 'grounds';
   /* ---- the gate bell ---- */
-  const gx = 3.8, gz = 88.42;
+  const gx = BM.GATEWAY ? BM.GATEWAY.pier : 3.8, gz = BM.GATEWAY ? 88.52 : 88.42;   // on the east pier's face to the lane
   B.box('brass', gx, 1.35, gz, 0.14, 0.2, 0.02);
   B.mesh(G.cyl, 'porcelain', gx, 1.38, gz + 0.015, 0.05, 0.02, 0.05).rotation.x = Math.PI / 2;
   B.mesh(G.plane, BM.labelMat('LODGE', { w: 128, h: 40, size: 22, bg: '#8a7034', fg: '#2a1e0a' }), gx, 1.29, gz + 0.012, 0.1, 0.03, 1);

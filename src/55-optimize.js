@@ -80,21 +80,37 @@ BM.instance = function (zoneGroup, min) {
     { const g0 = list[0].geometry, c0 = (g0.userData && g0.userData.canonical) || '';
       if (BM.plantField && /^plant:/.test(c0) && g0.index && (list.length >= min || g0.index.count / 3 >= 1500) && BM.plantField.add(zoneGroup, list)) { made++; absorbed += list.length; continue; } }
     if (list.length < min) continue;
-    const g = list[0].geometry, heavy = /^plant:/.test((g.userData && g.userData.canonical) || '') && g.index && g.index.count / 3 * list.length > 40000;
-    if (!heavy) { one(list, g, false); continue; }
+    const g = list[0].geometry, canon = (g.userData && g.userData.canonical) || '';
+    const heavy = /^plant:/.test(canon) && g.index && g.index.count / 3 * list.length > 40000, piece = /^model:/.test(canon) && !!g.index;
+    if (!heavy && !piece) { one(list, g, false); continue; }
     // The trees are the one thing here with enough triangles for it to matter which of them are in view: they are
     // instanced by the patch of ground they stand on, each patch with its own bounds, so a patch behind you is not drawn.
     // (The patches share the one set of buffers; only the bounds are their own.)
-    const cells = new Map(), R = g.boundingSphere;
-    for (const m of list) { const k = Math.floor(m.position.x / 64) + ',' + Math.floor(m.position.z / 64); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(m); }
+    // The real pieces (32-models) go the same way: a scanned lamp post or a mossed stone is thousands of triangles where
+    // the thing it replaced was a dozen, and there are lamp posts all over the estate and stones the length of the lane.
+    // Their patches are laid so that the house sits whole inside one (a set of chairs is not cut in two down the hall).
+    const cells = new Map(), off = piece ? 32 : 0;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const R = g.boundingSphere;
+    for (const m of list) { const k = Math.floor((m.position.x + off) / 64) + ',' + Math.floor((m.position.z + off) / 64); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(m); }
     for (const l of cells.values()) {
       const c = new THREE.Vector3(), q = new THREE.Vector3(); let r = 0;
-      const centre = m => q.copy(R.center).multiply(m.scale).applyAxisAngle(UPY, m.rotation.y).add(m.position);
+      const centre = piece ? m => (m.updateMatrix(), q.copy(R.center).applyMatrix4(m.matrix))      // (a windfall lies at a tilt: the whole placing, not just the turn)
+        : m => q.copy(R.center).multiply(m.scale).applyAxisAngle(UPY, m.rotation.y).add(m.position);
       for (const m of l) c.add(centre(m)); c.divideScalar(l.length);
-      for (const m of l) r = Math.max(r, centre(m).distanceTo(c) + R.radius * Math.max(m.scale.x, m.scale.y, m.scale.z));
+      for (const m of l) r = Math.max(r, centre(m).distanceTo(c) + R.radius * Math.max(Math.abs(m.scale.x), Math.abs(m.scale.y), Math.abs(m.scale.z)));
       const sg = new THREE.BufferGeometry(); sg.setIndex(g.index); for (const k in g.attributes) sg.setAttribute(k, g.attributes[k]);
       sg.userData = Object.assign({}, g.userData, { shared: true }); sg.boundingSphere = new THREE.Sphere(c, r * 1.03 + 0.5);
       one(l, sg, true);
+      // how far off a patch of real pieces is still worth drawing: as far as its builder said (the brash on the floor of
+      // the wood), or, for small things, as far as a single one of them would be (the details below); big things, always
+      if (piece) {
+        const im = zoneGroup.children[zoneGroup.children.length - 1];
+        let reach = 0, size = 0;
+        for (const m of l) { reach = Math.max(reach, m.userData.reach || 0); size = Math.max(size, R.radius * Math.max(Math.abs(m.scale.x), Math.abs(m.scale.y), Math.abs(m.scale.z))); }
+        if (!reach && size <= 0.9) reach = 16 + size * 70;
+        if (reach) im.userData.patch = { x: c.x, y: c.y, z: c.z, d: sg.boundingSphere.radius + reach };
+      }
     }
   }
   return { made, absorbed };
@@ -156,7 +172,7 @@ BM.updateDynamicInstances = function (game, force) {
   }
 };
 
-const GROUND = { asphalt: 1, tarPatch: 1, gravel: 1, gravelOld: 1, grass: 1, turf: 1, soil: 1, setts: 1, flag: 1, tile: 1, concrete: 1 };
+const GROUND = { asphalt: 1, tarPatch: 1, gravel: 1, gravelOld: 1, grass: 1, turf: 1, soil: 1, forestFloor: 1, setts: 1, flag: 1, tile: 1, concrete: 1 };
 BM.optimize = function (game) {
   const stats = { before: 0, after: 0 };
   game.scene.traverse(o => { if (o.isMesh) stats.before++; });
@@ -180,9 +196,11 @@ BM.optimize = function (game) {
   const details = [], v = new THREE.Vector3();
   game.scene.updateMatrixWorld(true);
   game.scene.traverse(o => {
+    if (o.isInstancedMesh && o.userData.patch) { const p = o.userData.patch; details.push({ o, x: p.x, y: p.y, z: p.z, d2: p.d * p.d }); return; }   // (a patch of real pieces, above)
     if (!o.isMesh || o.isInstancedMesh || o.userData.dynamic || o.material.isMeshBasicMaterial || o.material.transparent || o.frustumCulled === false) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     const s = o.matrixWorld.getMaxScaleOnAxis(), r = o.geometry.boundingSphere.radius * s;
+    if (o.userData.reach) { v.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld); details.push({ o, x: v.x, y: v.y, z: v.z, d2: Math.pow(o.userData.reach + r, 2) }); return; }
     if (r > 0.9) return;
     v.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);
     details.push({ o, x: v.x, y: v.y, z: v.z, d2: Math.pow(16 + r * 70, 2) });

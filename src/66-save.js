@@ -83,7 +83,7 @@ const Save = BM.Save = {
     // the gates
     if (g.sideGate && s.gates.side !== undefined) g.sideGate.locked = s.gates.side;
     Object.assign(G, { open: s.gates.open, lockedIn: s.gates.lockedIn, escaping: s.gates.escaping, lodgeLocked: s.gates.lodgeLocked, closing: false, t: s.gates.open ? 1 : 0, wait: 0, saidOpen: true });
-    const a = s.gates.open ? 1.65 : 0;
+    const a = s.gates.open ? (BM.GATEWAY ? BM.GATEWAY.open : 1.65) : 0;
     G.leaves[0].rotation.y = a; G.leaves[1].rotation.y = -a; G.wall.enabled = !s.gates.open;
     // the doors: each finishes its swing on the next frame, silently
     const open = new Set(s.doors);

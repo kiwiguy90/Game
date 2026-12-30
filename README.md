@@ -298,11 +298,44 @@ they found was put right:
 - **small things**: knockers on the front doors; wicker linen baskets, woven;
   the porch wind chimes out of the stone pier they were hanging in; a glazed
   conservatory door where there was a black slab; the mangle's hand wheel;
-  cupboard doors under the kitchen sink; the box of matches in the pantry out
-  of the wall it was buried in;
+  the box of matches in the pantry out of the wall it was buried in;
   bars set in the reveal of Eleanor's window; her drawings and the height
   marks by her door out from behind the wallpaper; the gas meter, the bell
-  board, the cue rack and the scoring board back on their walls.
+  board, the cue rack and the scoring board back on their walls;
+- the **kitchen sink** stood on a plain white block, and the main stopcock
+  ("red handle, under the sink") was drawn inside that block. It is a painted
+  cupboard now: three doors with china knobs over a dark kick space, and the
+  bay under the sink left open on the waste and its trap, the two supplies,
+  and the stopcock on the rising main with a red wheel. The kitchen clock was
+  hidden behind a wall cupboard and now hangs above them;
+- the **stables**: the yard trough was a block of stone with its water sealed
+  inside (now a hollow stone trough with water standing in it and a stand pipe
+  over the end), and each loose box's hay rack was a shut wooden box (now iron
+  bars leaning out from the wall with the hay standing out of the top);
+- **blocks that were meant to be things**: the boot room **sink** was a bare
+  block of wood (now a deep stoneware trough on two brick piers, a brass tap
+  on the wall over it, and a grooved draining board on a frame under the
+  window, with the soap and a scrubbing brush); the pantry's **meat safe** was
+  a wooden box (now a cupboard on short legs with perforated zinc in its doors
+  and ends); the cellar **copper** was a cube of brick with a disc on it (it
+  has its fire door and ash hole, soot over the door, a wooden lid and an iron
+  flue); the **library steps** were a solid block (three baize-covered treads
+  between stepped sides, and a pole to hold); the toy chest in Eleanor's room
+  was a plain block (a blanket box with a plinth, panels, a lid and handles);
+- the **kitchen dresser** was a cupboard with plates and mugs hanging in the
+  air in front of its doors. It is a dresser now: cupboards and drawers below
+  a board top, and an open rack above with the plates stood on its two
+  shelves, leaning back behind a rail, and the mugs on the top;
+- in the **pantry** the lamp's glass chimney came up through the slate shelf
+  over the meat safe (the shelf is shorter and sits on iron brackets), the
+  pail stood half inside a sack and the boots were two black bricks (a real
+  bucket and a real pair of boots now). **Fallen plaster** all over the house
+  was neat white tiles laid flat: it lies in thin broken pieces with crumbs;
+- **hung inside the wall**: the child's portrait in Eleanor's bedroom (an
+  empty gilt frame showed), the door of the housemaid's cupboard upstairs
+  (only its knob showed; it has a frame and two panels now) and the coat
+  hooks in the stair hall. Ninety window shutters that had been drawn inside
+  the walls beside the windows, where the curtains hang, were taken out.
 
 At Halcyon the same checks found the spa's cold plunge and its stone basin
 drawn as solid blocks with the water sealed inside them (both are hollow now,
@@ -310,7 +343,8 @@ the water standing in them), the robes and their hooks half inside the wall,
 and roof planters whose soil could not be seen (they have a rim, and the soil
 lies a finger below it). The neon sign over the bar was being added to the
 pale wall behind it, so whatever colour it was set to it burned out white and
-could not be read by night: it is laid over the wall now and keeps its colour.
+could not be read by night: it is laid over the wall now, in tubes a finger
+thick, and keeps its colour.
 
 **Halcyon House has its own real things**, modern ones, and none of the old
 house's: leather armchairs in oak frames beside the lounge chairs, turned

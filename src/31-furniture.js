@@ -322,6 +322,25 @@ const PIECES = {
     on('fabricRed', 0.03, v0 + 0.02, 0.06, 0.012, 0.002, bh - 0.02);
     for (const sgn of [-1, 1]) for (let i = 0; i < 6; i++) on('black', sgn * bw / 4, v0 - bh / 2 + 0.05 + i * (bh - 0.1) / 5, 0.0585, bw / 2 - 0.07, 0.001, 0.008, sgn * -0.05);   // lines of writing
   },
+  /* A meat safe: a cupboard on short legs, its two doors and both its ends filled with perforated zinc, to let the air
+     through and keep the flies out. (u along its front, v out toward the front, y up.) */
+  meatsafe(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, d = fx ? sx : sz, leg = 0.16, top = y0 + sy;
+    const put = (m, u, v, y, su, sh, sv) => b.box(m, cx + (fx ? fx * v : u), y, cz + (fx ? u : fz * v), fx ? sv : su, sh, fx ? su : sv);
+    for (const u of [-1, 1]) for (const v of [-1, 1]) put(mat, u * (w / 2 - 0.04), v * (d / 2 - 0.04), y0 + leg / 2, 0.06, leg, 0.06);
+    const ch = sy - leg - 0.03, yc = y0 + leg + ch / 2, dh = ch - 0.04, dw = (w - 0.06) / 2;
+    put(mat, 0, 0, yc, w - 0.02, ch, d - 0.02);                                  // the carcass
+    put(mat, 0, 0, top - 0.015, w + 0.03, 0.03, d + 0.03);                        // its top
+    for (const e of [-1, 1]) {
+      const uc = e * (dw / 2 + 0.005);                                            // a door: zinc in a frame of four rails
+      put('zinc', uc, d / 2 - 0.007, yc, dw - 0.09, dh - 0.09, 0.006);
+      for (const k of [-1, 1]) { put(mat, uc + k * (dw / 2 - 0.03), d / 2 + 0.001, yc, 0.06, dh, 0.022); put(mat, uc, d / 2 + 0.001, yc + k * (dh / 2 - 0.03), dw - 0.12, 0.06, 0.022); }
+      put('darkWood', e * 0.035, d / 2 + 0.02, yc + 0.06, 0.028, 0.028, 0.02);      // its knob
+      put('zinc', e * (w / 2 - 0.007), 0, yc, 0.006, dh - 0.09, d - 0.15);         // and the end of the safe, the same
+      for (const k of [-1, 1]) { put(mat, e * (w / 2 + 0.001), k * (d / 2 - 0.045), yc, 0.022, dh, 0.07); put(mat, e * (w / 2 + 0.001), 0, yc + k * (dh / 2 - 0.03), 0.022, 0.06, d - 0.16); }
+    }
+    put('darkWood', 0, d / 2 + 0.018, yc + dh / 2 - 0.07, 0.09, 0.022, 0.012);     // the turn-button that holds the doors shut
+  },
   filing(b, mat, cx, cz, y0, sx, sy, sz, front) {
     b.box(mat, cx, y0 + sy / 2, cz, sx, sy, sz);
     const fx = front[0], fz = front[1], w = fx ? sz : sx, d = fx ? sx : sz;
@@ -433,6 +452,41 @@ const PIECES = {
       for (let i = 1; i < bays; i++) { const u = -w / 2 + w * i / bays; pc(mat, u - 0.02, u + 0.02, v - 0.13, v - 0.028, 0.016, dep - 0.03); } }
     pc(mat, -w / 2 - 0.02, w / 2 + 0.02, sy - 0.03, sy, 0, dep + 0.015);
   },
+  /* A kitchen dresser: a base of cupboards with a drawer over each door and a board top, and standing on the back of that an open
+     rack: two shelves between two sides, a rail along the front of each to keep the plates from sliding, a cornice. (u along its
+     front, v out toward the front, y up. The top of the base is 0.95 above the floor; the shelves' tops 1.215 and 1.635.) */
+  dresser(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, d = fx ? sx : sz, dr = 0.2, T = 0.95;
+    const put = (m, u, v, y, su, sh, sv) => b.box(m, cx + (fx ? fx * v : u), y, cz + (fx ? u : fz * v), fx ? sv : su, sh, fx ? su : sv);
+    const knob = (u, y) => b.mesh(G.sphere, 'brass', cx + (fx ? fx * (d / 2 + 0.024) : u), y, cz + (fx ? u : fz * (d / 2 + 0.024)), 0.028);
+    put('darkWood', 0, -0.01, y0 + 0.04, w - 0.04, 0.08, d - 0.04);
+    put(mat, 0, 0, y0 + 0.5, w, 0.84, d);
+    put(mat, 0, 0.012, y0 + T - 0.015, w + 0.04, 0.03, d + 0.03);
+    const n = Math.max(2, Math.round(w / 0.8)), bw = w / n;
+    for (let i = 0; i < n; i++) {
+      const u = -w / 2 + (i + 0.5) * bw;
+      put(mat, u, d / 2 + 0.006, y0 + 0.81, bw - 0.06, 0.15, 0.012); knob(u, y0 + 0.81);                      // a drawer
+      put(mat, u, d / 2 + 0.006, y0 + 0.41, bw - 0.06, 0.58, 0.012); put('darkWood', u, d / 2 + 0.013, y0 + 0.41, bw - 0.22, 0.42, 0.003);   // the door under it, its sunk panel
+      knob(u + (i % 2 ? -1 : 1) * (bw / 2 - 0.09), y0 + 0.46);
+    }
+    const vr = -d / 2 + dr / 2, yr = y0 + (T + sy) / 2, hr = sy - T;
+    put(mat, 0, -d / 2 + 0.01, yr, w, hr, 0.02);
+    for (const e of [-1, 1]) put(mat, e * (w / 2 - 0.015), vr, yr, 0.03, hr, dr);
+    for (const ys of [1.2, 1.62]) { put(mat, 0, vr, y0 + ys, w - 0.06, 0.03, dr); put('darkWood', 0, -d / 2 + dr - 0.012, y0 + ys + 0.05, w - 0.06, 0.012, 0.012); }
+    put(mat, 0, vr + 0.02, y0 + sy - 0.03, w + 0.06, 0.06, dr + 0.06);
+  },
+  /* A blanket box: a plinth, the case with two sunk panels in its front, a flat lid that oversails it, a lock plate, and a drop
+     handle on each end. (What a toy chest is where the scanned one will not fit it: it had been a bare block.) */
+  chest(b, mat, cx, cz, y0, sx, sy, sz, front) {
+    const fx = front[0], fz = front[1], w = fx ? sz : sx, d = fx ? sx : sz;
+    b.box('darkWood', cx, y0 + 0.03, cz, sx + 0.02, 0.06, sz + 0.02);
+    b.box(mat, cx, y0 + 0.06 + (sy - 0.1) / 2, cz, sx, sy - 0.1, sz);
+    b.box(mat, cx, y0 + sy - 0.02, cz, sx + 0.04, 0.04, sz + 0.04);
+    const at = (m, u, y, out, su, sv, st) => b.box(m, cx + fx * (d / 2 + out) + (fz ? u : 0), y, cz + fz * (d / 2 + out) + (fx ? u : 0), fx ? st : su, sv, fz ? st : su);
+    for (const e of [-1, 1]) at('darkWood', e * w / 4, y0 + sy / 2, 0.003, w / 2 - 0.1, sy - 0.24, 0.006);
+    at('brass', 0, y0 + sy - 0.11, 0.006, 0.05, 0.07, 0.006);
+    for (const e of [-1, 1]) b.box('iron', cx + (fx ? 0 : e * (sx / 2 + 0.012)), y0 + sy * 0.6, cz + (fx ? e * (sz / 2 + 0.012) : 0), fx ? 0.12 : 0.02, 0.02, fx ? 0.02 : 0.12);
+  },
   trunk(b, mat, cx, cz, y0, sx, sy, sz) {
     // a box four fifths of its height and a barrel lid over it, lying along its long side; iron straps; a brass hasp
     const lx = sx >= sz;
@@ -521,10 +575,13 @@ function pieceOf(name) {
   if (/pantry shelves|linen shelves|store shelves|jar shelves/.test(n)) return 'shelves';
   if (/whatnot/.test(n)) return 'whatnot';
   if (/filing cabinet/.test(n)) return 'filing';
-  if (/wardrobe|press|cabinet|dresser/.test(n)) return 'cupboard';
+  if (/meat safe/.test(n)) return 'meatsafe';
+  if (/dresser/.test(n)) return 'dresser';
+  if (/wardrobe|press|cabinet/.test(n)) return 'cupboard';
   if (/sideboard|chest of drawers|dressing table/.test(n)) return 'drawers';
   if (/wine rack/.test(n)) return 'winerack';
   if (/bookcase/.test(n)) return 'bookcase';
+  if (/toy chest|linen chest|tack chest|blanket box/.test(n)) return 'chest';
   if (/trunk|tea chest|hall chest/.test(n)) return 'trunk';
   if (/bath$/.test(n)) return 'bath';
   if (/basin/.test(n)) return 'basin';
@@ -546,7 +603,7 @@ B.furniture = function (mat, cx, cz, y0, sx, sy, sz, name) {
   const built = () => {
     // which way a case piece faces: away from the nearest wall
     let front = [0, 1];
-    if (piece === 'cupboard' || piece === 'filing' || piece === 'drawers' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
+    if (piece === 'cupboard' || piece === 'dresser' || piece === 'filing' || piece === 'meatsafe' || piece === 'chest' || piece === 'drawers' || piece === 'bookcase' || piece === 'winerack' || piece === 'shelves' || piece === 'chair' || piece === 'gardenseat' || piece === 'basin' || piece === 'wc' || piece === 'range') {
       let best = Infinity;
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const hit = this.phys.occluded(cx + nx * (sx / 2 + 0.05), y0 + 1.0, cz + nz * (sz / 2 + 0.05), cx + nx * (sx / 2 + 1.2), y0 + 1.0, cz + nz * (sz / 2 + 1.2));

@@ -94,6 +94,18 @@ BM.TEX_EXTRA.wicker = { size: 128, draw(g, s, r) {
 } };
 BM.MAT_EXTRA = BM.MAT_EXTRA || {};
 BM.MAT_EXTRA.wicker = [0xffffff, 'wicker', 5, 10, { bump: 2 }];
+/* Perforated zinc: the dull grey sheet, pricked all over with small holes, that fills the doors of a meat safe. */
+BM.TEX_EXTRA.zinc = { size: 64, draw(g, s, r) {
+  g.fillStyle = '#aeb3ae'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 90; i++) { const v = 150 + Math.round(r() * 50); g.fillStyle = 'rgba(' + v + ',' + (v + 4) + ',' + v + ',0.25)'; g.fillRect(r() * s, r() * s, 3 + r() * 9, 1 + r() * 2); }
+  const n = 8, c = s / n;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + 0.5 + (j % 2 ? 0.5 : 0)) * c % s, y = (j + 0.5) * c;
+    g.fillStyle = '#23261f'; g.beginPath(); g.arc(x, y, 1.7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(235,240,235,0.5)'; g.beginPath(); g.arc(x + 0.9, y + 0.9, 1.9, 0.2, 1.4); g.fill();
+  }
+} };
+BM.MAT_EXTRA.zinc = [0xffffff, 'zinc', 9, 24, { bump: 1 }];
 
 /* A packing crate: boarded sides, battens down its corners and round its top and bottom, two across the lid.
    x, z its middle, y0 what it stands on. */

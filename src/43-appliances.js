@@ -130,7 +130,7 @@ BM.buildAppliances = function (B, game) {
     { const lid = box('darkWood', 0.33, 1.106, -0.207, 0.54, 0.02, D); lid.rotation.x = -1.396; lid.updateMatrix(); }
     { const stay = box('brass', 0.57, 0.975, -0.09, 0.006, 0.318, 0.006); stay.rotation.x = -0.763; stay.updateMatrix(); }
     // the front: the cloth and its bars; the dial, three knobs and the wave-change keys
-    box('fabricCream', -0.26, 0.48, D / 2 + 0.003, 0.62, 0.5, 0.006);
+    box(BM.matte({ color: 0x8f7a4e }), -0.26, 0.48, D / 2 + 0.003, 0.62, 0.5, 0.006);                           // (a tan weave: it had been white as a sheet)
     for (const bx of [-0.47, -0.33, -0.19, -0.05]) box('gilt', bx, 0.48, D / 2 + 0.008, 0.008, 0.5, 0.004);
     B.mesh(G.plane, BM.labelMat('LONG    MEDIUM    SHORT    VHF', { w: 256, h: 64, size: 17, bg: '#e8dcae', fg: '#3a2a18' }), 0.34, 0.66, D / 2 + 0.004, 0.36, 0.09, 1, 0, c);
     box('gilt', 0.34, 0.607, D / 2 + 0.004, 0.38, 0.008, 0.006);

@@ -95,7 +95,10 @@ BM.buildDressing = function (B, game) {
           if (name === 'corridor' && px > -2.38 && px < 3.58 && pz < -10.05) py = -3.2 * (Math.min(15, Math.floor((3.6 - px) / 0.375)) + 1) / 16 + 0.025;
           else if (name === 'corridor' && px > -2.6 && px < 3.7 && pz < -9.8) pz = -9.75;                                   // (nor balanced on the balustrade)
         }
-        B.box('plaster', px, py + 0.03, pz, 0.1 + rnd() * 0.15, 0.05, 0.08 + rnd() * 0.12, rnd() * 3);
+        // (broken pieces, thin, lying as they fell with their crumbs round them: they had been neat white tiles laid flat)
+        { const pc = B.box('plaster', px, py + 0.022, pz, 0.1 + rnd() * 0.15, 0.03, 0.08 + rnd() * 0.12, rnd() * 3), q = BM.mulberry32((Math.round(px * 977 + pz * 613 + py * 131) >>> 0) + 7);
+          pc.rotation.set((q() - 0.5) * 0.34, pc.rotation.y, (q() - 0.5) * 0.34, 'YXZ'); pc.updateMatrix();
+          for (let j = 0; j < 3; j++) { const cr = B.box('plaster', px + (q() - 0.5) * 0.36, py + 0.011, pz + (q() - 0.5) * 0.36, 0.02 + q() * 0.045, 0.018, 0.02 + q() * 0.04, q() * 3); cr.rotation.set((q() - 0.5) * 0.5, cr.rotation.y, (q() - 0.5) * 0.5, 'YXZ'); cr.updateMatrix(); } }
       }
     }
   }
@@ -204,7 +207,7 @@ BM.buildDressing = function (B, game) {
   B.levelName = 'upper';
   portrait(-3.6, 6.3, 0.12, 0, 0.9, 1.2); portrait(3.6, 6.6, 0.12, 0, 0.9, 1.2);
   portrait(-15.5, 6.3, 4.12, 0, 1.0, 1.3, 'landscape');        // bedroom 1
-  B.picture(-17.88, 6.3, -11.0, Math.PI / 2, 0.7, 0.9, 'portrait', 81); // eleanor's bedroom: a child's portrait
+  B.picture(-17.78, 6.3, -11.0, Math.PI / 2, 0.7, 0.9, 'portrait', 81); // eleanor's bedroom: a child's portrait (it had been hung inside the wall: an empty frame)
   B.levelName = 'ground';
   portrait(-15.6, 2.5, 4.12, 0, 1.2, 0.9, 'house');         // dining
   portrait(-15.0, 2.2, -3.88, 0, 1.1, 0.8, 'stilllife');          // back sitting, west of the other picture

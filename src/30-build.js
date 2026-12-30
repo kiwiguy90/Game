@@ -905,7 +905,7 @@ class Builder {
     const g = axis === 'x' ? [s, e, c - 0.03, c + 0.03] : [c - 0.03, c + 0.03, s, e];
     this.phys.addWall(g[0], g[1], g[2], g[3], sill, head, { kind: 'glass' });
     // a sash window: stiles, a stout meeting rail, one glazing bar in each sash, a sill
-    const bar = 0.04, fm = op.frame || 'white', sash = this.zone === 'mansion' || this.zone === 'exterior' || this.zone === 'estate';
+    const bar = 0.04, fm = op.frame || 'white';
     if (axis === 'x') {
       this.box(fm, mid, cy + h / 4, c, bar, h / 2, 0.07);
       this.box(fm, mid, cy + 0.03, c, w, 0.06, 0.09);
@@ -913,7 +913,8 @@ class Builder {
       this.box(fm, mid, cy + h / 4, c, w, bar, 0.06);
       this.box(fm, mid, head - 0.03, c, w, 0.06, 0.09);
       this.box('stone', mid, sill - 0.04, c + outSign * 0.05, w + 0.2, 0.08, t + 0.12);
-      if (sash) for (const e of [-1, 1]) this.box('shutter', mid + e * (w / 2 + 0.12), cy, c - outSign * (t / 2 - 0.05), 0.2, h - 0.05, 0.05);
+      // (no shutter leaves: the ninety there were had been drawn inside the wall beside each window, where nothing could see them,
+      //  and the curtains hang in that place)
     } else {
       this.box(fm, c, cy + h / 4, mid, 0.07, h / 2, bar);
       this.box(fm, c, cy + 0.03, mid, 0.09, 0.06, w);
@@ -921,7 +922,6 @@ class Builder {
       this.box(fm, c, cy + h / 4, mid, 0.06, bar, w);
       this.box(fm, c, head - 0.03, mid, 0.09, 0.06, w);
       this.box('stone', c + outSign * 0.05, sill - 0.04, mid, t + 0.12, 0.08, w + 0.2);
-      if (sash) for (const e of [-1, 1]) this.box('shutter', c - outSign * (t / 2 - 0.05), cy, mid + e * (w / 2 + 0.12), 0.05, h - 0.05, 0.2);
     }
     const rec = {
       id: op.id || ('window' + this.windows.length), zone: this.zone, room: this.room,

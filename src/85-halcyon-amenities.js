@@ -207,9 +207,9 @@ BM.buildHalcyonAmenities = function (B, game) {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'round'; g.letterSpacing = '8px';
     g.font = '600 112px "Trebuchet MS", "Segoe UI", Arial, sans-serif';
     const tube = (lw, col, blur) => { g.lineWidth = lw; g.strokeStyle = col; g.shadowColor = '#ffffff'; g.shadowBlur = blur; g.strokeText('HALCYON CLUB', c.width / 2, c.height / 2 + 6); };
-    tube(9, 'rgba(255,255,255,0.12)', 26); tube(6, 'rgba(255,255,255,0.35)', 8); tube(4, '#ffffff', 0);   // (its halo on the wall, its glow, the tube itself: kept faint, or by night the letters drown in their own light)
+    tube(30, 'rgba(255,255,255,0.10)', 30); tube(16, 'rgba(255,255,255,0.30)', 14); tube(8, '#ffffff', 0);   // (its halo on the wall, its glow, the tube itself: a tube a finger thick, or across the room the letters thin away to nothing)
     const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x111111, transparent: true, depthWrite: false }); m.userData.unique = true;
-    const neon = B.mesh(G.plane, m, -20.5, F1 + 3.1, 13.64, 2.6, 0.4875, 1, Math.PI); neon.userData.dynamic = true;
+    const neon = B.mesh(G.plane, m, -20.5, F1 + 3.15, 13.64, 3.4, 0.6375, 1, Math.PI); neon.userData.dynamic = true;
     led({ id: 'bar-neon', name: 'Bar sign', room: 'games room', pos: [-20.5, F1 + 3.05, 13.25], colour: 0xff4fd8, target: 0.4, range: 3.5, corona: 0 }).bulbBox = neon; }
   { const more = [1, 2, 3].map(k => ['box', -20.5, F1 + 1.19 + k * 0.4, 13.58, 5.7, 0.008, 0.02]);
     led({ id: 'bar-glow', name: 'Bar backlight', room: 'games room', pos: [-20.5, F1 + 1.9, 13.2], colour: 0xffb070, target: 0.6, range: 5, corona: 0, glow: [-20.5, F1 + 1.19, 13.58, 5.7, 0.008, 0.02], glowMore: more }); }
